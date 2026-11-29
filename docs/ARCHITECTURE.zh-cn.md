@@ -89,8 +89,9 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 
 - 它先确定算法——给了 `-u`/`--use-algo` 就用它，否则取第一条 `# Algorithm:`
   注释（`get_comment_value()`）——再重新拼出内部 `sum` 命令行：已确定的算法、
-  `-l <输入>`、`--force-rescan` 和隐藏的 `--verify` 标志，加上按原样转发的
-  `-t`、`-k`、`-K`、`-o`、`-v`。`-u` 不会被转发，因为它在这之前就已经解开。
+  `-l <输入>`、`--force-rescan`、隐藏的 `--verify` 标志，按原样转发的
+  `-t`、`-k`、`-K`、`-T`、`-o`、`-v`，最后是它没认出的位置参数（provider 自己的
+  开关就是这样送进去的）。`-u` 不会被转发，因为它在这之前就已经解开。
   哪些输入和文件头会被拒绝、各自返回什么退出码，见
   [USAGE.zh-cn.md](USAGE.zh-cn.md#校验)。
 - `listscanner` 从每条 `<校验和> <路径>` 行填入 `task_token::sum`。工作线程忽略
@@ -162,9 +163,10 @@ std::vector<error_entry> take_errors();
 ```
 
 `task_token` 用 `p` 放路径、用 `sum` 放可选的校验和；只有重扫模式下的
-`listscanner` 会填 `sum`。`pop()` 在互斥锁下调用 `pop_raw()`，然后过滤候选：普通
-文件直接返回；不存在的路径、目录或 socket 变成一条 `error_entry`；FIFO 和设备作为
-流交给工作线程。
+`listscanner` 会填 `sum`。这两个值类型都来自低一层的 `include/utilities.hpp`，
+`basic_taskstream.hpp` 反过来依赖它。`pop()` 在互斥锁下调用 `pop_raw()`，然后过滤
+候选：普通文件直接返回；不存在的路径、目录或 socket 变成一条 `error_entry`；FIFO
+和设备作为流交给工作线程。
 
 | 类 | 职责 |
 | --- | --- |
@@ -203,7 +205,7 @@ std::vector<error_entry> take_errors();
 `--algorithm` 表也是同一套路生成的：`list_algorithm()` 遍历 `mapper` 取名字
 （跳过 `none`），`KEYED` 一列问 `is_keyed()`，所以表格不会和实现跑偏。
 
-OpenSSL 的调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把普通摘要映射到 `EVP_MD`，
+OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把普通摘要映射到 `EVP_MD`，
 `mac_for()` 把密钥算法映射到 `mac_spec`，`stream_file()` 按 64 KiB 分块喂给回调。
 `checksum_file()` 与 `checksum_file_key()` 分别走 `EVP_Digest*` 和 `EVP_MAC*`。
 
@@ -308,8 +310,9 @@ errno 风格的错误码，模块无论成败都必须填好。
 
 ## 工作线程、进度与报告
 
-`work_manager` 持有工作线程数组、进度线程、一个 `const checksum_api`、中断标志、
-停止进度线程的标志、计数器，以及校验模式下的 `changed`/`unsure` 向量。`run(n)`
+`work_manager` 持有工作线程数组与进度线程，并以引用的方式使用任务流、输出流和一个
+`const checksum_api`，另外持有中断标志、停止进度线程的标志、计数器，以及校验模式下
+的 `changed`/`unsure` 向量。`run(n)`
 在需要时装好 SIGINT 处理函数，写出 `# tsubaki checksum result` 头，启动 `n` 个
 工作线程和进度线程，然后等待。
 
@@ -338,12 +341,14 @@ errno 风格的错误码，模块无论成败都必须填好。
 `# tsubaki checksum result` 头。`cmp_main` 直接往自己的输出端写，开头是
 `# tsubaki comparison result`。
 
-不属于清单本身的东西都写往 stderr：参数和输入问题、警告、写了 `-o` 文件时的文件名
-提示、结果写往文件时报告的第二份拷贝（`print(ls, false)`，即注入的日志流），以及最后写失败
-时的提示。结果流在结束时刷出并检查；刷出失败或被管道读端断开时怎么退出，见
-[USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态)。四个流都是 `tsubaki_entrance()` 的参数，
-调用者可以把任意一个重定向；核心代码不读写任何全局 iostream。唯一的例外只影响外观：
-进度行仍用 `terminal_width(stderr)` 量真实终端的宽度。
+不属于清单本身的东西都写往错误流：参数和输入问题、警告、`cmp` 打开 `-o` 文件时的
+文件名提示，以及最后写失败时的提示。`sum`/`verify` 的结果写往文件时，报告还会再写
+一份到日志流（`print(ls, false)`），而不是结果流。结果流在结束时刷出并检查；刷出失败
+或被管道读端断开时怎么退出，见 [USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态)。四个流都是
+`tsubaki_entrance()` 的参数，调用者可以把任意一个重定向；核心代码不读写任何全局
+iostream。有两处仍然落在真实文件描述符上：进度行用 `terminal_width(stderr)` 量终端
+宽度，而且只在 `es` 就是 `std::cerr` 时这样做（其它流只打印文件数，没有指示器）；
+第五次 `Ctrl-C` 的消息直接写 fd 2。
 
 ## 并发模型
 
@@ -474,12 +479,12 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | --- | --- |
 | `src/common/main.cpp` | 调用 `tsubaki_entrance()`，最后的异常兜底 |
 | `src/common/entrance.cpp` | 子命令分发、`general` 参数组、提前处理的标志 |
-| `include/core_functions.hpp` | `tsubaki_entrance()`、`sum_main()`、`verify_main()` 与 `cmp_main()` 的声明 |
+| `include/core_functions.hpp` | `tsubaki_entrance()`、`sum_main()`、`verify_main()`、`cmp_main()`、`algo_info()` 与 `get_info_builtin()` 的声明 |
 | `include/exit_codes.hpp` | 四个驱动共用的退出码宏 |
 | `src/controller/sum.cpp` | `sum` 参数组的检查、provider 参数声明及其后的贪婪阶段、启动流程、流的组装 |
 | `src/controller/verify.cpp` | `verify` 参数组、`-u` 覆盖、头部查找、内部 `sum` 调用 |
 | `src/controller/cmp.cpp` | `cmp` 参数组、两份清单的导入、路径与校验和匹配、分节输出 |
-| `include/algo_info.hpp`, `src/controller/algo_info.cpp` | `algo_info` 参数组、`get_info_builtin()`，以及打印内建或 provider 说明、外加 provider 参数脚本的驱动 |
+| `src/controller/algo_info.cpp` | `algo_info` 参数组、`get_info_builtin()`，以及打印内建或 provider 说明、外加 provider 参数脚本的驱动 |
 | `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp` | 基类流与它的 `pop()` 过滤 |
 | `include/dirscanner.hpp`, `src/stream/dirscanner.cpp` | 目录遍历 |
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | 列表文件与 stdin 解析 |
@@ -491,7 +496,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）与 `dpf_instance`（环境变量扫描） |
 | `include/dynamic_provider_header.hpp` | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) |
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` 与 `work_manager` |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | 字符串工具、密钥读取、注释查找、终端宽度、fd 守卫 |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`error_entry`、`task_token`）、字符串工具、密钥读取、注释查找、终端宽度、fd 守卫 |
 | `include/cmdline.hpp` | 参数条目定义 |
 | `include/help.hpp` | `print_help()`、`list_algorithm()`、`show_version()` 与 `print_completion()` 的声明 |
 | `src/report/help.cpp` | 帮助文本与 `--algorithm` 表格 |

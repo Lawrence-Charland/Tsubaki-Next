@@ -58,7 +58,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     auto dpf_errors = dpf_instance::ins().show_errors();
     if (!dpf_errors.empty())
         for (auto error : dpf_errors)
-            es << "DPF Error:" << error << std::endl;
+            es << "DPF Error: " << error << std::endl;
     argparser::ap_instance cmdline = def_args();
     cmdline.pre_parse(args);
     cmdline.evaluate(cmdline_group::general);

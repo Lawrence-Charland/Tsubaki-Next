@@ -52,7 +52,7 @@ tsubaki --completions
 按缺少子命令报错，退出码也是 `64`。
 
 下文直到 [校验](#校验) 都在讲 `sum`；`verify` 复用同一份校验和文件格式以及
-`-v`、`-t`、`-k`、`-K`、`-o`、`-u` 这几个选项。`cmp` 复用同一份格式，但它要两份文件，
+`-v`、`-t`、`-k`、`-K`、`-T`、`-o`、`-u` 这几个选项。`cmp` 复用同一份格式，但它要两份文件，
 而且只接受 `-o` 和 `-c`。`algo` 不要选项，也不要文件，只收一个
 算法名。
 
@@ -100,9 +100,9 @@ hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 一致，BLAKE2 MAC 与 `openssl mac -macopt key:<密钥> BLAKE2BMAC`（或 `BLAKE2SMAC`）
 一致。输出是小写十六进制，长度由算法决定。
 
-`tsubaki -a`（`--algorithm`）把同一批名字打成两列表格（`ALGORITHM`、`KEYED`）。
-有 provider 模块被加载时，后面还会跟一张 `ALGORITHM`、`KEYED`、`EXTRA ARGS`、
-`SOURCE` 表，见下一节。
+`tsubaki -a`（`--algorithm`）把除 `none` 以外的内建名字打成两列表格（`ALGORITHM`、
+`KEYED`），末尾给出总数。有 provider 模块被加载时，后面还会跟一张 `ALGORITHM`、
+`KEYED`、`EXTRA ARGS`、`SOURCE` 表，见下一节。
 
 `tsubaki algo <算法>` 把同一批事实按单个名字打出来：
 一行 `Source:`（内建是 `built-in`，动态算法是提供它的模块路径），然后是摘要宽度、
@@ -197,7 +197,7 @@ cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 | `-t<n>`, `--thread=<n>`         | 工作线程数，正整数，默认为硬件并发数（取不到时用 1）                                                                                      |
 | `-k<key>`, `--key=<key>`        | 密钥算法的密钥；普通算法会警告并忽略                                                                                                      |
 | `-K<file>`, `--key-file=<file>` | 从 `<file>` 读密钥（`-` 表示 stdin），字节原样；普通算法忽略                                                                              |
-| `-T`, `--text`                  | 把密钥文件（或 `-K -` 的 stdin）当文本读：CRLF 折成 LF、尾部行尾去掉，孤立 CR 保留；普通算法忽略                                          |
+| `-T`, `--text`                  | 把密钥文件（或 `-K -` 的 stdin）当文本读：CRLF 折成 LF、尾部所有 CR/LF 去掉、其余位置的孤立 CR 保留；普通算法忽略                     |
 | `-o<file>`, `--output=<file>`   | 结果写入 `<file>`（新建或截断），而不是 stdout；`-` 就是 stdout，也是默认值                                                      |
 | `--crlf`（仅 Windows 的 `sum`） | 输出文件用 CRLF 换行而不是 LF；输出到 stdout 时无效                                                                                       |
 | `-u<algo>`, `--use-algo=<algo>` | 用 `<algo>` 校验，而不是清单里的 `Algorithm:` 头（仅 `verify`）                                                                           |
@@ -252,8 +252,8 @@ shell 的补全功能。毕竟如果敲错了什么选项，结果在报告块�
   `echo secret > key` 得到的是 `secret` 再加一个换行（七个字节），不是 `secret`。
   密钥就是文件里那串字节，用 `xxd key | tail` 就能自查。文件不存在、读不了或是
   空文件，退出码 66。文件可能是在 Windows 上写的时候加 `-T`（`--text`）：
-  它把文件当文本读，语义等同于 `$(cat key)` —— 每个 CRLF 折成 LF，尾部剩下的
-  CR/LF 全去掉，孤立的 CR 保留，所以 `secret\r\n` 得到 `secret`，`a\r\nb\r\n`
+  它把文件当文本读——每个 CRLF 折成 LF，尾部的 CR/LF 全部去掉，其余位置的孤立 CR
+  留在密钥里，所以 `secret\r\n` 和 `secret\r` 都得到 `secret`，`a\r\nb\r\n`
   得到 `a\nb`。`--key` 的字面密钥不受它影响。
 
 `-k` 和 `-K` 同时给会按命令行错误拒绝，退出码 64；`-K -` 与 `-` 输入同时出现也
@@ -313,7 +313,7 @@ _changed_ 表示文件里记录的校验和与重算结果不同；_unsure_ 表�
 输出本身就是刷新过的清单，所以只要文件在此期间没有变化，对它再跑一次 `verify` 就会
 得到 `Changed: 0`；在这份输出里仍是 `<NONE>` 的路径，下次再校验时归入 unsure。
 
-`-v`、`-t`、`-k`、`-K`、`-o` 的用法与 `sum` 相同，`-u` 见上文。密钥算法必须重新提供
+`-v`、`-t`、`-k`、`-K`、`-T`、`-o` 的用法与 `sum` 相同，`-u` 见上文。密钥算法必须重新提供
 密钥，因为校验和文件只记录算法名，从不记录密钥。换了密钥算出的校验和完全不同，所以
 给错密钥的表现是所有文件都变成 changed，而不是一条错误。声明了额外参数的动态
 算法也一样：清单不记这些参数，`-u` 只给算法名，参数得在 `verify` 命令行上
@@ -594,7 +594,7 @@ coreutils 用两个空格、或空格加 `*`（`sha256sum --binary` 的二进制
 非阻断性错误都会记在这里，所以一次运行的 `Failed` 可以是 0、退出码却是 1
 （而且不存在的排除项虽然报错，扫描本身照常继续）。
 
-用 `--output` 时，报告块还会额外写一份到 stderr（不含逐条错误信息），这样结果
+当 `--output` 指向文件时，报告块还会额外写一份到 stderr（不含逐条错误信息），这样结果
 进文件、简短摘要在终端上也会输出一份。
 
 进度指示只写 stderr，不混进结果流。

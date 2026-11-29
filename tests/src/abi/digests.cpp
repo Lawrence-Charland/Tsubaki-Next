@@ -88,10 +88,10 @@ void test_one_scan(Harness &h, const std::filesystem::path &root,
     with_env.env = env_for({d});
     const auto r = h.sum({"sha256", tests::pstr(f)}, with_env);
     const std::string want =
-        "Error: refused to load \"" + tests::pstr(d / module_file("shadow")) +
-        "\".\n";
+        dpf_error(std::errc::file_exists, d / module_file("shadow"),
+                  "claims the built-in name \"sha256\"");
     h.check("A29", "a module claiming a built-in name is refused by sum",
-            tests::contains(r.err, "refused to load") &&
+            r.rc == 0 && tests::contains(r.err, "claims the built-in name") &&
                 tests::contains(r.out, " " + tests::pstr(f)) &&
                 r.err == want,
             "err=" + r.err);

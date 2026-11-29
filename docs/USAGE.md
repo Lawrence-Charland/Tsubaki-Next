@@ -58,9 +58,9 @@ platforms the same empty command line is rejected as a missing subcommand, with
 the same `64`.
 
 Everything up to [Verifying](#verifying) describes `sum`; `verify` reuses the
-checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-o` and `-u` options. `cmp`
-reuses the same format, but takes two files and only the `-o` and `-c`
-options. `algo` takes no options and no file, only an
+checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-T`, `-o` and `-u`
+options. `cmp` reuses the same format, but takes two files and only the `-o` and
+`-c` options. `algo` takes no options and no file, only an
 algorithm name.
 
 `algorithm` is a positional, and so is every input that follows it. An input is
@@ -112,9 +112,10 @@ The digests agree with `openssl dgst -<name>`, the HMACs with
 `openssl mac -macopt key:<key> BLAKE2BMAC` (or `BLAKE2SMAC`). The output is
 lowercase hexadecimal, and its length is set by the algorithm.
 
-`tsubaki -a` (or `--algorithm`) prints the same names as a two-column table
-(`ALGORITHM`, `KEYED`). A second `ALGORITHM`, `KEYED`, `EXTRA ARGS`, `SOURCE`
-table follows when provider modules were loaded; see below.
+`tsubaki -a` (or `--algorithm`) prints every built-in name except `none` as a
+two-column table (`ALGORITHM`, `KEYED`), then the total. A second `ALGORITHM`,
+`KEYED`, `EXTRA ARGS`, `SOURCE` table follows when provider modules were
+loaded; see below.
 
 `tsubaki algo <algorithm>` prints the same
 facts for one name: a `Source:` line (`built-in`, or the path of the module
@@ -235,7 +236,7 @@ the modules that take no arguments come first.
 | `-t<n>`, `--thread=<n>`         | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown)                                                                                   |
 | `-k<key>`, `--key=<key>`        | secret key for the keyed algorithms; ignored with a warning by the others                                                                                             |
 | `-K<file>`, `--key-file=<file>` | read the key from `<file>` (`-` for stdin), byte for byte; ignored by plain digests                                                                                   |
-| `-T`, `--text`                  | read the key file (or `-K -` stdin) as text: CRLF folds to LF, the trailing line ending goes, a lone CR stays; ignored by plain digests                               |
+| `-T`, `--text`                  | read the key file (or `-K -` stdin) as text: CRLF folds to LF, every trailing CR or LF is dropped, any other CR stays; ignored by plain digests                        |
 | `-o<file>`, `--output=<file>`   | write results to `<file>`, created or truncated, instead of stdout; `-` is stdout and the default                                                                     |
 | `--crlf` (sum only, Windows)    | write the output file with CRLF line endings instead of LF; ignored when the output is stdout                                                                         |
 | `-u<algo>`, `--use-algo=<algo>` | verify with `<algo>` instead of the listing's `Algorithm:` header (verify only)                                                                                       |
@@ -298,11 +299,10 @@ A key comes from one of two places, never both:
   `echo secret > key` yields `secret` plus one newline (seven bytes), not
   `secret`. The key is exactly what the file holds; `xxd key | tail` tells you
   what it is. A missing, unreadable or empty file exits 66. Add `-T` (`--text`)
-  when the file may have been written on Windows: it reads the file as text,
-  the way `$(cat key)` would, so every CRLF folds to LF and the CR/LF left at
-  the tail are dropped, while a lone CR stays as part of the key. That makes
-  `secret\r\n` give `secret` and `a\r\nb\r\n` give `a\nb`. It never rewrites a
-  `--key` literal.
+  when the file may have been written on Windows: it reads the file as text, so
+  every CRLF folds to LF, every CR or LF left at the tail is dropped, and any
+  other CR stays in the key. That makes `secret\r\n` and `secret\r` both give
+  `secret`, and `a\r\nb\r\n` give `a\nb`. It never rewrites a `--key` literal.
 
 `-k` and `-K` together are rejected with exit status 64, and so is `-K -`
 together with a `-` input: stdin may be named only once. With a plain digest,
@@ -375,9 +375,10 @@ hashing failure is one of those, so it still exits 1. The output is a refreshed
 listing, so a second `verify` of it reports `Changed: 0` as long as the files
 did not change in between; paths left as `<NONE>` in it come back as unsure.
 
-`-v`, `-t`, `-k`, `-K` and `-o` work as they do for `sum`, and `-u` is described
-above. The key must be supplied again for a keyed algorithm, because a checksum
-file records the algorithm name but never the key. A different key produces
+`-v`, `-t`, `-k`, `-K`, `-T` and `-o` work as they do for `sum`, and `-u` is
+described above. The key must be supplied again for a keyed algorithm, because
+a checksum file records the algorithm name but never the key. A different key
+produces
 different checksums, so a wrong key reads as every file changed, not as an
 error. A dynamic algorithm with extra parameters is the same story: the listing
 does not record them, `-u` names only the algorithm, and they have to be written
@@ -714,9 +715,9 @@ unopenable list file, or an exclude that does not exist is recorded here as
 well, so a run can have `Failed: 0` and still exit 1 (and a missing exclude is
 reported even though the scan itself continues normally).
 
-With `--output`, the report block is additionally written to stderr, without
-the per-entry error messages, so the summary stays visible on the terminal while
-the results go to the file.
+When `--output` names a file, the report block is additionally written to
+stderr, without the per-entry error messages, so the summary stays visible on
+the terminal while the results go to the file.
 
 The progress indicator, when enabled, is written to stderr and never to the
 result stream.

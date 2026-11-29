@@ -288,10 +288,11 @@ bug.
 **Names.** `short_name` and `long_name` are matched against the same command line
 tsubaki parses, and a provider entry claims a token before the file list does.
 
-- Reserved short letters: `h V a K T k t o v e l s f u c`.
-- Reserved long names: `help`, `version`, `algorithm`, `key-file`, `text`,
-  `key`, `thread`, `output`, `verbose`, `exclude`, `list`, `follow-symlinks`,
-  `force-rescan`, `verify`, `use-algo`, `canonical`.
+- Reserved short letters: `h V a C K T k t o v e l s f u c`.
+- Reserved long names: `help`, `version`, `algorithm`, `completions`,
+  `key-file`, `text`, `key`, `thread`, `output`, `verbose`, `exclude`, `list`,
+  `follow-symlinks`, `force-rescan`, `verify`, `use-algo`, `canonical`, and
+  `crlf` on Windows.
 - A collision fails one of two ways, both silently: a name tsubaki evaluates
   earlier (`-o`, `-k`, `-t`, …) consumes the token first, so the provider sees
   nothing — usually surfacing as `Not enough values for the option:

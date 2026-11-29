@@ -123,8 +123,8 @@ files; that repository is now archived. The rewrite turned modes into
 subcommands, the manifest into an intermediate that can be fed back, and
 algorithms from a compile-time list into loadable modules.
 
-The original only suports `Linux` platform, while the rewrite supports
-the mainstreaming `POSIX` platforms and `Windows 10+` .
+The original supported only `Linux`, while the rewrite supports the mainstream
+`POSIX` platforms and `Windows 10+`.
 
 Some things were dropped: there is no separate deduplication mode — duplicates
 surface through `cmp`'s `[D]` groups; size filtering, `--test` dry runs and

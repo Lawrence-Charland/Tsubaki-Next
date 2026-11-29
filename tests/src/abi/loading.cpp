@@ -96,9 +96,9 @@ void test_keyed_module(Harness &h, const std::filesystem::path &root,
     Options with_env;
     with_env.env = env_of(d);
     auto r = h.run({"-a"}, with_env);
-    const std::string want = "Error: failed to find required symbols in \"" +
-                             tests::pstr(d / module_file("keyed_no_check")) +
-                             "\".\n";
+    const std::string want = dpf_error(
+        std::errc::executable_format_error, d / module_file("keyed_no_check"),
+        "does not export every required symbol");
     h.check("A04", "is_keyed() true without a checker fails the load loudly",
             r.rc == 0 && r.err == want &&
                 !tests::contains(r.out, "Dynamic providers"),
@@ -144,8 +144,8 @@ void test_builtin_shadow(Harness &h, const std::filesystem::path &root,
     with_env.env = env_of(d);
     auto r = h.run({"-a"}, with_env);
     const std::string want =
-        "Error: refused to load \"" + tests::pstr(d / module_file("shadow")) +
-        "\".\n";
+        dpf_error(std::errc::file_exists, d / module_file("shadow"),
+                  "claims the built-in name \"sha256\"");
     h.check("A06", "a module claiming sha256 is refused at load",
             r.rc == 0 && r.err == want &&
                 !tests::contains(r.out, "Dynamic providers"),

@@ -34,8 +34,9 @@ void test_argument_trio(Harness &h, const std::filesystem::path &root,
         env.env = env_for({dir});
         return std::make_pair(
             h.run({"-a"}, env),
-            "Error: failed to find required symbols in \"" +
-                tests::pstr(dir / module_file(label)) + "\".\n");
+            dpf_error(std::errc::executable_format_error,
+                      dir / module_file(label),
+                      "does not export every required symbol"));
     };
 
     auto [r_script, want_script] = load_failure("args_no_script");

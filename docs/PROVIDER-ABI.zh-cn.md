@@ -242,10 +242,11 @@ provider 命令行的全部麻烦，因为它们会让某个参数吃掉本该�
 **名字。** `short_name` 与 `long_name` 匹配的是 tsubaki 正在解析的同一条命令行，
 provider 条目又先于文件列表认领 token。
 
-- 短名禁区：`h V a K T k t o v e l s f u c`。
-- 长名禁区：`help`、`version`、`algorithm`、`key-file`、`text`、`key`、
-  `thread`、`output`、`verbose`、`exclude`、`list`、`follow-symlinks`、
-  `force-rescan`、`verify`、`use-algo`、`canonical`。
+- 短名禁区：`h V a C K T k t o v e l s f u c`。
+- 长名禁区：`help`、`version`、`algorithm`、`completions`、`key-file`、
+  `text`、`key`、`thread`、`output`、`verbose`、`exclude`、`list`、
+  `follow-symlinks`、`force-rescan`、`verify`、`use-algo`、`canonical`，
+  以及 Windows 上的 `crlf`。
 - 撞名有两种后果，都是静默的：早于 provider 评估的名字（`-o`、`-k`、`-t` 等）由
   tsubaki 先消费，provider 什么也拿不到——脚本里设了 `min_value_count` 时，通常表现
   为 `Not enough values for the option: <名字>@dynamic`；晚于它评估的名字

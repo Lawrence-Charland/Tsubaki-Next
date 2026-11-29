@@ -97,8 +97,10 @@ code as [USAGE.md](USAGE.md#exit-status) describes.
 - It resolves the algorithm — `-u`/`--use-algo` when given, otherwise the first
   `# Algorithm:` comment through `get_comment_value()` — then rebuilds an
   internal `sum` command line: the resolved algorithm, `-l <input>`,
-  `--force-rescan` and the hidden `--verify` flag, plus `-t`, `-k`, `-K`, `-o`,
-  `-v` as given. `-u` is not forwarded because it is already resolved. The
+  `--force-rescan`, the hidden `--verify` flag, `-t`, `-k`, `-K`, `-T`, `-o`
+  and `-v` as given, and finally whatever positional words it did not
+  recognise, which is how a provider's own switches reach the internal run.
+  `-u` is not forwarded because it is already resolved. The
   validation rules, including which inputs and headers are rejected and with
   which exit status, are in [USAGE.md](USAGE.md#verifying).
 - `listscanner` fills `task_token::sum` from each `<checksum> <path>` line.
@@ -187,10 +189,11 @@ std::vector<error_entry> take_errors();
 ```
 
 `task_token` holds the path in `p` and an optional checksum in `sum`; only
-`listscanner` in rescan mode fills `sum`. `pop()` calls `pop_raw()` under the
-mutex, then filters the candidate: a regular file is returned; a missing path, a
-directory or a socket becomes an `error_entry`; a FIFO or device is passed on to
-the worker as a stream.
+`listscanner` in rescan mode fills `sum`. Both value types come from
+`include/utilities.hpp`, the lower layer `basic_taskstream.hpp` builds on.
+`pop()` calls `pop_raw()` under the mutex, then filters the candidate: a
+regular file is returned; a missing path, a directory or a socket becomes an
+`error_entry`; a FIFO or device is passed on to the worker as a stream.
 
 | Class | Responsibility |
 | --- | --- |
@@ -233,8 +236,8 @@ The `--algorithm` table is generated the same way: `list_algorithm()` walks
 `mapper` for the names (skipping `none`) and asks `is_keyed()` for the `KEYED`
 column, so the table cannot drift from the implementation.
 
-`src/checksum/checksum.cpp` holds all OpenSSL use: `digest_for()` maps plain
-digests to `EVP_MD`, `mac_for()` maps keyed algorithms to a `mac_spec`, and
+`src/checksum/checksum.cpp` holds the OpenSSL hashing code: `digest_for()` maps
+plain digests to `EVP_MD`, `mac_for()` maps keyed algorithms to a `mac_spec`, and
 `stream_file()` feeds 64 KiB chunks to a callback. `checksum_file()` and
 `checksum_file_key()` run that stream through `EVP_Digest*` and `EVP_MAC*`
 respectively.
@@ -368,9 +371,10 @@ whose violation is undefined behaviour are repeated at the top of
 
 ## Workers, progress and report
 
-`work_manager` owns the worker vector, the printer thread, a `const
-checksum_api`, the interrupt flag, the flag that stops the printer, the counters
-and — in verification mode — the `changed` and `unsure` vectors. `run(n)`
+`work_manager` owns the worker vector and the printer thread, and holds
+references to the task stream, the output streams and a `const checksum_api`,
+plus the interrupt flag, the flag that stops the printer, the counters and — in
+verification mode — the `changed` and `unsure` vectors. `run(n)`
 installs the SIGINT handler when asked, writes the
 `# tsubaki checksum result` header, starts `n` workers plus the printer, and
 waits.
@@ -407,15 +411,19 @@ the list scanners and the report; concurrent lines go through
 `# tsubaki checksum result` header first. `cmp_main` writes its own stream
 directly and starts with `# tsubaki comparison result`.
 
-stderr carries everything outside the listing: argument and input problems,
-warnings, the notice naming an `-o` file, a second copy of the report when the
-results go to a file (`print(ls, false)`, the injected log stream), and the
-final write-failure message. The result stream is flushed and checked at the
-end; how a failed flush or a closed pipe maps to an exit status is in
-[USAGE.md](USAGE.md#exit-status). All four streams are parameters of
-`tsubaki_entrance()`, so a caller can redirect any of them; the core reads or
-writes no global iostream. The one exception is cosmetic: the progress line
-asks `terminal_width(stderr)` how wide the terminal is.
+The error stream carries everything outside the listing: argument and input
+problems, warnings, `cmp`'s notice naming an `-o` file, and the final
+write-failure message. A `sum` or `verify` run whose results go to a file also
+writes the report there a second time, through the log stream
+(`print(ls, false)`) rather than the result stream. The result stream is
+flushed and checked at the end; how a failed flush or a closed pipe maps to an
+exit status is in [USAGE.md](USAGE.md#exit-status). All four streams are
+parameters of `tsubaki_entrance()`, so a caller can redirect any of them; the
+core reads or writes no global iostream. Two things stay on a real file
+descriptor: the progress line asks `terminal_width(stderr)` for the terminal
+width, and only when `es` is `std::cerr` — any other stream gets the file count
+with no indicator — and the message for a fifth `Ctrl-C` is written straight to
+fd 2.
 
 ## Concurrency model
 
@@ -567,12 +575,12 @@ path is part of the ABI.
 | --- | --- |
 | `src/common/main.cpp` | calls `tsubaki_entrance()`, last-resort exception handler |
 | `src/common/entrance.cpp` | subcommand dispatch, `general` argument group, early flags |
-| `include/core_functions.hpp` | `tsubaki_entrance()`, `sum_main()`, `verify_main()` and `cmp_main()` declarations |
+| `include/core_functions.hpp` | `tsubaki_entrance()`, `sum_main()`, `verify_main()`, `cmp_main()`, `algo_info()` and `get_info_builtin()` declarations |
 | `include/exit_codes.hpp` | the exit-code macros shared by the four drivers |
 | `src/controller/sum.cpp` | `sum` argument group checks, provider argument declaration, the greedy stage that follows it, startup sequence, stream construction |
 | `src/controller/verify.cpp` | `verify` argument group, `-u` override, header lookup, internal `sum` invocation |
 | `src/controller/cmp.cpp` | `cmp` argument group, import of both listings, path and checksum matching, section output |
-| `include/algo_info.hpp`, `src/controller/algo_info.cpp` | `algo_info` argument group, `get_info_builtin()` and the driver that prints a built-in or provider description, plus a provider's argument script |
+| `src/controller/algo_info.cpp` | `algo_info` argument group, `get_info_builtin()` and the driver that prints a built-in or provider description, plus a provider's argument script |
 | `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp` | the base stream and its `pop()` filter |
 | `include/dirscanner.hpp`, `src/stream/dirscanner.cpp` | directory walk |
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | list-file and stdin parsing |
@@ -584,7 +592,7 @@ path is part of the ABI.
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load) and `dpf_instance` (the environment scan) |
 | `include/dynamic_provider_header.hpp` | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional |
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` and `work_manager` |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | string helpers, key reading, comment lookup, terminal width, fd guard |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`error_entry`, `task_token`), string helpers, key reading, comment lookup, terminal width, fd guard |
 | `include/cmdline.hpp` | argument entry definitions |
 | `include/help.hpp` | `print_help()`, `list_algorithm()`, `show_version()` and `print_completion()` declarations |
 | `src/report/help.cpp` | the help text and the `--algorithm` table |

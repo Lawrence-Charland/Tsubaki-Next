@@ -13,6 +13,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -49,6 +50,11 @@ std::string module(const std::string &name,
 
 // The file name a module gets once built.
 std::string module_file(const std::string &name);
+
+// The `DPF Error:` line a module that got past its name symbol leaves on
+// stderr; the loader prints it on every run without changing the exit status.
+std::string dpf_error(std::errc code, const std::filesystem::path &module,
+                      const std::string &why);
 
 class BuildError : public std::runtime_error
 {
