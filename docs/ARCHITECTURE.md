@@ -524,11 +524,11 @@ flags and `-fsanitize=address,undefined` to the link flags; it produces an
 instrumented binary for local checks, and a UBSan diagnostic aborts instead of
 continuing.
 
-`-V` reports build provenance through three compile definitions:
-`TSUBAKI_VERSION` from `project()`, `TSUBAKI_GIT_COMMIT` from
+`-V` reports build provenance through two compile definitions:
+`TSUBAKI_VERSION` from `project()`, and `TSUBAKI_GIT_COMMIT` from
 `git rev-parse --short=12 HEAD` with `-dirty` appended when tracked files are
-modified, and `TSUBAKI_BUILD_TIMESTAMP`, stamped at configure time in Beijing
-time (UTC+8) so the printed time does not depend on the build host's zone.
+modified. No build timestamp is compiled in, so nothing in the block changes
+with the clock.
 
 ## Source map
 

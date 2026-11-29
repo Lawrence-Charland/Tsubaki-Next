@@ -438,10 +438,9 @@ FreeBSD 和其它 POSIX 预设则交给系统默认编译器。`linux-gcc-san` �
 `-fno-sanitize-recover=undefined`，链接旗标加上 `-fsanitize=address,undefined`，
 产出一个只供本机检查的插桩二进制；UBSan 报错直接中止，不会带着问题继续跑。
 
-`-V` 通过三个编译定义报告构建来源：`TSUBAKI_VERSION` 取自 `project()`；
+`-V` 通过两个编译定义报告构建来源：`TSUBAKI_VERSION` 取自 `project()`；
 `TSUBAKI_GIT_COMMIT` 取自 `git rev-parse --short=12 HEAD`，跟踪文件有改动时追加
-`-dirty`；`TSUBAKI_BUILD_TIMESTAMP` 在配置时按北京时间（UTC+8）打上，所以打印
-出来的时间与构建机所在时区无关。
+`-dirty`。编译定义里没有构建时间戳，所以整块内容不会随构建时刻变化。
 
 ## 源码映射
 
