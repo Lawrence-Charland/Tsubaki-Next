@@ -51,6 +51,12 @@ checked before validation, so they also win over every argument error: running
 are given, `--help` wins over `--version`, both win over `--algorithm`, and
 that one wins over `--completions`.
 
+A command line with no arguments at all is special: on Windows the exe writes a
+two-line hint to stderr, waits for a key, and exits `64` — a double-clicked exe
+would otherwise close its console before anyone could read an error. On other
+platforms the same empty command line is rejected as a missing subcommand, with
+the same `64`.
+
 Everything up to [Verifying](#verifying) describes `sum`; `verify` reuses the
 checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-o` and `-u` options. `cmp`
 reuses the same format, but takes two files and only the `-o` and `-c`

@@ -92,7 +92,9 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 `res/openssl-static-for-tsubaki-windows-x86_64` 的 `libcrypto.a`。它的用途是在 Linux
 上编译 `_WIN32` 分支、核对告警，不是 Windows 用户拿二进制的方式：直接在发布页下载
 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（Windows 宿主不对应任何
-预设）。预编译包和交叉构建的 exe 都静态链接运行时，只依赖系统 DLL。
+预设）。预编译包和交叉构建的 exe 都静态链接运行时，只依赖系统 DLL。exe 是控制台
+程序：不带参数启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口
+不会一闪而过。
 
 ## 文档
 

@@ -13,6 +13,9 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#if defined(_WIN32)
+#include <conio.h>
+#endif
 
 int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
 {
@@ -24,6 +27,17 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
         std::cerr << "Error: argc is 0, refuses to run." << std::endl;
         return TSUBAKI_FATAL;
     }
+#if defined(_WIN32)
+    if (args.size() == 1)
+    {
+        std::cerr
+            << "This is a command-line program. If you started it by "
+               "double-clicking, run it from Command Prompt or PowerShell "
+               "instead.\nPress any key to exit.\n";
+        _getch();
+        return TSUBAKI_INVALID_OPERATION;
+    }
+#endif
     argparser::ap_instance cmdline = def_args();
     cmdline.pre_parse(args);
     cmdline.evaluate(cmdline_group::general);

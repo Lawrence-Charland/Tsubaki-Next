@@ -112,7 +112,9 @@ UndefinedBehaviorSanitizer to the Debug build for local runs.
 user gets a binary: take the prebuilt x86_64 tarball from the releases page, or
 build from source on Windows with your own toolchain (no preset applies on a
 Windows host). Both the prebuilt and the cross-built exe link the runtime
-statically, so they need only the system DLLs.
+statically, so they need only the system DLLs. The exe is a console program:
+started with no arguments it prints a hint, waits for a key and exits `64`, so
+a double-clicked exe does not vanish without a word.
 
 ## Documentation
 
