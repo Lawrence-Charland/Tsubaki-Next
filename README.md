@@ -29,41 +29,25 @@ superset: what is missing is listed under
 ## More algorithms
 
 The program itself ships 20 built-in algorithms — 10 digests and 10 keyed
-hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). More do not
-need a code change: a provider supplies them, one module per provider and one
-algorithm per module (`.so` on POSIX, `.dll` on Windows), and a directory
-listed in `TSUBAKI_DYNAMIC_PROVIDER_PATHS` makes its names usable as algorithm
-names (see [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)).
+hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). Anything else
+comes from a dynamic provider without a code change: the companion project
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
+explains how to build, install and use providers. That repository's README
+lists what it contains.
 
-Ready-made providers live in the companion project
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers):
-one CMake project builds the whole set, including a few constructions the
-built-in algorithms do not offer at all.
-
-- non-cryptographic checksums: CRC-32, CRC-32C, CRC-64/XZ, Adler-32, XXH64
-- SHA-2 truncated variants: SHA-512/224, SHA-512/256, and their HMACs
-- the rest of SHA-3 and original Keccak: SHA3-224, SHA3-384, Keccak-224/256/384/512
-- the XOF family: SHAKE, TurboSHAKE, cSHAKE, KT (KangarooTwelve), KMAC
-- BLAKE3, keyed mode included, and BLAKE2b/BLAKE2s with `--length`, `--salt`
-  and `--personal`
-- RIPEMD-160, the Chinese standard SM3, and HMAC-SM3
-- the CMAC family: AES, ARIA, Camellia, SEED, SM4
-
-(This list may lag behind; that repository is the authority on what is
-supported.)
-
-`tsubaki algo <name>` shows the digest width,
-the key format and the switches a module accepts; to write one yourself, see
-the [provider contract](docs/PROVIDER-ABI.md).
+`tsubaki algo <name>` shows the digest width, the key format and the switches a
+module accepts; to write one yourself, see the
+[provider contract](docs/PROVIDER-ABI.md).
 
 ## Quick start
 
 Prebuilt binaries are on the
 [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
 statically linked with OpenSSL compiled in, so you unpack and run. Each
-tarball also carries the dynamic providers under `providers/`, built for the
-same target; point `TSUBAKI_DYNAMIC_PROVIDER_PATHS` at that directory to use
-them. Every other platform builds from source; that needs CMake 3.28+, a C++23
+tarball also carries the dynamic providers under `providers/` (see
+[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
+builds from source; that needs CMake 3.28+, a C++23
 compiler, OpenSSL 3.0+ and Ninja:
 
 ```sh
@@ -87,8 +71,8 @@ tsubaki cmp old.txt new.txt          # compare them, printing the differences
 
 The output of `sum` is the manifest, and both `verify` and `cmp` consume it.
 Results go to stdout unless `-o` names a file; `-v` shows live progress on
-stderr. Options go after the inputs: a separated value keeps taking plain
-arguments until the next switch, `-e` and `-l` especially.
+stderr. Put options after the inputs — [Usage](docs/USAGE.md#usage) explains
+what a separated value does.
 
 ## Supported platforms
 
@@ -123,6 +107,10 @@ a double-clicked exe does not vanish without a word.
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
 - [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data flow
+
+Each rule has one home across these documents — user-visible behaviour in
+Usage, the module contract in Provider contract, and the implementation in
+Architecture — and the other documents link to it.
 
 Where these documents and the program disagree, the documents are what counts,
 not the program's actual behavior; the author reserves the right to change them.

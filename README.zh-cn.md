@@ -22,35 +22,20 @@
 ## 更多的算法支持
 
 程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
-[算法](docs/USAGE.zh-cn.md#算法)。不够用时不必改代码：算法可以由 provider 补上，
-一个 provider 就是一个模块（POSIX 上是 `.so`，Windows 上是 `.dll`），一个模块
-提供一个算法，所在目录写进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 之后就能当算法名用
-（详见[动态算法](docs/USAGE.zh-cn.md#动态算法)）。
+[算法](docs/USAGE.zh-cn.md#算法)。不够用时不必改代码，交给动态 provider：附属工程
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+提供一整套现成的，构建、安装和使用方法见[动态算法](docs/USAGE.zh-cn.md#动态算法)，
+具体支持哪些以那个仓库的 README 为准。
 
-现成的 provider 在本项目的附属工程
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)：
-这些算法由同一个 CMake 工程构建，连几类内建完全没有的构造也在其中。
-
-- 非加密校验和：CRC-32、CRC-32C、CRC-64/XZ、Adler-32、XXH64
-- SHA-2 截断变体：SHA-512/224、SHA-512/256，以及它们的 HMAC
-- SHA-3 剩下的档位与 Keccak 原始版：SHA3-224、SHA3-384、Keccak-224/256/384/512
-- XOF 一族：SHAKE、TurboSHAKE、cSHAKE、KT（KangarooTwelve）、KMAC
-- BLAKE3（含带密钥模式），以及可调 `--length`、`--salt`、`--personal` 的 BLAKE2b/BLAKE2s
-- RIPEMD-160、国密 SM3 与 HMAC-SM3
-- CMAC 一族：AES、ARIA、Camellia、SEED、SM4
-
-（这里的列表可能不是最新的，具体支持范围以那个仓库的内容为准）
-
-`tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的
-开关；想自己写一个，看 [provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
+`tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
+[provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
 
 ## 快速开始
 
 预编译二进制在[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)：
-静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`，里面是为
-同一个目标构建的动态 provider，把 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 指向那个
-目录就能用上。其它平台从源码构建，需要 CMake 3.28+、C++23 编译器、OpenSSL
-3.0+ 和 Ninja：
+静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
+[动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
+3.28+、C++23 编译器、OpenSSL 3.0+ 和 Ninja：
 
 ```sh
 cmake --preset linux-gcc-release
@@ -71,8 +56,8 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 ```
 
 `sum` 的输出就是清单，`verify` 和 `cmp` 都吃这份清单。除非用 `-o` 指定文件，
-结果都打到 stdout；`-v` 在 stderr 上显示实时进度。选项写在输入之后：分离写出的值
-会一直取到下一个开关为止，`-e` 和 `-l` 尤其如此。
+结果都打到 stdout；`-v` 在 stderr 上显示实时进度。选项写在输入之后，分离写出的值
+怎么取见[用法](docs/USAGE.zh-cn.md#用法)。
 
 ## 支持的平台
 
@@ -101,6 +86,9 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 - [用法](docs/USAGE.zh-cn.md)：子命令、选项、清单格式、报告块、退出状态、中断
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
 - [架构](docs/ARCHITECTURE.zh-cn.md)：模块划分、线程模型、数据流
+
+每条规则在这些文档里只有一个归属——面向用户的行为在用法，模块契约在 provider 契约，
+实现细节在架构——其它文档只做链接。
 
 文档与程序实际行为不一致时，以文档的解释为准，而不是程序的实际行为；作者保留
 修改文档的权利。

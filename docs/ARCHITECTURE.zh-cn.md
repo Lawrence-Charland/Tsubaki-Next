@@ -3,7 +3,9 @@
 [English](ARCHITECTURE.md)
 
 本文讲的是 tsubaki 本身。provider 模块必须遵守的契约见
-[PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md)。
+[PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md)；面向用户的行为——选项、格式、
+退出状态——见 [USAGE.zh-cn.md](USAGE.zh-cn.md)。本文只讲这些行为怎么实现，不再
+复述规则。
 
 ## 概览
 
@@ -70,33 +72,28 @@ argv --> main --> entrance --> cmdline --> algo_info_core --> get_info_builtin()
 异常映射成 255。`tsubaki_entrance()`（`src/entrance.cpp`）用
 `include/cmdline.hpp` 里 `def_args()` 的定义解析 `general` 组——`subcmd`
 位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`。四个
-标志在校验之前处理，所以不需要子命令，也优先于参数错误。
-`fine()` 校验完 `general` 后，`subcmd` 选择 `sum_main()`、`verify_main()`、
-`cmp_main()` 或 `algo_info_core()` ；其它值
-退出 64。
+标志在校验之前处理。`fine()` 校验完 `general` 后，`subcmd` 选择 `sum_main()`、
+`verify_main()`、`cmp_main()` 或 `algo_info_core()`；其它值退出 64。四个标志
+之间的用户可见优先级见 [USAGE.zh-cn.md](USAGE.zh-cn.md#用法)。
 
 `sum_main(cmdline, internal)` 评估 `sum` 组（`internal` 为真时再加上 `sum_int`，
 `verify` 就是这样传入隐藏标志的），校验条目，读取算法/密钥/线程数/输出，把每个输入
-变成生产者，然后运行 `work_manager`。最后打印报告并映射退出码：被打断 130，记录过
-错误 1，否则 0。
+变成生产者，然后运行 `work_manager`。最后打印报告，退出码按
+[USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态) 里的规则映射。
 
 ## 校验
 
 `verify_main()` 是套在 `sum` 上的薄驱动，而不是第二套流水线：
 
-- 算法在给了 `-u`/`--use-algo` 时取自它（名字未知退出 64），否则取自第一条
-  `# Algorithm:` 注释（`get_comment_value()`）。输入不存在或是目录退出 66；其余已
-  存在的路径都照读，所以 FIFO 和 `/dev/fd/N` 也能用，`-` 表示 stdin。stdin 没法先预读
-  再重新读一遍，所以 `-` 输入必须配 `-u`（否则 64）；没有头、头里的算法未知或头里写的
-  是 `none` 退出 64；`-u none` 则是允许的，只是什么哈希都不算。
-- 它重新拼出内部 `sum` 命令行——已确定的算法、`-l <输入>`、`--force-rescan` 和隐藏
-  的 `--verify` 标志，加上按原样转发的 `-t`、`-k`、`-K`、`-o`、`-v`——再调用
-  `sum_main(instance, true)`。`-u` 不会被转发，因为它在这之前就已经解开。刷新后的
-  清单打到 stdout，除非用 `-o` 指定文件；`-o` 指向输入文件会被拒绝（64）。
+- 它先确定算法——给了 `-u`/`--use-algo` 就用它，否则取第一条 `# Algorithm:`
+  注释（`get_comment_value()`）——再重新拼出内部 `sum` 命令行：已确定的算法、
+  `-l <输入>`、`--force-rescan` 和隐藏的 `--verify` 标志，加上按原样转发的
+  `-t`、`-k`、`-K`、`-o`、`-v`。`-u` 不会被转发，因为它在这之前就已经解开。
+  哪些输入和文件头会被拒绝、各自返回什么退出码，见
+  [USAGE.zh-cn.md](USAGE.zh-cn.md#校验)。
 - `listscanner` 从每条 `<校验和> <路径>` 行填入 `task_token::sum`。工作线程忽略
   大小写地比较：`sum` 为空或该行是 `<NONE>` 的记入 `unsure`，不相同的记入
-  `changed`。没有被真正计算哈希的路径——被中断、计算失败或算法为 `none`——同样记入
-  `unsure`。这些计数都不改变退出码，刷新后的清单可以再次校验。
+  `changed`；没有被真正计算哈希的路径同样记入 `unsure`。刷新后的清单可以再次校验。
 
 ## 比较
 
@@ -104,23 +101,19 @@ argv --> main --> entrance --> cmdline --> algo_info_core --> get_info_builtin()
 它与流水线没有共用代码，本可单开一个二进制；留在这里只是不想多一份维护成本。
 
 - 它评估 `cmp` 组（`--canonical`、`to_compare`、`-o`），先定输出端：没给 `-o` 或
-  给的是 `-` 时用 stdout，否则用指定文件并在 stderr 上提示。输出文件打
-  不开时退出 73；指向任意一份输入都会被拒绝（64），因为两份清单是在输出端打开之后
-  才读的。
+  给的是 `-` 时用 stdout，否则用指定文件并在 stderr 上提示。输出能指向哪些输入、
+  打不开时怎么退出，见 [USAGE.zh-cn.md](USAGE.zh-cn.md#比较)。
 - 每份清单都经 `rescan = true`、`trust = true` 的 `listscanner` 读入：校验和来自
   清单，文件类型过滤关闭（路径可能已被删除），没有校验和的行记一条错误。分隔符后面
-  紧跟的 `*` 是 `sha256sum --binary` 的二进制标记，会被丢掉。两边最多只能有一个是
-  stdin；清单打不开时退出 66。
-- 校验和统一转成小写；除此之外没有任何东西标识一个校验和，所以用不同算法或不同密钥
-  写出的两份清单没有共同值。给了 `-c` 时，每条路径先经
-  `std::filesystem::canonical()`；它要求路径存在，否则后续比较将直接使用未被规范化
-  的路径并记录错误。
-- 先丢掉同一侧同一路径的重复项；同一侧同一路径带着不同校验和则退出 64。然后按路径
+  紧跟的 `*` 是 `sha256sum --binary` 的二进制标记，会被丢掉。
+- 校验和统一转成小写；除此之外没有任何东西标识一个校验和。给了 `-c` 时，每条路径
+  先经 `std::filesystem::canonical()`；路径不存在时保留未规范化的写法，并记录错误。
+- 先丢掉同一侧同一路径的重复项；同一侧同一路径带着不同校验和会被拒绝。然后按路径
   排序遍历，把两侧同路径的条目配成 `[!]`（修改）或 `[=]`（相同）。剩下的按校验和
   排序再走一遍：只被一侧持有的变成 `[U][L]`/`[U][R]`，两侧共有的校验和各成一个带
   编号的 `[D][n]` 组。
 - 各节顺序是修改、移动、删除/新增、相同，最后写 `[E]` 错误。流像 `sum` 一样刷出
-  并检查；记录过错误则退出 1。
+  并检查。
 
 ## 命令行层
 
@@ -144,10 +137,10 @@ Tsubaki-Next 只用 `ap_instance`、`ap_entry`、`ap_defkey`；
 内部的 `verify_sumint` 标志；`verify` 加 `to_verify` 和 `use_algo`；`cmp` 加
 `canonical` 和 `to_compare`。每个驱动只评估自己那一组。
 
-由此带来的几点：`subcmd` 拿走第一个普通参数，所以 `tsubaki sha256 .` 是未知
-子命令；`-e`/`-l` 先于 `files` 取值，所以分离式取值后面不能再跟文件参数；
-`--help` 优先于校验；短名只比较第一个字符；`-` 既能当 `files` 的输入源，也能当
-`-l` 的值，两条路最后都变成读 stdin 的 `listscanner`，所以 `-` 和 `-l -` 等价。
+读代码时值得记住这几点：`subcmd` 拿走第一个普通参数；短名只比较第一个字符；
+`-` 既能当 `files` 的输入源，也能当 `-l` 的值，两条路最后都变成读 stdin 的
+`listscanner`，所以 `-` 和 `-l -` 等价。这些顺序落到用户那里是什么效果——选项写在
+输入之后、`--help` 优先于校验——见 [USAGE.zh-cn.md](USAGE.zh-cn.md#用法)。
 
 `excludes` 和 `lists` 有意不设 `no_variadic`：排除项和清单常成串出现，
 `-e a b c` 比 `-e a -e b -e c` 省事，代价是分离式写法会一直吞到下一个开关为止。
@@ -220,9 +213,9 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
 没有的算法。失败一律以 `std::unexpected(std::error_code)` 返回，不抛异常；
 `algorithm::none` 不打开文件，直接返回 `<NONE>`。
 
-文件用普通 `read()` 按逻辑长度读取：稀疏文件的空洞按实际大小收费，内存始终只有
-一块 64 KiB 缓冲。显式给出的 FIFO 或设备按阻塞方式打开，可能让工作线程一直等下去；
-中断标志只在文件与文件之间检查。
+文件用普通 `read()` 按逻辑长度读取，只经过一块 64 KiB 缓冲；这对稀疏文件、FIFO
+和设备意味着什么，见 [USAGE.zh-cn.md](USAGE.zh-cn.md#输入)。中断标志只在文件与
+文件之间检查。
 
 ### 动态 provider
 
@@ -241,15 +234,16 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
 - 后缀是 `.so`（Windows 上是 `.dll`）的文件才会变成 `provider`：先 `dlopen()`
   （`RTLD_NOW | RTLD_LOCAL`）或者 `LoadLibraryW()`，再用 `dlsym()` 或
   `GetProcAddress()` 取 `tsubaki_provider_name()`，拿它自报的名字去问
-  `str_to_alg()`。自报的名字若是内建算法，就在这一步被拒掉，其余符号根本不会去查，
-  所以即使这个模块先被加载，也抢不走 `sha256`。活下来的模块继续解析其余下的每个
-  符号；头文件里标为可选的符号缺失时，指针换成同一文件里的默认函数
+  `str_to_alg()`；内建名字在这一步就被拒掉，其余符号根本不会去查（契约见
+  [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#名字)）。活下来的模块继续解析其余
+  的每个符号；头文件里标为可选的符号缺失时，指针换成同一文件里的默认函数
   （`no_algo_info()`、`not_keyed()`、`fake_check_key()`、`dont_need_args()`），
   之后无论哪种情况程序调的都是同一个函数。哪些符号必需由头文件决定，不在这一节。
-  `provider_msg` 记下走到哪一步；只要不是 `success` 就打印出来并丢弃。句柄永不
-  关闭，模块与进程同寿。
+  `provider_msg` 记下走到哪一步；只要不是 `success` 就丢弃，只有 `refused`（自报
+  内建名字）会往 stderr 报一句。句柄永不关闭，模块与进程同寿。
 - `provider_mapper` 以模块自报的名字为键，用 `emplace()` 填充，所以重名时保留先
-  认领那个名字的模块——顺序是先环境变量里的目录，再是各目录内的遍历顺序。
+  认领那个名字的模块；决定“先”的顺序见
+  [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
 - provider 也可以声明自己的算法需要哪些命令行参数。开关是
   `tsubaki_need_more_args()`，缺这个符号与它返回 false 完全等价：
   `provider::provider()` 在两种情况下都跳到同一个 `no_args` 标签，把指针换成
@@ -262,9 +256,9 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
   tsubaki 自己的条目撞名，也让报错能看出这是内部要求还是外部要求——再调
   `reparse()` 让命令行认得这些新名字，然后求值该组，再按解析出的条目向量逐个
   打包成 `tsubaki_pass_content` 交给 `tsubaki_take_args()`——数量与顺序因此和脚本
-  定义完全一致。调用前它会先查 `fine()`，所以违反声明数量的命令行会像
-  内建选项那样报错（标签用 provider 的 `explanations`），`tsubaki_take_args()`
-  根本不会被调用。
+  定义完全一致。调用前它会先查 `fine()`，所以声明数量在 `tsubaki_take_args()`
+  之前就被强制执行；面向 provider 作者的规则见
+  [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#额外的命令行参数)。
 - `algo_info_core()` 也把脚本写出来：`tsubaki_need_more_args()` 返回真时它去取
   `tsubaki_arg_definition()`，原封不动印在 “ArgParser script:” 之下，自己并不解析
   脚本，所以脚本写错只会在后面由 `check_args()` 报出来；返回空指针则当场就是致命
@@ -273,8 +267,8 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
   `--exclude`、`--list` 和文件列表。这个顺序正是 provider 选项不会被当成文件名的
   原因：名字必须先注册，位置参数才会开始收词，而 `pre_parse()` 留下的词只有
   `reparse()` 才会重新检查。代价是 provider 的名字会盖过 tsubaki 自己的，
-  provider 契约里对此有警告。`verify` 把不认识的位置参数原样追加到内部 `sum`
-  命令行的末尾，所以 `verify -u alg 名字 -L 128` 也能到达 provider。
+  provider 契约里对此有警告；这对用户意味着什么见
+  [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
 
 `dpf_instance::ins()` 交出的是同一个函数内静态对象，所以扫描从第一个调用者开始，之后
 每个调用者都复用那张表：`sum` 与 `verify` 共用一次扫描，尽管 `verify` 会构造两个
@@ -291,14 +285,12 @@ provider 来说，`keyed()` 问 `tsubaki_is_keyed()`，`set_key()` 问
 `TSUBAKI_MAX_RESULT_LENGTH` 字节、归 `checksum_api` 所有的摘要缓冲，加上一个
 errno 风格的错误码，模块无论成败都必须填好。
 
-这条边界上走的是纯数据。`calc()` 把结果留在自己的栈上，交给模块的只有路径和密钥两个
-只能读的 `const char *`，密钥还带着自己的长度——它是字节串，不是 C 字符串；模块把摘要
-写进随结构体一起回来的缓冲，用 `int` 报错。模块分配的东西
-这里永远不释放，这里的东西模块也永远不释放，静态链接的 `tsubaki`（自带一份 glibc）
-才能加载一个把共享 glibc 带进来的模块而不发生跨分配器 free。返回的 `expected` 里那个
-`std::error_code` 由 `checksum_api` 用 `std::make_error_code()` 从那个 `int` 造出来，
-category 和它产生的消息都留在 tsubaki 自己那份标准库里。摘要写进那块缓冲，所以最多
-256 个字符：`TSUBAKI_MAX_RESULT_LENGTH` 是 257，末字节留给 NUL。
+这条边界上走的是纯数据：`calc()` 把结果留在自己的栈上，交给模块的只有路径和密钥两个
+只读的 `const char *`（密钥带着自己的长度，因为它是字节串），模块把摘要写进随结构体
+一起回来的缓冲，用 `int` 报错。返回的 `expected` 里那个 `std::error_code` 由
+`checksum_api` 用 `std::make_error_code()` 从那个 `int` 造出来，category 和它产生的
+消息都留在 tsubaki 自己那份标准库里。分配与生命周期规则见
+[PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#内存与生命周期)。
 
 模块必须自己守住的那套规则见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md)；其中
 违反即未定义行为的几条，在 `include/dynamic_provider_header.hpp` 顶部又列了一遍。
@@ -320,15 +312,13 @@ category 和它产生的消息都留在 tsubaki 自己那份标准库里。摘�
 - `run()` 返回 `work_result`（算法名、verify 标志、错误、changed、unsure、计数器、
   中断标志、耗时），打印到哪里由调用方决定。
 
-`work_result::print(os, details)` 写报告块：算法名、processed（= hashed + failed）、
-hashed、failed、not hashed、耗时，校验模式下再加 `Changed` 和 `Unsure`，然后是错误
-数、中断警告；`details` 为真时再写错误列表和各计数下的路径列表。
+`work_result::print(os, details)` 写 [USAGE.zh-cn.md](USAGE.zh-cn.md#报告字段)
+里描述的报告块；`details` 为真时再写错误列表和各计数下的路径列表。
 
 `SIGINT` 只置管理器的标志，工作线程取下一条路径时就不再计算。工作线程仍会把流取空，
-所以扫描器产出的每条路径都有交代；已经进入计算的文件会正常算完，而卡在 `open()` 或
-无限读取里的线程回不到检查点。进度线程一直重画到工作线程 join 完成，等待消息因此
-留在屏幕上；没开 `-v` 时，第一次 `Ctrl-C` 不打印任何东西。第五次 `Ctrl-C` 会写一条
-固定消息并调用 `_Exit(250)`。
+所以扫描器产出的每条路径都有交代；进度线程一直重画到工作线程 join 完成，等待消息
+因此留在屏幕上。用户看到的行为——哪些文件还会算完、没开 `-v` 时第一次 `Ctrl-C`
+不打印、第五次 `Ctrl-C`——见 [USAGE.zh-cn.md](USAGE.zh-cn.md#中断)。
 
 ## 输出流
 
@@ -339,8 +329,8 @@ hashed、failed、not hashed、耗时，校验模式下再加 `Changed` 和 `Uns
 
 不属于清单本身的东西都写往 stderr：参数和输入问题、警告、写了 `-o` 文件时的文件名
 提示、结果写往文件时报告的第二份拷贝（`print(std::clog, false)`），以及最后写失败
-时的提示。结果流在结束时刷出并检查：刷出失败退出 73；`SIGPIPE` 保持默认动作（shell
-看到 141）。
+时的提示。结果流在结束时刷出并检查；刷出失败或被管道读端断开时怎么退出，见
+[USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态)。
 
 ## 并发模型
 
@@ -358,22 +348,23 @@ hashed、failed、not hashed、耗时，校验模式下再加 `Changed` 和 `Uns
 ## 退出码
 
 这些码定义在 `include/exit_codes.hpp`，由 `main()`、`tsubaki_entrance()`、
-`sum_main()`、`verify_main()`、`cmp_main()` 共用：
+`sum_main()`、`verify_main()`、`cmp_main()` 共用。每种情况对应哪个退出码属于用户
+契约，列在 [USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态)；这里只把宏对应到值和
+`sysexits` 名字。
 
-| 宏 | 值 | 何时返回 |
+| 宏 | 值 | sysexits |
 | --- | --- | --- |
-| `TSUBAKI_SUCCESS` | 0 | 没有错误条目；`verify` 和 `cmp` 报出的差异都不算错误 |
-| `TSUBAKI_HASH_ERROR` | 1 | 记录过错误条目；对 `cmp` 来说是没有校验和的清单行、`-c` 无法规范化的路径，或清单读取失败 |
-| `TSUBAKI_INVALID_OPERATION` | 64 | 命令行被拒；`verify` 对不可用的 `Algorithm:` 头、没配 `-u` 的 `-` 输入或输出指向输入也返回它；`cmp` 在两份清单都是 stdin、输出指向其中一份清单、或同一路径重复且校验和不同时也返回它（`EX_USAGE`） |
-| `TSUBAKI_FILE_READ_FAILED` | 66 | `--key-file` 读不了、密钥文件为空、`verify` 的输入不存在或是个目录、`cmp` 的清单读不了（`EX_NOINPUT`） |
-| `TSUBAKI_FATAL` | 70 | `argc` 为 0；provider 需要参数却没给脚本，或脚本解析失败（`EX_SOFTWARE`） |
-| `TSUBAKI_FILE_WRITE_FAILED` | 73 | `--output` 文件打不开，或结果流写失败（`EX_CANTCREAT`） |
-| `TSUBAKI_INTERRUPTED` | 130 | `work_result::interrupted` 为真（`128 + SIGINT`） |
-| `TSUBAKI_TERMINATED` | 250 | 第五次 `Ctrl-C` 直接 `_Exit()`，报告没写出来 |
-| `TSUBAKI_UNEXPECTED` | 255 | 有异常逃出 `main()` |
+| `TSUBAKI_SUCCESS` | 0 | — |
+| `TSUBAKI_HASH_ERROR` | 1 | — |
+| `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
+| `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
+| `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
+| `TSUBAKI_FILE_WRITE_FAILED` | 73 | `EX_CANTCREAT` |
+| `TSUBAKI_INTERRUPTED` | 130 | — |
+| `TSUBAKI_TERMINATED` | 250 | — |
+| `TSUBAKI_UNEXPECTED` | 255 | — |
 
-`interrupted` 优先于 `errors`；写失败返回 73，但读端消失的管道会先被 `SIGPIPE`
-杀掉（141）。
+`interrupted` 优先于 `errors`；写失败之前，管道读端消失会先让 `SIGPIPE` 杀掉进程。
 
 ## 数据流示例
 
@@ -399,16 +390,12 @@ tsubaki sum sha256 . -e build -l old.txt
 - **新增输入源**：从 `basic_taskstream` 派生，实现 `pop_raw()`；需要自己的语法就
   在 `def_args()` 里加条目。
 - **换输出端**：`work_manager` 是唯一的消费者，换一个 `std::ostream` 或整个替换。
-- **新增算法**：在 `ALGORITHM_LIST` 里加一行写字面量，扩展 `is_keyed()`（密钥有
-  长度上限时再加 `max_key_length()`），然后普通摘要加一个 `digest_for()` case，
-  密钥算法加一个 `mac_for()` case。`mapper`、名字查找和 `--algorithm` 表都跟着那一
-  行走；是否密钥算法、密钥上限是对同一枚举的 switch。
+- **新增算法**：在 `ALGORITHM_LIST` 里加一行，再补上对应的 `digest_for()` 或
+  `mac_for()` case；这一行还会波及什么，见[哈希计算](#哈希计算)。
 - **不重新编译本项目就加算法**：照 `include/dynamic_provider_header.hpp` 写一个
   provider 动态库，把 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 指向它。名字随后经
   `dpf_instance` 解析，`--algorithm` 会连 `SOURCE` 和是否接受额外参数一起列出，
-  `verify -u` 也认。
-  自报名字是内建算法的模块在加载时就被拒掉，抢不走内建名字；摘要最多 256 个
-  字符。
+  `verify -u` 也认；契约见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md)。
 
 ## 构建系统
 
@@ -423,18 +410,14 @@ tsubaki sum sha256 . -e build -l old.txt
 报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 16 及以上，因为 libc++
 从那一版起才提供 `std::expected`。
 
-`LC-ArgParser` 在配置时拉取，作为两个源文件编进目标，而不是链接成库；
-`FETCHCONTENT_SOURCE_DIR_LC-ARGPARSER` 可以把它指向本地检出，否则副本留在
+`LC-ArgParser` 在配置时拉取，作为两个源文件编进目标，而不是链接成库；副本留在
 `build/<预设名>/_deps` 里复用。它的 `GIT_TAG` 固定在一个提交上：上游没有语义化
-版本管理，跟着浮动引用走，provider 脚本的含义可能在无人察觉的情况下漂移。脚本语法
-以那个提交的 `docs/USAGE.md` 为准，而不是仓库最新版；并且从 2.1.3 起，推进锁定
-保证不改变现有 provider 脚本的含义——见
+版本管理。为什么要锁定、以哪份脚本文档为准、推进锁定保证什么，见
 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#参数脚本)。
 
 Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留的 `CC` 无法悄悄换掉
-工具链；`linux-clang-debug` 是唯一的非 GCC 预设，留着交叉核对编译告警。macOS、
-FreeBSD 和其它 POSIX 预设则交给系统默认编译器。`linux-gcc-san` 继承 Debug 预设，
-编译旗标加上 `-fsanitize=address,undefined`、`-fno-omit-frame-pointer` 和
+工具链；预设清单与各平台的说明见 README。`linux-gcc-san` 继承 Debug 预设，编译
+旗标加上 `-fsanitize=address,undefined`、`-fno-omit-frame-pointer` 和
 `-fno-sanitize-recover=undefined`，链接旗标加上 `-fsanitize=address,undefined`，
 产出一个只供本机检查的插桩二进制；UBSan 报错直接中止，不会带着问题继续跑。
 

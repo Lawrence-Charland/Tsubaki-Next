@@ -74,10 +74,8 @@ options.
 tsubaki sum sha256 dir1 file2 - -e build -l old.txt
 ```
 
-Options come last because a separated value is taken from the plain arguments
-that physically follow the switch, up to the next one still in the queue: an
-`-e` placed before the inputs would swallow them. `files` is evaluated after
-`excludes` and `lists`, so whatever those two leave behind still reaches it.
+[Option values](#option-values) explains why a separated value has to come
+last.
 
 No input is required at all: `tsubaki sum sha256` runs with an empty stream and
 prints the report block alone, with every counter at 0.
@@ -165,6 +163,9 @@ answer, so it tells you what the module claims, not whether it can be trusted.
   `-u` included. A built-in name always wins: a module that reports one is
   refused while it loads, with an error naming the file, and never reaches the
   table, so a module cannot shadow `sha256`.
+- **Duplicate names.** When two modules report the same name, the first loaded
+  wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order
+  inside each directory.
 - **Keys.** A keyed provider is asked for a key like any built-in keyed
   algorithm (`needs a key`, exit status 64).
 - **Extra command-line arguments.** An algorithm that needs more than a file
@@ -178,11 +179,11 @@ answer, so it tells you what the module claims, not whether it can be trusted.
   again on the `verify` command line; leaving them out or changing them makes the
   module hash with other settings, and every entry then reads as changed.
 - **What goes wrong.** A path that is not a readable directory prints one
-  `Error:` line on stderr. A module that cannot be loaded, or that does not
-  export the ABI's name symbol, is skipped without a word: a provider directory
-  can hold other shared libraries, and on Windows the C++ runtime is one of
-  them. None of it changes the exit status. Modules stay loaded for the life of
-  the process; nothing unloads them.
+  `Error:` line on stderr. A module that cannot be loaded, that does not export
+  the ABI's name symbol, or that lacks another required symbol, is skipped
+  without a word: a provider directory can hold other shared libraries, and on
+  Windows the C++ runtime is one of them. None of it changes the exit status.
+  Modules stay loaded for the life of the process; nothing unloads them.
 
 Writing a provider — the symbols to export, the digest buffer limit, the build
 requirements and the argument-script syntax — is described in
@@ -256,7 +257,8 @@ Only two things break with convention:
 - `-e` and `-l` are greedy: they keep taking plain arguments until the next
   switch. `tsubaki sum sha256 . -e a b c -l list1 list2` is three excludes and
   two lists. `-e` stops before `-l` because `excludes` is evaluated before
-  `lists`.
+  `lists`; the file list comes last, so whatever those two leave behind still
+  reaches it.
 - A switch that matches no entry is not an option error. It stays a plain
   argument and is reported as a missing file, so `--exlude=build` shows up in
   the error block.
@@ -321,11 +323,12 @@ tsubaki verify sums.txt -u sha256       # uses sha256 instead of the header
 cat sums.txt | tsubaki verify - -u sha256   # reads the listing from stdin
 ```
 
-The listing may be `-` for stdin. The `Algorithm:` header cannot be read without
-consuming the stream that the paths still have to come from, so a `-` listing
-requires `-u` and exits 64 without it; stdin may also be named only once, so
-`-K -` is refused alongside a `-` listing. The refreshed listing goes to stdout
-unless `-o` names a file.
+The listing may be `-` for stdin. Any other existing path is read as a stream,
+so a FIFO or `/dev/fd/N` works too. The `Algorithm:` header cannot be read
+without consuming the stream that the paths still have to come from, so a `-`
+listing requires `-u` and exits 64 without it; stdin may also be named only
+once, so `-K -` is refused alongside a `-` listing. The refreshed listing goes
+to stdout unless `-o` names a file.
 
 The algorithm comes from the file's `# Algorithm:` header unless `-u` (or
 `--use-algo`) names one. A forced name is announced on stderr and replaces the
@@ -740,7 +743,7 @@ result lines above the block.
 | `1`   | at least one error was recorded: a checksum failure, a missing path, an unopenable list file, or a missing exclude; `cmp` also records a list line without a checksum, a path that `-c` could not canonicalize, or a list read error                                                                                                                                                                                                                                                                                                                                                                     |
 | `64`  | invalid command line: unknown subcommand, unknown algorithm, a keyed algorithm without a key or with a key too long for it, `-k` together with `-K`, `-K -` together with a `-` input, bad thread count, or leftover arguments; `verify` also uses 64 for an input without an `Algorithm:` header when `-u` is absent, a `-` input with no `-u`, a header written with `none`, an unknown `-u` name, or an output that is the input file; `cmp` uses 64 when both lists are stdin, when the output names one of the lists, and when one list names the same path more than once with different checksums |
 | `66`  | the `--key-file` cannot be read, the key file holds no key, the `verify` input is missing or is a directory, or a `cmp` list cannot be read                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `70`  | fatal start-up failure: a provider that declares arguments without a usable argument script                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `70`  | fatal start-up failure: `argc` is 0, or a provider that declares arguments without a usable argument script                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `73`  | the `--output` file cannot be opened for writing, or the output stream fails                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `130` | the run was interrupted with `Ctrl-C`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `250` | `Ctrl-C` was pressed five times; the process aborted immediately, so the output can end without its report block                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |

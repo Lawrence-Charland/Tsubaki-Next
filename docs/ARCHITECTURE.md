@@ -3,7 +3,9 @@
 [中文](ARCHITECTURE.zh-cn.md)
 
 This document is about tsubaki itself. The contract a provider module has to
-keep is [PROVIDER-ABI.md](PROVIDER-ABI.md).
+keep is [PROVIDER-ABI.md](PROVIDER-ABI.md); the user-facing behaviour —
+options, formats, exit statuses — is [USAGE.md](USAGE.md). This document
+explains how that behaviour is implemented and does not restate its rules.
 
 ## Overview
 
@@ -74,39 +76,33 @@ binary.
 maps an escaped exception to 255. `tsubaki_entrance()` (`src/entrance.cpp`)
 parses the `general` group — the `subcmd` positional plus `--help`,
 `--version`, `--algorithm` and `--completions` — from `def_args()` in
-`include/cmdline.hpp`. The four flags are handled before validation, so they
-need no subcommand and win over argument errors. After `fine()` validates
-`general`, `subcmd` selects one of `sum_main()`, `verify_main()`, `cmp_main()`
-or `algo_info_core()` ; anything else
-exits 64.
+`include/cmdline.hpp`. The four flags are handled before validation. After
+`fine()` validates `general`, `subcmd` selects one of `sum_main()`,
+`verify_main()`, `cmp_main()` or `algo_info_core()`; anything else exits 64. The
+user-facing precedence between the four flags is in
+[USAGE.md](USAGE.md#usage).
 
 `sum_main(cmdline, internal)` evaluates the `sum` group (`sum_int` too when
 `internal` is set, which is how `verify` passes its hidden flag), validates the
 entries, reads algorithm/key/threads/output, turns each input into a producer,
 and runs `work_manager`. It then prints the report and maps the run to an exit
-code: 130 when interrupted, 1 when an error was recorded, 0 otherwise.
+code as [USAGE.md](USAGE.md#exit-status) describes.
 
 ## Verification
 
 `verify_main()` is a thin driver over `sum`, not a second pipeline:
 
-- The algorithm comes from `-u`/`--use-algo` when given (an unknown name exits
-  64), otherwise from the first `# Algorithm:` comment (`get_comment_value()`).
-  A missing input or a directory exits 66; any other existing path is read, so
-  a FIFO or `/dev/fd/N` works, and `-` names stdin. Stdin cannot be prefetched
-  and then read again, so a `-` input requires `-u` (64 without it). A missing
-  header or an unknown algorithm in the header exits 64, and so does a header
-  naming `none`. A `-u none` is accepted and simply hashes nothing.
-- It rebuilds an internal `sum` command line — the resolved algorithm, `-l
-  <input>`, `--force-rescan` and the hidden `--verify` flag, plus `-t`, `-k`,
-  `-K`, `-o`, `-v` as given — and calls `sum_main(instance, true)`. `-u` is not
-  forwarded because it is already resolved. The refreshed listing goes to stdout
-  unless `-o` names a file; an `-o` naming the input is refused (64).
+- It resolves the algorithm — `-u`/`--use-algo` when given, otherwise the first
+  `# Algorithm:` comment through `get_comment_value()` — then rebuilds an
+  internal `sum` command line: the resolved algorithm, `-l <input>`,
+  `--force-rescan` and the hidden `--verify` flag, plus `-t`, `-k`, `-K`, `-o`,
+  `-v` as given. `-u` is not forwarded because it is already resolved. The
+  validation rules, including which inputs and headers are rejected and with
+  which exit status, are in [USAGE.md](USAGE.md#verifying).
 - `listscanner` fills `task_token::sum` from each `<checksum> <path>` line.
   Workers compare case-insensitively: an empty or `<NONE>` token goes to
-  `unsure`, a mismatch to `changed`. A path the run does not hash — interrupted,
-  failed, or `none` — also goes to `unsure`. Neither count changes the exit
-  status, and the refreshed listing can be verified again.
+  `unsure`, a mismatch to `changed`, and a path the run does not hash goes to
+  `unsure` as well. The refreshed listing can be verified again.
 
 ## Comparison
 
@@ -116,26 +112,23 @@ binary; it stays in the same target only to avoid a second thing to maintain.
 
 - It evaluates the `cmp` group (`--canonical`, `to_compare`, `-o`) and chooses
   the sink first: stdout when `-o` is absent or `-`, otherwise the named file
-  (announced on stderr). An output that cannot be opened exits 73, and one
-  naming either input is refused (64): both lists are read after the sink is
-  opened.
+  (announced on stderr). Which inputs an output may name, and how a failure
+  exits, is in [USAGE.md](USAGE.md#comparing).
 - Each list goes through `listscanner` with `rescan = true` and
   `trust = true`: checksums are taken from the listing, the file-type filter is
   off because a path may have been deleted, and a line without a checksum
   becomes an error entry. A `*` right after the separator is the binary marker
-  of `sha256sum --binary` and is dropped. At most one side may be stdin; an
-  unreadable list exits 66.
-- Checksums are lowercased; nothing else identifies them, so two listings
-  written with different algorithms or keys share no values. With `-c`, each
-  path is replaced by `std::filesystem::canonical()`; if the path doesn't exist, 
-  the uncanonicalized path will join the comparison and an error will be reported.
-- Duplicates of one path on one side are dropped; two different checksums for
-  one path on one side exits 64. A pass over path-sorted entries then pairs the
-  same path on both sides as `[!]` (modified) or `[=]` (matched). A second pass
-  over the checksum-sorted leftovers emits `[U][L]`/`[U][R]` for runs held by
-  one side and one numbered `[D][n]` group per checksum shared by both sides.
+  of `sha256sum --binary` and is dropped.
+- Checksums are lowercased; nothing else identifies them. With `-c`, each path
+  is replaced by `std::filesystem::canonical()`; a path that does not exist
+  keeps its uncanonicalized spelling and contributes an error.
+- Duplicates of one path on one side are dropped; a second checksum for one path
+  is refused. A pass over path-sorted entries then pairs the same path on both
+  sides as `[!]` (modified) or `[=]` (matched). A second pass over the
+  checksum-sorted leftovers emits `[U][L]`/`[U][R]` for runs held by one side
+  and one numbered `[D][n]` group per checksum shared by both sides.
 - Sections are written as modified, moved, deleted/added, matched, then `[E]`
-  errors. The stream is flushed and checked like `sum`; recorded errors exit 1.
+  errors. The stream is flushed and checked like `sum`.
 
 ## Command line layer
 
@@ -166,12 +159,11 @@ and files; `sum_int` holds the internal `verify_sumint` flag; `verify` adds
 `to_verify` and `use_algo`; `cmp` adds `canonical` and `to_compare`. Each
 driver evaluates only its own group.
 
-Consequences worth knowing: `subcmd` takes the first plain argument, so
-`tsubaki sha256 .` is an unknown subcommand; `-e`/`-l` consume values before
-`files`, so a separated value must not be followed by file arguments; `--help`
-wins over validation; and a short name only compares its first character. `-`
-can be an input source in `files` or a value of `-l`, and both end up as a
-`listscanner` reading stdin, so `-` and `-l -` are equivalent.
+Reading the code, these parser facts matter: `subcmd` takes the first plain
+argument, a short name only compares its first character, and `-` can be an
+input source in `files` or a value of `-l`, so `-` and `-l -` both end up as a
+`listscanner` reading stdin. How the ordering reaches the user — options after
+the inputs, `--help` over validation — is in [USAGE.md](USAGE.md#usage).
 
 `excludes` and `lists` deliberately leave `no_variadic` unset: excludes and
 listings tend to come in runs, and `-e a b c` is less typing than
@@ -255,10 +247,9 @@ what lets a provider add an algorithm `ALGORITHM_LIST` does not name. Failures
 come back as `std::unexpected(std::error_code)`, never as exceptions, and
 `algorithm::none` returns `<NONE>` without opening the file.
 
-Files are read with plain `read()` calls over their logical length, so holes in
-a sparse file cost their full size and memory stays at one 64 KiB buffer. An
-explicitly named FIFO or device is opened blocking and can keep a worker
-indefinitely; the interrupt flag is only checked between files.
+Files are read with plain `read()` calls over their logical length, through one
+64 KiB buffer; what that means for sparse files, FIFOs and devices is in
+[USAGE.md](USAGE.md#inputs). The interrupt flag is only checked between files.
 
 ### Dynamic providers
 
@@ -281,19 +272,19 @@ that.
 - Every file whose extension is `.so` (`.dll` on Windows) becomes a `provider`:
   `dlopen()` with `RTLD_NOW | RTLD_LOCAL`, or `LoadLibraryW()`, then `dlsym()`
   or `GetProcAddress()` for `tsubaki_provider_name()`, whose answer is checked
-  against `str_to_alg()`. A module reporting a built-in name is refused at that
-  point, before the other symbols are looked up, so a module cannot shadow
-  `sha256` even when it loads first. What survives gets resolved for every other
-  symbol; when one the header lists as optional is
-  missing, the pointer becomes a default shim in the same file
+  against `str_to_alg()`; a built-in name is refused there, before the other
+  symbols are looked up (see [PROVIDER-ABI.md](PROVIDER-ABI.md#the-name)). What
+  survives gets resolved for every other symbol; when one the header lists as
+  optional is missing, the pointer becomes a default shim in the same file
   (`no_algo_info()`, `not_keyed()`, `fake_check_key()`, `dont_need_args()`), so
   the rest of the program calls one function either way. Which symbols are
   required is the header's business, not this section's. `provider_msg` records
-  how far that got; anything but `success` is printed and dropped. The handle is
-  never closed, so a module lives as long as the process.
+  how far that got; anything but `success` is dropped, and only `refused` — a
+  built-in name — is reported on stderr. The handle is never closed, so a module
+  lives as long as the process.
 - `provider_mapper` is keyed by the name the module reports and filled with
-  `emplace()`, so a duplicate keeps whichever module claimed the name first —
-  the environment variable's order, then the walk order inside each directory.
+  `emplace()`, so a duplicate keeps the module that claimed the name first; the
+  order that decides "first" is in [USAGE.md](USAGE.md#dynamic-algorithms).
 - A provider may also declare the command-line arguments its algorithm needs.
   `tsubaki_need_more_args()` is the switch, and a missing symbol is treated
   exactly like one that returns false. `provider::provider()` wires that up by
@@ -312,10 +303,9 @@ that.
   `reparse()` so the command line recognises the new names, evaluates that
   group, and builds one `tsubaki_pass_content` per parsed entry by iterating the
   script's own vector, which is what makes the count and the order match the
-  definition exactly. It calls `fine()` first, so a command line
-  that breaks the declared counts is reported exactly like a built-in option,
-  with the provider's `explanations` line as the label, and
-  `tsubaki_take_args()` is not called at all.
+  definition exactly. It calls `fine()` first, so the declared counts are
+  enforced before `tsubaki_take_args()` is called; the author-facing rules are
+  in [PROVIDER-ABI.md](PROVIDER-ABI.md#extra-command-line-arguments).
 - `algo_info_core()` writes the script out too: when `tsubaki_need_more_args()`
   returns true it asks for `tsubaki_arg_definition()` and prints it untouched
   under `ArgParser script:`, so it never parses the script and a malformed one
@@ -325,9 +315,8 @@ that.
   keeps a provider option out of the file list: the name has to be registered
   before the positional collects tokens, and a word left over from
   `pre_parse()` is only re-examined by `reparse()`. The price is that a provider
-  name wins over tsubaki's own, which the contract warns about. `verify`
-  appends the positionals it does not understand to the internal `sum` command
-  line as they are, so `verify -u alg name -L 128` reaches the provider.
+  name wins over tsubaki's own, which the contract warns about; what that means
+  for the user is in [USAGE.md](USAGE.md#dynamic-algorithms).
 
 `dpf_instance::ins()` hands out one function-local static, so the scan starts at
 the first caller and every later one reuses the same map: `sum` and `verify`
@@ -348,18 +337,14 @@ which returns a `tsubaki_checksum_result` by value: a digest buffer of
 `TSUBAKI_MAX_RESULT_LENGTH` bytes that belongs to `checksum_api`, plus an
 errno-style code the module must fill on every path.
 
-The boundary carries plain data only. `calc()` keeps the result on its own
-stack and hands the module the path and the key as `const char *` it may only
-read, the key with its own length because it is a byte string, not a C string;
-the module writes the digest into the buffer that came back with the struct and
-reports failure as an `int`. Nothing the module allocates is ever freed here, and
-nothing here is freed there, which is what lets a statically linked `tsubaki` —
-one private copy of glibc — load a module that brings in the shared one without
-a cross-allocator free. The `std::error_code` in the returned `expected` is
-built by `checksum_api` from that `int` with `std::make_error_code()`, so its
-category and the message it produces stay in tsubaki's own standard library. The
-digest buffer holds at most 256 characters: `TSUBAKI_MAX_RESULT_LENGTH` is 257
-and the last byte is the NUL.
+The boundary carries plain data only: `calc()` keeps the result on its own
+stack, hands the module the path and the key as read-only `const char *` (the
+key with its own length because it is a byte string), receives the digest in
+the buffer that came back with the struct, and reads failure as an `int`. The
+`std::error_code` in the returned `expected` is built by `checksum_api` from
+that `int` with `std::make_error_code()`, so its category and message stay in
+tsubaki's own standard library. The allocation and lifetime rules are in
+[PROVIDER-ABI.md](PROVIDER-ABI.md#memory-and-lifetime).
 
 The rules a module must keep are in [PROVIDER-ABI.md](PROVIDER-ABI.md); the ones
 whose violation is undefined behaviour are repeated at the top of
@@ -387,18 +372,16 @@ waits.
   changed, unsure, counters, interrupt flag, duration), so the caller decides
   where to print it.
 
-`work_result::print(os, details)` writes the report block: algorithm name, processed
-(= hashed + failed), hashed, failed, not hashed, duration, then `Changed` and
-`Unsure` in verify mode, the error count, the interrupt warning, and — with
-`details` — the error list and the per-count path lists.
+`work_result::print(os, details)` writes the report block described in
+[USAGE.md](USAGE.md#report-keys); `details` adds the error list and the
+per-count path lists.
 
 `SIGINT` sets the manager flag, so a worker stops hashing at its next path.
 Workers still drain the stream, so every path a scanner produced is accounted
-for; a file already being hashed finishes normally, while a worker blocked in
-`open()` or an endless read never returns to the check. The printer keeps
-repainting until the workers are joined, which is what keeps the wait message on
-screen; without `-v` the first `Ctrl-C` prints nothing. The fifth `Ctrl-C` writes
-a fixed message and calls `_Exit(250)`.
+for; the printer keeps repainting until the workers are joined, which is what
+keeps the wait message on screen. What the user sees — which file still
+finishes, the silent first `Ctrl-C` without `-v`, the fifth `Ctrl-C` — is in
+[USAGE.md](USAGE.md#interrupt).
 
 ## Output streams
 
@@ -411,8 +394,9 @@ directly and starts with `# tsubaki comparison result`.
 stderr carries everything outside the listing: argument and input problems,
 warnings, the notice naming an `-o` file, a second copy of the report when the
 results go to a file (`print(std::clog, false)`), and the final write-failure
-message. The result stream is flushed and checked at the end: a failed flush
-exits 73, while `SIGPIPE` keeps its default action (141 in a shell).
+message. The result stream is flushed and checked at the end; how a failed
+flush or a closed pipe maps to an exit status is in
+[USAGE.md](USAGE.md#exit-status).
 
 ## Concurrency model
 
@@ -431,22 +415,25 @@ exits 73, while `SIGPIPE` keeps its default action (141 in a shell).
 ## Exit codes
 
 The codes live in `include/exit_codes.hpp` and are shared by `main()`,
-`tsubaki_entrance()`, `sum_main()`, `verify_main()` and `cmp_main()`:
+`tsubaki_entrance()`, `sum_main()`, `verify_main()` and `cmp_main()`. Which
+condition produces which code is part of the user contract and is listed in
+[USAGE.md](USAGE.md#exit-status); this table only maps the macro to the value
+and to the `sysexits` name where there is one.
 
-| Macro | Value | Returned when |
+| Macro | Value | sysexits |
 | --- | --- | --- |
-| `TSUBAKI_SUCCESS` | 0 | no error entry; `verify` differences and `cmp` differences are not errors |
-| `TSUBAKI_HASH_ERROR` | 1 | an error entry was recorded; for `cmp`, a list line without a checksum, a path `-c` could not canonicalize, or a list read error |
-| `TSUBAKI_INVALID_OPERATION` | 64 | a rejected command line; `verify` also for an unusable `Algorithm:` header, a `-` input with no `-u`, or an output equal to the input; `cmp` also when both lists are stdin, when the output names one of the lists, or one path repeats with different checksums (`EX_USAGE`) |
-| `TSUBAKI_FILE_READ_FAILED` | 66 | an unreadable `--key-file`, an empty key file, a missing or directory `verify` input, or an unreadable `cmp` list (`EX_NOINPUT`) |
-| `TSUBAKI_FATAL` | 70 | `argc` is 0; a provider needs arguments but has no script, or the script fails to parse (`EX_SOFTWARE`) |
-| `TSUBAKI_FILE_WRITE_FAILED` | 73 | the `--output` file cannot be opened, or the result stream fails (`EX_CANTCREAT`) |
-| `TSUBAKI_INTERRUPTED` | 130 | `work_result::interrupted` is set (`128 + SIGINT`) |
-| `TSUBAKI_TERMINATED` | 250 | the fifth `Ctrl-C` called `_Exit()`, so no report was written |
-| `TSUBAKI_UNEXPECTED` | 255 | an exception escaped `main()` |
+| `TSUBAKI_SUCCESS` | 0 | — |
+| `TSUBAKI_HASH_ERROR` | 1 | — |
+| `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
+| `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
+| `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
+| `TSUBAKI_FILE_WRITE_FAILED` | 73 | `EX_CANTCREAT` |
+| `TSUBAKI_INTERRUPTED` | 130 | — |
+| `TSUBAKI_TERMINATED` | 250 | — |
+| `TSUBAKI_UNEXPECTED` | 255 | — |
 
-`interrupted` wins over `errors`; a write failure returns 73, but `SIGPIPE`
-kills the process first when the reader of a pipe is gone (141).
+`interrupted` wins over `errors`; `SIGPIPE` kills the process before a write
+failure is reported.
 
 ## Data flow example
 
@@ -474,17 +461,15 @@ sorts it twice and writes the sections; no task stream or worker is involved.
   and add an entry to `def_args()` if it needs its own syntax.
 - **New output sink**: `work_manager` is the only consumer; hand it a different
   `std::ostream` or replace it.
-- **New algorithm**: add one row to `ALGORITHM_LIST` with its literal, extend
-  `is_keyed()` (and `max_key_length()` if the key has a limit), then give a
-  plain digest a `digest_for()` case and a keyed one a `mac_for()` case.
-  `mapper`, name lookup and the `--algorithm` table follow the row; the keyed
-  flag and the key limit are switches over the same enum.
+- **New algorithm**: add one row to `ALGORITHM_LIST`, then give a plain digest
+  a `digest_for()` case and a keyed one a `mac_for()` case; what follows from
+  the row is in [Hashing](#hashing).
 - **New algorithm without rebuilding this tree**: write a provider `.so` against
   `include/dynamic_provider_header.hpp` and point
   `TSUBAKI_DYNAMIC_PROVIDER_PATHS` at it. The name then resolves through
   `dpf_instance`, `--algorithm` lists it with its `SOURCE` and whether it takes
-  extra arguments, and `verify -u` accepts it. A module that reports a built-in name is refused at load, so it
-  cannot shadow one, and its digest holds at most 256 characters.
+  extra arguments, and `verify -u` accepts it. The contract is in
+  [PROVIDER-ABI.md](PROVIDER-ABI.md).
 
 ## Build system
 
@@ -503,22 +488,16 @@ include. macOS needs Xcode 16 or newer, because libc++ provides `std::expected`
 only from that version.
 
 `LC-ArgParser` is fetched at configure time and compiled into the target as two
-source files rather than linked as a library.
-`FETCHCONTENT_SOURCE_DIR_LC-ARGPARSER` points the fetch at a local checkout;
-otherwise the copy stays under `build/<preset>/_deps` and is reused. Its
-`GIT_TAG` pins one commit: upstream carries no semantic versioning, so a
-floating reference would let the meaning of a provider's script drift with no
-version to notice it by. That commit's `docs/USAGE.md` is the authority on the
-script language a provider may use for its arguments, not the repository's tip,
-and from 2.1.3 a bump of that pin is guaranteed not to change the meaning of an
-existing provider's script — see
+source files rather than linked as a library; the copy stays under
+`build/<preset>/_deps` and is reused. Its `GIT_TAG` pins one commit: upstream
+carries no semantic versioning. Why the pin exists, which copy of the script
+document is authoritative, and what a bump guarantees are in
 [PROVIDER-ABI.md](PROVIDER-ABI.md#the-argument-script).
 
 The Linux presets pin GCC by absolute path (`/usr/bin/g++`) so a stray `CC` in
-the environment cannot silently change the toolchain; `linux-clang-debug` is the
-only non-GCC preset and exists as a second opinion on warnings. The macOS,
-FreeBSD and other-POSIX presets leave the compiler to the platform default.
-`linux-gcc-san` inherits the Debug preset and adds `-fsanitize=address,undefined`,
+the environment cannot silently change the toolchain; the preset list and its
+platform notes are in the README. `linux-gcc-san` inherits the Debug preset and
+adds `-fsanitize=address,undefined`,
 `-fno-omit-frame-pointer` and `-fno-sanitize-recover=undefined` to the compile
 flags and `-fsanitize=address,undefined` to the link flags; it produces an
 instrumented binary for local checks, and a UBSan diagnostic aborts instead of

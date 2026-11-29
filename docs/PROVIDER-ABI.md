@@ -120,10 +120,11 @@ tsubaki, and nothing tsubaki owns is freed by the module.
 A successful digest is hexadecimal, lowercase, and NUL terminated inside
 `result.result`. The width is free: a listing line always starts with the
 checksum, so nothing has to guess where it ends and there is no minimum. The
-maximum is the buffer: 256 characters. No real digest comes close, but the bound
-is hard: tsubaki passes a fixed-size buffer and reads nothing beyond the NUL, so
-an algorithm whose digest would not fit has to report an error through
-`errcode`; writing past the end is undefined behaviour, not a truncation.
+maximum is the `result` buffer from [Data types](#data-types). No real digest
+comes close, but the bound is hard: tsubaki passes a fixed-size buffer and reads
+nothing beyond the NUL, so an algorithm whose digest would not fit has to report
+an error through `errcode`; writing past the end is undefined behaviour, not a
+truncation.
 
 ## Reporting failure
 
@@ -140,7 +141,7 @@ own library.
 
 `tsubaki_is_keyed` decides whether the algorithm needs a key; without the
 symbol the provider is unkeyed. A keyed provider is asked for one like a
-built-in keyed algorithm (`needs a key`, exit status 64), and
+built-in keyed algorithm (see [Keyed hashes](USAGE.md#keyed-hashes)), and
 `tsubaki_check_key` — required once `tsubaki_is_keyed` returns `true` — decides
 whether the key is acceptable. An unkeyed provider is never asked, its
 `tsubaki_check_key` is never looked up, and it need not export one. tsubaki asks
@@ -238,11 +239,8 @@ The rules that follow from how tsubaki parses the command line:
   there is never recognised.
 - The switches belong after the algorithm name — a word in front of it is still
   read as the algorithm — and may also follow the file list, because the second
-  read sees the whole command line.
-- `verify` forwards the positionals it does not understand, so
-  `verify -u alg name -L 128` reaches the provider. A manifest records the
-  algorithm name but not these parameters: rechecking means writing them again
-  on the `verify` command line.
+  read sees the whole command line. What the user has to write on `sum` and
+  `verify` is in [Dynamic algorithms](USAGE.md#dynamic-algorithms).
 
 ### Writing the script
 
@@ -330,25 +328,21 @@ in `tsubaki_take_args` and return a message (exit 64).
   glibc generation tsubaki was linked with. The Windows build is statically
   linked too, and a module there only has to match the UCRT the system ships.
 - One project may emit several modules, one per algorithm name, sharing the
-  header and the file loop. Put each in a directory listed in
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, which is `:` separated on POSIX and `;` on
-  Windows; the walk is recursive and only files whose extension matches are
-  loaded, so `libx.so.1` is skipped.
+  header and the file loop. Each directory has to be listed in
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS`; what the loader does with it is in
+  [Dynamic algorithms](USAGE.md#dynamic-algorithms).
 
 ## How the loader treats a module
 
-- A path that is not a readable directory prints one `Error:` line on stderr
-  and is skipped; it does not change the exit status.
-- A module that cannot be loaded, or that does not export
-  `tsubaki_provider_name`, is skipped silently. A provider directory may hold
-  other shared libraries — on Windows the C++ runtime is one of them — and
-  naming each of them would bury the modules that really did fail.
-- A module reporting a built-in name is refused at load, before the remaining
-  symbols are resolved, and says so on stderr. So does a module that exports
-  `tsubaki_provider_name` but lacks a symbol the header makes unavoidable.
-- Two providers claiming one name: the first loaded wins — the order in
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order inside each directory.
-- Modules are never unloaded.
+The observable side — a non-directory path printing one `Error:` line, a module
+that cannot be loaded or lacks `tsubaki_provider_name` being skipped silently, a
+built-in name being refused, the first of two duplicate names winning, and
+modules never being unloaded — is in
+[Dynamic algorithms](USAGE.md#dynamic-algorithms). The loader's side is in
+[ARCHITECTURE.md](ARCHITECTURE.md#dynamic-providers).
+
+From the module's side: it may never be loaded or called; if it is loaded it
+stays loaded for the life of the process and gets no cleanup call.
 
 ## Compatibility
 
@@ -362,9 +356,8 @@ structures keep their layout, so a module built against 2.1.3 keeps loading.
 New capabilities arrive the way optional symbols already do: a module that does
 not export them simply does not get the feature. A relaxation runs the same way
 in reverse: a symbol that used to be required may become optional, because every
-module built to the old contract still exports it. A digest name keeps its
-meaning for the same reason — an algorithm whose output has to change gets a new
-name.
+module built to the old contract still exports it. The same reasoning covers
+[the name](#the-name).
 
 That commitment is not a formal guarantee. It does not cover builds across
 architectures, calling conventions or glibc generations, and it protects no
