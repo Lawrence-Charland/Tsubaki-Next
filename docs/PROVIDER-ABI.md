@@ -112,8 +112,10 @@ tsubaki, and nothing tsubaki owns is freed by the module.
   thread. The hashing callback afterwards runs on several worker threads at
   once, so anything the digest depends on has to be copied out of the argument
   strings first.
-- The module is never unloaded, so it may keep whatever the loader initialized,
-  and it must not assume any cleanup call.
+- Once it exports `tsubaki_provider_name`, a module is never unloaded, so it may
+  keep whatever the loader initialized, and it must not assume any cleanup call.
+  A file without that symbol is not a provider: it is opened, found wanting and
+  closed again at once, so its static constructors and destructors both run.
 
 ## The digest
 
@@ -334,15 +336,14 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 ## How the loader treats a module
 
-The observable side — a non-directory path printing one `Error:` line, a module
+The observable side — a non-directory path printing one `Error:` line, a file
 that cannot be loaded or lacks `tsubaki_provider_name` being skipped silently, a
-built-in name being refused, the first of two duplicate names winning, and
-modules never being unloaded — is in
+built-in name or another missing required symbol being reported, the first of
+two duplicate names winning, and loaded modules never being unloaded — is in
 [Dynamic algorithms](USAGE.md#dynamic-algorithms). The loader's side is in
 [ARCHITECTURE.md](ARCHITECTURE.md#dynamic-providers).
 
-From the module's side: it may never be loaded or called; if it is loaded it
-stays loaded for the life of the process and gets no cleanup call.
+From the module's side the only consequence is that it may never be called.
 
 ## Compatibility
 

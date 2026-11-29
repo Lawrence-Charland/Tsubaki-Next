@@ -269,7 +269,7 @@ that.
   scan is recursive and does not follow symlinked directories. `dirscanner` rejects a path that does
   not exist or is not a directory with `std::invalid_argument`; the constructor
   catches it per path, prints it and moves on.
-- Every file whose extension is `.so` (`.dll` on Windows) becomes a `provider`:
+- Every `.so` (`.dll` on Windows) file is tried as a `provider`:
   `dlopen()` with `RTLD_NOW | RTLD_LOCAL`, or `LoadLibraryW()`, then `dlsym()`
   or `GetProcAddress()` for `tsubaki_provider_name()`, whose answer is checked
   against `str_to_alg()`; a built-in name is refused there, before the other
@@ -279,9 +279,12 @@ that.
   (`no_algo_info()`, `not_keyed()`, `fake_check_key()`, `dont_need_args()`), so
   the rest of the program calls one function either way. Which symbols are
   required is the header's business, not this section's. `provider_msg` records
-  how far that got; anything but `success` is dropped, and only `refused` — a
-  built-in name — is reported on stderr. The handle is never closed, so a module
-  lives as long as the process.
+  how far that got, and anything but `success` stays out of the table.
+  `not_a_provider` — the file would not open, or it exports no name — is the
+  silent one, and that branch closes the handle before returning. `refused` and
+  `dlsym_fail` are printed by the scan loop, one `Error:` line each. A handle
+  that got past the name is never closed, so such a module lives as long as the
+  process.
 - `provider_mapper` is keyed by the name the module reports and filled with
   `emplace()`, so a duplicate keeps the module that claimed the name first; the
   order that decides "first" is in [USAGE.md](USAGE.md#dynamic-algorithms).
@@ -526,7 +529,7 @@ with the clock.
 | `tsubaki::checksum_error` | enum class | — | why a `checksum_api` is unusable: `none`, `unknown_algorithm`, `missing_key`, `invalid_key` |
 | `tsubaki::dpf_instance` | class | — | `ins()` builds the one instance on first use; scanning `TSUBAKI_DYNAMIC_PROVIDER_PATHS` there maps provider names to loaded modules |
 | `tsubaki::provider` | struct | — | one `dlopen`ed module: its handle, the symbols resolved so far, and the `provider_msg` of the step that stopped it |
-| `tsubaki::provider_msg` | enum class | — | `success`, `dlopen_fail`, `dlsym_fail`, `refused` or `unknown`: how far a module got |
+| `tsubaki::provider_msg` | enum class | — | `success`, `not_a_provider`, `dlsym_fail`, `refused` or `unknown`: how far a module got |
 | `tsubaki::task_token` | struct | — | the path a worker processes plus the checksum read from the listing, empty outside rescan mode |
 | `tsubaki::error_entry` | struct | — | `std::error_code` plus the operation that failed |
 | `tsubaki::fd_guard` | class | — | closes a file descriptor on destruction; used by the hashing code |

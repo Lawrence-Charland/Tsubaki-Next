@@ -92,14 +92,20 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
 #endif
     if (!handle)
     {
-        error = provider_msg::dlopen_fail;
+        error = provider_msg::not_a_provider;
         return;
     }
     name = reinterpret_cast<decltype(name)>(
         find_symbol(handle, TSUBAKI_SYMBOL_NAME));
     if (!name)
-    { // missing name is unacceptable
-        error = provider_msg::dlsym_fail;
+    { // missing name means not a provider, should free.
+        error = provider_msg::not_a_provider;
+#if defined(_WIN32)
+        FreeLibrary(static_cast<HMODULE>(handle));
+#else
+        dlclose(handle);
+#endif
+        handle = nullptr;
         return;
     }
     if (str_to_alg(name()) != algorithm::error)
@@ -190,6 +196,10 @@ dpf_instance::dpf_instance()
                     provider_mapper.emplace(so_open.name(), std::move(so_open));
                 else if (so_open.error == provider_msg::refused)
                     std::cerr << "Error: refused to load \""
+                              << from_fs_path(target.value().p) << "\"."
+                              << std::endl;
+                else if (so_open.error == provider_msg::dlsym_fail)
+                    std::cerr << "Error: failed to find required symbols in \""
                               << from_fs_path(target.value().p) << "\"."
                               << std::endl;
             }

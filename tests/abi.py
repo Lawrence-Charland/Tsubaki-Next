@@ -262,10 +262,12 @@ def test_keyed_module(h: Harness, root: Path, keyed: Path,
     section("A04-A05 A keyed module and its checker")
     d = staging(root, "keyed_no_check", [keyed_no_check])
     r = h.run("-a", env=env_for(d))
-    if r.rc == 0 and not r.err and "Dynamic providers" not in r.out:
-        h.ok("A04", "is_keyed() true without a checker fails the load")
+    want = (f'Error: failed to find required symbols in '
+            f'"{shown(d / mod("keyed_no_check"))}".\n')
+    if r.rc == 0 and r.err == want and "Dynamic providers" not in r.out:
+        h.ok("A04", "is_keyed() true without a checker fails the load loudly")
     else:
-        h.bad("A04", "is_keyed() true without a checker fails the load",
+        h.bad("A04", "is_keyed() true without a checker fails the load loudly",
               f"rc={r.rc} err={r.err!r}")
 
     r = h.sum("keyed_no_check", root / "a04.txt", env=env_for(d))
@@ -406,7 +408,9 @@ def test_argument_trio(h: Harness, root: Path, args_false: Path,
 
     d = staging(root, "args_no_script", [args_no_script])
     r = h.run("-a", env=env_for(d))
-    if r.rc == 0 and not r.err and "Dynamic providers" not in r.out:
+    want = (f'Error: failed to find required symbols in '
+            f'"{shown(d / mod("args_no_script"))}".\n')
+    if r.rc == 0 and r.err == want and "Dynamic providers" not in r.out:
         h.ok("A12", "need_more_args() true without a script fails the load")
     else:
         h.bad("A12", "need_more_args() true without a script fails the load",
@@ -414,7 +418,9 @@ def test_argument_trio(h: Harness, root: Path, args_false: Path,
 
     d = staging(root, "args_no_take", [args_no_take])
     r = h.run("-a", env=env_for(d))
-    if r.rc == 0 and not r.err and "Dynamic providers" not in r.out:
+    want = (f'Error: failed to find required symbols in '
+            f'"{shown(d / mod("args_no_take"))}".\n')
+    if r.rc == 0 and r.err == want and "Dynamic providers" not in r.out:
         h.ok("A13", "need_more_args() true without take_args fails the load")
     else:
         h.bad("A13", "need_more_args() true without take_args fails the load",
@@ -599,9 +605,9 @@ def test_one_scan(h: Harness, root: Path, shadow: Path,
     at all.
     """
     # A27 and A28 watched for one scan per process by counting the "Error:"
-    # lines a failing module printed. Loading failures are silent now, so a
-    # black-box test can no longer tell one scan from two; dpf_instance::ins()
-    # is the only thing keeping it at one.
+    # lines a failing module printed. A module rejected before its name symbol
+    # prints nothing at all, so that count can be zero whatever the number of
+    # scans; dpf_instance::ins() is the only thing keeping it at one.
     section("A29 A refused module does not stop sum")
 
     f = root / "a29.txt"

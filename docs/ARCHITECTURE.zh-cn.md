@@ -231,7 +231,7 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
   丢掉空段，然后用 `dirscanner` 逐个遍历，所以扫描是递归的，且不跟随指向目录的
   软链接。路径不存在或不是目录时 `dirscanner` 抛 `std::invalid_argument`，
   构造函数按路径接住、打印并继续。
-- 后缀是 `.so`（Windows 上是 `.dll`）的文件才会变成 `provider`：先 `dlopen()`
+- 后缀是 `.so`（Windows 上是 `.dll`）的文件才会被当作 `provider` 试一下：先 `dlopen()`
   （`RTLD_NOW | RTLD_LOCAL`）或者 `LoadLibraryW()`，再用 `dlsym()` 或
   `GetProcAddress()` 取 `tsubaki_provider_name()`，拿它自报的名字去问
   `str_to_alg()`；内建名字在这一步就被拒掉，其余符号根本不会去查（契约见
@@ -239,8 +239,10 @@ OpenSSL 的调用都在 `src/checksum.cpp`：`digest_for()` 把普通摘要映�
   的每个符号；头文件里标为可选的符号缺失时，指针换成同一文件里的默认函数
   （`no_algo_info()`、`not_keyed()`、`fake_check_key()`、`dont_need_args()`），
   之后无论哪种情况程序调的都是同一个函数。哪些符号必需由头文件决定，不在这一节。
-  `provider_msg` 记下走到哪一步；只要不是 `success` 就丢弃，只有 `refused`（自报
-  内建名字）会往 stderr 报一句。句柄永不关闭，模块与进程同寿。
+  `provider_msg` 记下走到哪一步，只要不是 `success` 就不进表。`not_a_provider`
+  （打不开，或没导出名字）不吭声，这条路上返回前就把句柄关掉；`refused` 与
+  `dlsym_fail` 由扫描循环各打一行 `Error:`。过了名字这一关的句柄永不关闭，模块与
+  进程同寿。
 - `provider_mapper` 以模块自报的名字为键，用 `emplace()` 填充，所以重名时保留先
   认领那个名字的模块；决定“先”的顺序见
   [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
@@ -442,7 +444,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `tsubaki::checksum_error` | enum class | — | `checksum_api` 不可用的原因：`none`、`unknown_algorithm`、`missing_key`、`invalid_key` |
 | `tsubaki::dpf_instance` | class | — | `ins()` 首次调用时构造唯一实例，在那里扫描 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，把 provider 名字映射到已加载模块 |
 | `tsubaki::provider` | struct | — | 一个已经 `dlopen` 的模块：句柄、已经解析到的符号，以及停在哪个 `provider_msg` |
-| `tsubaki::provider_msg` | enum class | — | `success`、`dlopen_fail`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步 |
+| `tsubaki::provider_msg` | enum class | — | `success`、`not_a_provider`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步 |
 | `tsubaki::task_token` | struct | — | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空） |
 | `tsubaki::error_entry` | struct | — | `std::error_code` 加上出错时的操作描述 |
 | `tsubaki::fd_guard` | class | — | 析构时关闭文件描述符，哈希代码在用 |

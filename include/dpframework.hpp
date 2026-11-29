@@ -36,7 +36,7 @@ bool fake_check_key(const char *, std::size_t) noexcept;
 enum class provider_msg
 {
     unknown,
-    dlopen_fail,
+    not_a_provider,
     dlsym_fail,
     refused,
     success,

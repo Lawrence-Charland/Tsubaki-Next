@@ -130,8 +130,8 @@ accepts can be read off the module itself.
 An algorithm that is not built in can come from a shared module: `.so` on
 POSIX, `.dll` on Windows. List the directories in
 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, separated by `:` (`;` on Windows); each one is
-walked recursively and every file whose extension matches is loaded
-(`libx.so.1` is skipped). Empty segments are ignored.
+walked recursively and every file whose extension matches is tried as a
+provider (`libx.so.1` is skipped). Empty segments are ignored.
 
 Release tarballs carry the providers already built for the target, in a
 `providers/` directory next to the binary, so pointing that variable at it is
@@ -161,8 +161,8 @@ answer, so it tells you what the module claims, not whether it can be trusted.
 
 - **Where the name works.** Everywhere an algorithm name is accepted, `verify`
   `-u` included. A built-in name always wins: a module that reports one is
-  refused while it loads, with an error naming the file, and never reaches the
-  table, so a module cannot shadow `sha256`.
+  refused while it loads and never reaches the table, so a module cannot shadow
+  `sha256`.
 - **Duplicate names.** When two modules report the same name, the first loaded
   wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order
   inside each directory.
@@ -179,11 +179,15 @@ answer, so it tells you what the module claims, not whether it can be trusted.
   again on the `verify` command line; leaving them out or changing them makes the
   module hash with other settings, and every entry then reads as changed.
 - **What goes wrong.** A path that is not a readable directory prints one
-  `Error:` line on stderr. A module that cannot be loaded, that does not export
-  the ABI's name symbol, or that lacks another required symbol, is skipped
-  without a word: a provider directory can hold other shared libraries, and on
-  Windows the C++ runtime is one of them. None of it changes the exit status.
-  Modules stay loaded for the life of the process; nothing unloads them.
+  `Error:` line on stderr. A file that cannot be loaded, or that does not export
+  the ABI's name symbol, is not a provider at all and is skipped without a word:
+  a provider directory can hold other shared libraries, and on Windows the C++
+  runtime is one of them. From the name symbol on the file counts as a
+  provider, so every failure after that is reported — one `Error:` line naming
+  the file, whether the name is a built-in one or another required symbol is
+  missing — and the module never reaches the table. None of it changes the exit
+  status. Modules in the table stay loaded for the life of the process; a file
+  rejected before its name symbol is found is released at once.
 
 Writing a provider — the symbols to export, the digest buffer limit, the build
 requirements and the argument-script syntax — is described in
