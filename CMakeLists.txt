@@ -52,10 +52,10 @@ FetchContent_Declare(
     SOURCE_SUBDIR _build-from-source)
 FetchContent_MakeAvailable(LC-ArgParser)
 
-# exe: tsubaki
+# core: the program without its entry point, so the suites can link the same
+# objects and call tsubaki_entrance() themselves.
 
-add_executable(tsubaki
-    src/main.cpp
+add_library(tsubaki_core OBJECT
     src/dirscanner.cpp
     src/listscanner.cpp
     src/utilities.cpp
@@ -74,6 +74,10 @@ add_executable(tsubaki
     src/dpframework.cpp
     src/algo_info_core.cpp
     src/entrance.cpp)
+
+# exe: tsubaki
+
+add_executable(tsubaki src/main.cpp)
 
     # ---- build provenance for `tsubaki -V` ----
 set(TSUBAKI_GIT_COMMIT "unknown")
@@ -99,34 +103,86 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     endif()
 endif()
 
-target_compile_definitions(tsubaki PRIVATE
+target_compile_definitions(tsubaki_core PUBLIC
     TSUBAKI_VERSION="${PROJECT_VERSION}"
     TSUBAKI_GIT_COMMIT="${TSUBAKI_GIT_COMMIT}")
 
-set_target_properties(tsubaki PROPERTIES
+set_target_properties(tsubaki_core PROPERTIES
     CXX_STANDARD 23
     CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF)
+    CXX_EXTENSIONS OFF
+    POSITION_INDEPENDENT_CODE ON)
 
-target_include_directories(tsubaki PRIVATE ${CMAKE_SOURCE_DIR}/include)
+target_include_directories(tsubaki_core PUBLIC ${CMAKE_SOURCE_DIR}/include)
 
-target_include_directories(tsubaki PRIVATE ${lc-argparser_SOURCE_DIR}/include)
+target_include_directories(tsubaki_core PUBLIC ${lc-argparser_SOURCE_DIR}/include)
 
 # ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).
-target_link_libraries(tsubaki PRIVATE
+target_link_libraries(tsubaki_core PUBLIC
     OpenSSL::Crypto
     Threads::Threads
     ${CMAKE_DL_LIBS})
 
 if(WIN32)
     # A static OpenSSL drags these in; nothing in tsubaki calls them directly.
-    target_link_libraries(tsubaki PRIVATE ws2_32 crypt32 bcrypt)
+    target_link_libraries(tsubaki_core PUBLIC ws2_32 crypt32 bcrypt)
 endif()
+
+set_target_properties(tsubaki PROPERTIES
+    CXX_STANDARD 23
+    CXX_STANDARD_REQUIRED ON
+    CXX_EXTENSIONS OFF)
+
+target_link_libraries(tsubaki PRIVATE tsubaki_core)
 
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     # The entry point is wmain, so argv arrives as UTF-16; MinGW has to be told.
     target_link_options(tsubaki PRIVATE -municode)
+endif()
+
+# tests: the black-box suites. Built only when testing is on, so a release
+# build stays one static binary.
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(tsubaki-tests
+        tests/src/main.cpp
+        tests/src/harness.cpp
+        tests/src/general/support.cpp
+        tests/src/general/sum.cpp
+        tests/src/general/commands.cpp
+        tests/src/general/specials.cpp
+        tests/src/general/verify.cpp
+        tests/src/general/cmp.cpp
+        tests/src/general/manifest.cpp
+        tests/src/general/usage.cpp
+        tests/src/general/completion.cpp
+        tests/src/general/runner.cpp
+        tests/src/abi/support.cpp
+        tests/src/abi/loading.cpp
+        tests/src/abi/arguments.cpp
+        tests/src/abi/digests.cpp
+        tests/src/abi/runner.cpp
+        tests/src/differential.cpp)
+    set_target_properties(tsubaki-tests PROPERTIES
+        CXX_STANDARD 23
+        CXX_STANDARD_REQUIRED ON
+        CXX_EXTENSIONS OFF)
+    target_link_libraries(tsubaki-tests PRIVATE tsubaki_core)
+    target_include_directories(tsubaki-tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/include)
+    # The ABI suite compiles fixture modules with this compiler at run time;
+    # they are loaded into the test binary, so it has to be the same one.
+    target_compile_definitions(tsubaki-tests PRIVATE
+        TSUBAKI_TEST_CXX="${CMAKE_CXX_COMPILER}"
+        TSUBAKI_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/include")
+    if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_link_options(tsubaki-tests PRIVATE -municode)
+    endif()
+    add_test(NAME general COMMAND tsubaki-tests general)
+    add_test(NAME abi COMMAND tsubaki-tests abi)
+    add_test(NAME differential COMMAND tsubaki-tests differential)
 endif()
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

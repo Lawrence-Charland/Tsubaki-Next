@@ -12,13 +12,7 @@
 #if defined(_WIN32)
 #include "utilities.hpp"
 
-#include <cstdio>
 #include <filesystem>
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <fcntl.h>
-#include <io.h>
 #endif
 
 #if defined(_WIN32)
@@ -27,13 +21,6 @@ int wmain(int argc, wchar_t **argv)
 int main(int argc, char **argv)
 #endif
 {
-#if defined(_WIN32)
-    // The manifest is a byte contract: no CRLF translation on the streams.
-    _setmode(_fileno(stdin), _O_BINARY);
-    _setmode(_fileno(stdout), _O_BINARY);
-    _setmode(_fileno(stderr), _O_BINARY);
-#endif
-
     try
     {
 #if defined(_WIN32)

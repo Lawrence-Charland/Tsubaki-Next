@@ -21,7 +21,8 @@ of installing providers, see [USAGE.md](USAGE.md#dynamic-algorithms).
 
 The part of this contract a running process can observe — which symbols may be
 missing, what the loader rejects, how a failure becomes an `Error:` line and an
-exit status — is checked by `tests/abi.py`, which builds modules on the spot.
+exit status — is checked by the `abi` suite of `tsubaki-tests`, which builds
+modules on the spot.
 
 ## Contents
 
