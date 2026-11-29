@@ -158,7 +158,15 @@ std::filesystem::path Builder::build(Harness &h, const std::string &filename,
     // anywhere the runtime is not on the search path.
     command.insert(command.begin() + 5, "-static");
 #endif
-    const auto r = h.process(command);
+    auto r = h.process(command);
+    if (r.rc != 0 && tests::contains(r.err, "latomic_asneeded"))
+    {
+        // Arch's arm-linux-gnueabihf spec appends -latomic_asneeded to every
+        // link but ships no such library; the build script drops it the same
+        // way, and a fixture has to be linkable with the compiler it names.
+        command.insert(command.begin() + 5, "-fno-link-libatomic");
+        r = h.process(command);
+    }
     if (r.rc != 0)
         throw BuildError(filename + ": " + tests::trimmed(r.err));
     return so;
