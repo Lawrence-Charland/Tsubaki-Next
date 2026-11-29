@@ -143,13 +143,7 @@ binary, `tsubaki-tests`: the contract tests (`tsubaki-tests general`), the
 provider ABI tests (`tsubaki-tests abi`, which build real modules with a C++
 compiler) and the differential tests (`tsubaki-tests differential`) against
 coreutils and OpenSSL. `tsubaki-tests all` runs the three in one go, and `ctest`
-runs them too; configure with `-DBUILD_TESTING=ON` to build the binary. On a
-Linux host, a test binary built for another architecture runs through
-`binfmt_misc` and `qemu-user`, and the ABI suite builds its fixtures as dynamic
-`.so` files: point `QEMU_LD_PREFIX` at that target's sysroot (for example
-`/usr/aarch64-linux-gnu`) or every fixture fails to load;
-`scripts/run-dist-tests.py` runs the binary each `build/dist/<target>/` keeps
-and sets that variable for you. Two invariants stand behind them: manifest
+runs them too; configure with `-DBUILD_TESTING=ON` to build the binary.Two invariants stand behind them: manifest
 lines match coreutils, and the report keys are frozen. The built-in algorithms
 all go through OpenSSL; dynamic providers are third-party code, so read a
 module's `Source:` line and its script with `tsubaki algo` before trusting it.
