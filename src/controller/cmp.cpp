@@ -304,9 +304,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         {
             *output << std::endl << "# [E] Error messages:" << std::endl;
             for (const auto &error : errors)
-                *output << "[E] Value: " << error.ec.value()
-                        << ", Message: " << error.ec.message()
-                        << ", Operation: " << error.op << std::endl;
+                *output << "[E] " << error << std::endl;
         }
     }
 
