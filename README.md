@@ -88,11 +88,7 @@ what a separated value does.
 on compiler warnings. `linux-gcc-san` adds AddressSanitizer and
 UndefinedBehaviorSanitizer to the Debug build for local runs.
 
-`windows-x86_64-debug` cross-compiles from a POSIX host and needs
-`x86_64-w64-mingw32-g++` plus the `libcrypto.a` that
-`scripts/build-static-openssl.sh <version> windows-x86_64` writes to
-`res/openssl-static-for-tsubaki-windows-x86_64`. It is kept to compile the
-`_WIN32` code path from Linux and look at the warnings, not as the way a Windows
+`windows-x86_64-debug` cross-compiles from a POSIX host, which is not as the way a Windows
 user gets a binary: take the prebuilt x86_64 tarball from the releases page, or
 build from source on Windows with your own toolchain (no preset applies on a
 Windows host). Both the prebuilt and the cross-built exe link the runtime
@@ -152,7 +148,7 @@ Linux host, a test binary built for another architecture runs through
 `binfmt_misc` and `qemu-user`, and the ABI suite builds its fixtures as dynamic
 `.so` files: point `QEMU_LD_PREFIX` at that target's sysroot (for example
 `/usr/aarch64-linux-gnu`) or every fixture fails to load;
-`scripts/run-dist-tests.sh` runs the binary each `build/dist/<target>/` keeps
+`scripts/run-dist-tests.py` runs the binary each `build/dist/<target>/` keeps
 and sets that variable for you. Two invariants stand behind them: manifest
 lines match coreutils, and the report keys are frozen. The built-in algorithms
 all go through OpenSSL; dynamic providers are third-party code, so read a

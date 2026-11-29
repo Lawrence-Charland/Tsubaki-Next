@@ -72,10 +72,7 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 另有 `linux-clang-debug`，唯一的非 GCC Linux 预设，用来看编译器警告。
 `linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于本机跑。
 
-`windows-x86_64-debug` 从 POSIX 宿主交叉编译，需要 `x86_64-w64-mingw32-g++`，以及
-`scripts/build-static-openssl.sh <版本> windows-x86_64` 写到
-`res/openssl-static-for-tsubaki-windows-x86_64` 的 `libcrypto.a`。它的用途是在 Linux
-上编译 `_WIN32` 分支、核对告警，不是 Windows 用户拿二进制的方式：直接在发布页下载
+`windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：直接在发布页下载
 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（Windows 宿主不对应任何
 预设）。预编译包和交叉构建的 exe 都静态链接运行时，只依赖系统 DLL。exe 是控制台
 程序：不带参数启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口
@@ -114,7 +111,7 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 ## 状态
 
 个人项目，单作者维护；暂时没有添加安全审计，也没有 CI 或模糊测试。
-正确性目前靠一个测试二进制 `tsubaki-tests` 里的三个黑盒套件：`tsubaki-tests general` 是契约测试，`tsubaki-tests abi` 是 provider ABI 测试（现场用 C++ 编译器编真模块），`tsubaki-tests differential` 对 coreutils / OpenSSL 做差分；`tsubaki-tests all` 一次跑完三个，也可以交给 `ctest`。配置时加 `-DBUILD_TESTING=ON` 才会构建它。在 Linux 宿主上，为别的架构构建的测试二进制要经 `binfmt_misc` 与 `qemu-user` 运行，而 ABI 套件的 fixture 是现场编译的动态 `.so`：把 `QEMU_LD_PREFIX` 指向该目标的 sysroot（例如 `/usr/aarch64-linux-gnu`），否则所有 fixture 都加载不起来；`scripts/run-dist-tests.sh` 会跑每个 `build/dist/<target>/` 里的那个二进制，并帮你设好这个变量。另有两条不变式：清单行与 coreutils 对齐、报告字段已冻结。
+正确性目前靠一个测试二进制 `tsubaki-tests` 里的三个黑盒套件：`tsubaki-tests general` 是契约测试，`tsubaki-tests abi` 是 provider ABI 测试（现场用 C++ 编译器编真模块），`tsubaki-tests differential` 对 coreutils / OpenSSL 做差分；`tsubaki-tests all` 一次跑完三个，也可以交给 `ctest`。配置时加 `-DBUILD_TESTING=ON` 才会构建它。在 Linux 宿主上，为别的架构构建的测试二进制要经 `binfmt_misc` 与 `qemu-user` 运行，而 ABI 套件的 fixture 是现场编译的动态 `.so`：把 `QEMU_LD_PREFIX` 指向该目标的 sysroot（例如 `/usr/aarch64-linux-gnu`），否则所有 fixture 都加载不起来；`scripts/run-dist-tests.py` 会跑每个 `build/dist/<target>/` 里的那个二进制，并帮你设好这个变量。另有两条不变式：清单行与 coreutils 对齐、报告字段已冻结。
 内建算法全部走 OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的来源和脚本。
 
 ## 许可证
