@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Lawrence Charland
 
 #include "argparser.hpp"
-#include "basic_taskstream.hpp"
 #include "cached_taskstream.hpp"
 #include "checksum_api.hpp"
 #include "cmdline.hpp"

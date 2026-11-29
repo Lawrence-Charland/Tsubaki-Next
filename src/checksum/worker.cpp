@@ -16,7 +16,6 @@
 #include <cstdio>
 #include <cstring>
 #include <expected>
-#include <filesystem>
 #include <iostream>
 #include <mutex>
 #include <optional>
