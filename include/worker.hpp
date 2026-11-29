@@ -51,6 +51,7 @@ class work_manager
 {
   private:
     std::ostream &os;
+    std::ostream &es;
     basic_taskstream &tasks;
     std::vector<std::thread> workers;
     std::thread progress;
@@ -72,11 +73,11 @@ class work_manager
     mutable std::mutex _mutex;
 
   public:
-    work_manager(basic_taskstream &_tasks, std::ostream &_os,
+    work_manager(basic_taskstream &_tasks, std::ostream &_os, std::ostream &_es,
                  const checksum_api &_api, bool _verify, bool verbose,
                  bool _catch_sigint)
-        : os(_os), tasks(_tasks), api(_api), verify(_verify), quiet(!verbose),
-          catch_sigint(_catch_sigint)
+        : os(_os), es(_es), tasks(_tasks), api(_api), verify(_verify),
+          quiet(!verbose), catch_sigint(_catch_sigint)
     {
     }
     work_manager() = delete;

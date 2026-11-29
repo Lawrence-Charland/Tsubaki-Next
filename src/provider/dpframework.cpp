@@ -9,9 +9,9 @@
 
 #include <exception>
 #include <filesystem>
-#include <iostream>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <utility>
 #if defined(_WIN32)
 #ifndef NOMINMAX
@@ -195,18 +195,29 @@ dpf_instance::dpf_instance()
                 if (so_open.error == provider_msg::success)
                     provider_mapper.emplace(so_open.name(), std::move(so_open));
                 else if (so_open.error == provider_msg::refused)
-                    std::cerr << "Error: refused to load \""
-                              << from_fs_path(target.value().p) << "\"."
-                              << std::endl;
+                {
+                    errors.emplace_back(
+                        std::make_error_code(std::errc::file_exists),
+                        "loading \"" + from_fs_path(target.value().p) +
+                            "\", which claims the built-in name \"" +
+                            so_open.name() + "\"");
+                }
                 else if (so_open.error == provider_msg::dlsym_fail)
-                    std::cerr << "Error: failed to find required symbols in \""
-                              << from_fs_path(target.value().p) << "\"."
-                              << std::endl;
+                {
+                    errors.emplace_back(
+                        std::make_error_code(
+                            std::errc::executable_format_error),
+                        "loading \"" + from_fs_path(target.value().p) +
+                            "\", which does not export every required symbol");
+                }
             }
         }
         catch (const std::exception &e)
         {
-            std::cerr << "Error: " << e.what() << std::endl;
+            // a bad search path reaches here as std::invalid_argument.
+            errors.emplace_back(
+                std::make_error_code(std::errc::invalid_argument),
+                "scanning provider directories: " + std::string(e.what()));
         }
     }
 }

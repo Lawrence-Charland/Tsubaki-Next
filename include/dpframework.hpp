@@ -4,6 +4,7 @@
 #ifndef LCPROJECTS_TSUBAKI_DPFRAMEWORK_HPP
 #define LCPROJECTS_TSUBAKI_DPFRAMEWORK_HPP
 
+#include "basic_taskstream.hpp"
 #include "dynamic_provider_header.hpp"
 
 #include <cstddef>
@@ -66,6 +67,7 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
   private:
     std::vector<std::string> search_paths;
     std::unordered_map<std::string, provider> provider_mapper;
+    std::vector<error_entry> errors;
     dpf_instance();
 
   public:
@@ -80,6 +82,10 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     dpf_instance &operator=(const dpf_instance &) = delete;
 
     const provider &find_provider(const std::string &key) const;
+    const std::vector<error_entry> &show_errors() const
+    {
+        return errors;
+    }
     const std::unordered_map<std::string, provider> &show_mapper() const
     {
         return provider_mapper;

@@ -27,11 +27,13 @@ int main(int argc, char **argv)
         std::vector<std::string> args;
         args.reserve(static_cast<std::size_t>(argc));
         for (int i = 0; i < argc; ++i)
-            args.push_back(tsubaki::from_fs_path(std::filesystem::path(argv[i])));
+            args.push_back(
+                tsubaki::from_fs_path(std::filesystem::path(argv[i])));
 #else
         std::vector<std::string> args(argv, argv + argc);
 #endif
-        return tsubaki::tsubaki_entrance(args);
+        return tsubaki::tsubaki_entrance(args, std::cin, std::cout, std::cerr,
+                                         std::clog);
     }
     catch (const std::exception &e)
     {

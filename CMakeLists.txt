@@ -3,7 +3,11 @@
 
 cmake_minimum_required(VERSION 3.10...3.28)
 
-project(Tsubaki-Next VERSION 2.3.0 LANGUAGES CXX)
+project(Tsubaki-Next VERSION 2.3.1 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(GNUInstallDirs)
 
@@ -12,6 +16,8 @@ include(GNUInstallDirs)
 # pthread.h is only used by std::thread, and sys/ioctl.h becomes
 # GetConsoleScreenBufferInfo. Linux, macOS, the BSDs, illumos, Solaris and
 # Cygwin take the POSIX path; native Windows takes the other one.
+
+# ---- OpenSSL ----------------------------------------------------------------
 
 # Homebrew keeps OpenSSL outside the default search path on macOS.
 if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
@@ -41,9 +47,11 @@ find_package(Threads REQUIRED)
 message(STATUS "Tsubaki-Next: building for ${CMAKE_SYSTEM_NAME} "
                "(${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID})")
 
-# The LC-ArgParser is a separate project, fetched at configure time. SOURCE_SUBDIR
-# names a directory that does not exist, so the library is populated but not
-# added as a subproject; its source is compiled into tsubaki directly.
+# ---- LC-ArgParser -----------------------------------------------------------
+
+# Fetched at configure time. SOURCE_SUBDIR names a directory that does not
+# exist, so the library is populated but not added as a subproject; its source
+# is compiled into tsubaki directly.
 include(FetchContent)
 FetchContent_Declare(
     LC-ArgParser
@@ -52,34 +60,8 @@ FetchContent_Declare(
     SOURCE_SUBDIR _build-from-source)
 FetchContent_MakeAvailable(LC-ArgParser)
 
-# core: the program without its entry point, so the suites can link the same
-# objects and call tsubaki_entrance() themselves.
+# ---- provenance for `tsubaki -V` --------------------------------------------
 
-add_library(tsubaki_core OBJECT
-    src/dirscanner.cpp
-    src/listscanner.cpp
-    src/utilities.cpp
-    src/basic_taskstream.cpp
-    src/fanin_taskstream.cpp
-    src/checksum.cpp
-    src/checksum_api.cpp
-    src/help.cpp
-    src/worker.cpp
-    src/cached_taskstream.cpp
-    src/sum_core.cpp
-    ${lc-argparser_SOURCE_DIR}/src/argparser.cpp
-    ${lc-argparser_SOURCE_DIR}/src/ap_script.cpp
-    src/verify_core.cpp
-    src/cmp_core.cpp
-    src/dpframework.cpp
-    src/algo_info_core.cpp
-    src/entrance.cpp)
-
-# exe: tsubaki
-
-add_executable(tsubaki src/main.cpp)
-
-    # ---- build provenance for `tsubaki -V` ----
 set(TSUBAKI_GIT_COMMIT "unknown")
 find_package(Git QUIET)
 if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
@@ -103,19 +85,48 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     endif()
 endif()
 
+# ---- tsubaki_core -----------------------------------------------------------
+#
+# The program without its entry point, so the suites link the same objects and
+# call tsubaki_entrance() themselves.
+
+add_library(tsubaki_core OBJECT
+    src/common/entrance.cpp
+    src/common/utilities.cpp
+
+    src/stream/basic_taskstream.cpp
+    src/stream/cached_taskstream.cpp
+    src/stream/fanin_taskstream.cpp
+    src/stream/dirscanner.cpp
+    src/stream/listscanner.cpp
+
+    src/checksum/checksum.cpp
+    src/checksum/checksum_api.cpp
+    src/checksum/worker.cpp
+
+    src/provider/dpframework.cpp
+
+    src/report/help.cpp
+    src/report/version.cpp
+    src/report/completion.cpp
+
+    src/controller/sum.cpp
+    src/controller/verify.cpp
+    src/controller/cmp.cpp
+    src/controller/algo_info.cpp
+
+    ${lc-argparser_SOURCE_DIR}/src/argparser.cpp
+    ${lc-argparser_SOURCE_DIR}/src/ap_script.cpp)
+
+set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_compile_definitions(tsubaki_core PUBLIC
     TSUBAKI_VERSION="${PROJECT_VERSION}"
     TSUBAKI_GIT_COMMIT="${TSUBAKI_GIT_COMMIT}")
 
-set_target_properties(tsubaki_core PROPERTIES
-    CXX_STANDARD 23
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF
-    POSITION_INDEPENDENT_CODE ON)
-
-target_include_directories(tsubaki_core PUBLIC ${CMAKE_SOURCE_DIR}/include)
-
-target_include_directories(tsubaki_core PUBLIC ${lc-argparser_SOURCE_DIR}/include)
+target_include_directories(tsubaki_core PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+    ${lc-argparser_SOURCE_DIR}/include)
 
 # ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).
@@ -129,10 +140,9 @@ if(WIN32)
     target_link_libraries(tsubaki_core PUBLIC ws2_32 crypt32 bcrypt)
 endif()
 
-set_target_properties(tsubaki PROPERTIES
-    CXX_STANDARD 23
-    CXX_STANDARD_REQUIRED ON
-    CXX_EXTENSIONS OFF)
+# ---- tsubaki ----------------------------------------------------------------
+
+add_executable(tsubaki src/common/main.cpp)
 
 target_link_libraries(tsubaki PRIVATE tsubaki_core)
 
@@ -141,8 +151,10 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_link_options(tsubaki PRIVATE -municode)
 endif()
 
-# tests: the black-box suites. Built only when testing is on, so a release
-# build stays one static binary.
+# ---- tsubaki-tests ----------------------------------------------------------
+
+# On by default through include(CTest); pass -DBUILD_TESTING=OFF to build the
+# single release binary only.
 
 include(CTest)
 
@@ -150,6 +162,7 @@ if(BUILD_TESTING)
     add_executable(tsubaki-tests
         tests/src/main.cpp
         tests/src/harness.cpp
+
         tests/src/general/support.cpp
         tests/src/general/sum.cpp
         tests/src/general/commands.cpp
@@ -160,29 +173,33 @@ if(BUILD_TESTING)
         tests/src/general/usage.cpp
         tests/src/general/completion.cpp
         tests/src/general/runner.cpp
+
         tests/src/abi/support.cpp
         tests/src/abi/loading.cpp
         tests/src/abi/arguments.cpp
         tests/src/abi/digests.cpp
         tests/src/abi/runner.cpp
+
         tests/src/differential.cpp)
-    set_target_properties(tsubaki-tests PROPERTIES
-        CXX_STANDARD 23
-        CXX_STANDARD_REQUIRED ON
-        CXX_EXTENSIONS OFF)
+
     target_link_libraries(tsubaki-tests PRIVATE tsubaki_core)
     target_include_directories(tsubaki-tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/include)
+
     # The ABI suite compiles fixture modules with this compiler at run time;
     # they are loaded into the test binary, so it has to be the same one.
     target_compile_definitions(tsubaki-tests PRIVATE
         TSUBAKI_TEST_CXX="${CMAKE_CXX_COMPILER}"
         TSUBAKI_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/include")
+
     if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_link_options(tsubaki-tests PRIVATE -municode)
     endif()
+
     add_test(NAME general COMMAND tsubaki-tests general)
     add_test(NAME abi COMMAND tsubaki-tests abi)
     add_test(NAME differential COMMAND tsubaki-tests differential)
 endif()
+
+# ---- install ----------------------------------------------------------------
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

@@ -11,6 +11,7 @@
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <system_error>
 
@@ -46,7 +47,8 @@ class checksum_api
     const std::string &name() const;
     bool set_algo(const std::string &name);
     bool set_key(std::string _key);
-    std::optional<std::string> check_args(argparser::ap_instance &cmdline);
+    std::optional<std::string> check_args(argparser::ap_instance &cmdline,
+                                          std::ostream &os);
 
     std::expected<std::string, std::error_code>
     calc(const std::filesystem::path &target) const;

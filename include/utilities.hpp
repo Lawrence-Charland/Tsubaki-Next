@@ -4,19 +4,50 @@
 #ifndef LCPROJECTS_TSUBAKI_UTILITIES_HPP
 #define LCPROJECTS_TSUBAKI_UTILITIES_HPP
 
-#include "basic_taskstream.hpp"
-
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
 #include <iosfwd>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <utility>
 #include <vector>
 
 namespace tsubaki
 {
+std::string shown_name(const std::string &name);
+
+struct error_entry
+{
+    std::error_code ec;
+    std::string op;
+    error_entry(const std::error_code &_ec, std::string _op)
+        : ec(_ec), op(_op) {};
+};
+
+inline std::ostream &operator<<(std::ostream &os, const error_entry &ee)
+{
+    os << "Value: " << ee.ec.value() << ", Message: " << ee.ec.message()
+       << ", Operation: " << shown_name(ee.op);
+    return os;
+}
+
+struct task_token
+{
+    std::filesystem::path p;
+    std::string sum;
+
+    task_token() = default;
+    task_token(const std::filesystem::path &_p) : p(_p)
+    {
+    }
+    task_token(const std::filesystem::path &_p, const std::string &_sum)
+        : p(_p), sum(_sum)
+    {
+    }
+};
+
 std::pair<std::string, std::string>
 get_equation(const std::string &target, char separator, bool trim = true);
 
@@ -36,8 +67,6 @@ std::optional<task_token> parse_line(const std::string &line);
 
 void write_line(const std::string &sum, const std::filesystem::path &p,
                 std::ostream &os);
-
-std::string shown_name(const std::string &name);
 
 std::optional<std::string> get_file_content(std::istream &is, bool text);
 

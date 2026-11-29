@@ -68,7 +68,8 @@ int main(int argc, char **argv)
     {
         std::vector<std::string> program_args{"tsubaki"};
         program_args.insert(program_args.end(), args.begin() + 2, args.end());
-        return tsubaki::tsubaki_entrance(program_args);
+        return tsubaki::tsubaki_entrance(program_args, std::cin, std::cout,
+                                         std::cerr, std::clog);
     }
 
     std::string suite = "all";
@@ -95,7 +96,8 @@ int main(int argc, char **argv)
     const char *argv0 = args.empty() ? "tsubaki-tests" : args[0].c_str();
     int status = 0;
     std::vector<std::pair<const char *, int>> results;
-    auto run_suite = [&](const char *name, int rc) {
+    auto run_suite = [&](const char *name, int rc)
+    {
         results.emplace_back(name, rc);
         if (rc == 1)
             status = 1;

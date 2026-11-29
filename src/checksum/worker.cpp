@@ -79,10 +79,7 @@ void work_result::print(std::ostream &os, bool in_details)
         return;
     os << "#\n# Error messages:" << std::endl;
     for (auto &it : errors)
-    {
-        os << "# Value: " << it.ec.value() << ", Message: " << it.ec.message()
-           << ", Operation: " << shown_name(it.op) << std::endl;
-    }
+        os << "# " << it << std::endl;
 }
 
 namespace
@@ -229,16 +226,19 @@ void work_manager::printer()
     };
     while (!stop_printer.load(std::memory_order_relaxed))
     {
-        width = terminal_width(stderr) * 0.8;
+        if (&es == &std::cerr)
+            width = terminal_width(stderr) * 0.8;
+        else
+            width = 0;
         {
-            std::osyncstream out(std::cerr);
+            std::osyncstream out(es);
             out << '\r' << render();
         }
         ++tick;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     {
-        std::osyncstream out(std::cerr);
+        std::osyncstream out(es);
         out << '\r' << render() << '\n';
     }
 }

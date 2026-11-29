@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 Lawrence Charland
+
+#include "help.hpp"
+
+#include <iostream>
+#include <ostream>
+#include <string>
+#include <thread>
+
+#include <openssl/crypto.h>
+
+namespace tsubaki
+{
+namespace
+{
+std::string compiler_prober()
+{
+#if defined(__clang__)
+    return "Clang " + std::string(__clang_version__);
+#elif defined(__GNUC__)
+    return "GCC " + std::string(__VERSION__);
+#else
+    return "Unknown";
+#endif
+}
+
+std::string platform_prober()
+{
+    std::string result;
+#if defined(__APPLE__)
+    result = "macOS";
+#elif defined(__linux__)
+    result = "Linux";
+#elif defined(__FreeBSD__)
+    result = "FreeBSD";
+#elif defined(__NetBSD__)
+    result = "NetBSD";
+#elif defined(__OpenBSD__)
+    result = "OpenBSD";
+#elif defined(__DragonFly__)
+    result = "DragonFly";
+#elif defined(__illumos__)
+    result = "illumos";
+#elif defined(__sun)
+    result = "Solaris";
+#elif defined(__CYGWIN__)
+    result = "Cygwin";
+#elif defined(_WIN32)
+    result = "Windows";
+#else
+    result = "Unknown OS";
+#endif
+    result += " (";
+#if defined(__x86_64__) || defined(_M_X64)
+    result += "x86_64";
+#elif defined(__aarch64__) || defined(_M_ARM64)
+#if defined(__APPLE__) || defined(_WIN32)
+    result += "arm64";
+#else
+    result += "aarch64";
+#endif
+#elif defined(__riscv) && defined(__riscv_xlen) && __riscv_xlen == 64
+    result += "riscv64";
+#elif defined(__loongarch64) ||                                                \
+    (defined(__loongarch__) && defined(__loongarch_lp64))
+    result += "loongarch64";
+#elif defined(__powerpc64__) && defined(__BYTE_ORDER__) &&                     \
+    __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    result += "ppc64le";
+#elif defined(__powerpc64__) && defined(__BYTE_ORDER__) &&                     \
+    __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    result += "ppc64";
+#elif defined(__i386__) || defined(_M_IX86)
+    result += "x86";
+#elif defined(__arm__) || defined(_M_ARM)
+#if (defined(__ARM_ARCH) && __ARM_ARCH >= 7) || defined(_M_ARM)
+    result += "armv7l";
+#else
+    result += "arm";
+#endif
+#else
+    result += "unknown arch";
+#endif
+#if defined(__GLIBC__)
+    result += ", glibc " + std::to_string(__GLIBC__) + '.' +
+              std::to_string(__GLIBC_MINOR__);
+#elif defined(__linux__) && !defined(__ANDROID__) && !defined(__UCLIBC__)
+    // musl defines no self-identifying macro; glibc-free Linux is musl here.
+    result += ", musl";
+#endif
+    result += ')';
+    return result;
+}
+
+std::string cpu_feature_prober()
+{
+    std::string result;
+#if (defined(__x86_64__) || defined(__i386__)) &&                              \
+    (defined(__GNUC__) || defined(__clang__))
+    const auto add = [&result](const char *name)
+    {
+        if (!result.empty())
+            result += ' ';
+        result += name;
+    };
+    // __builtin_cpu_supports() only accepts string literals.
+    if (__builtin_cpu_supports("aes"))
+        add("aes");
+    if (__builtin_cpu_supports("avx2"))
+        add("avx2");
+    if (__builtin_cpu_supports("sha"))
+        add("sha");
+    if (__builtin_cpu_supports("avx512f"))
+        add("avx512f");
+#endif
+    if (result.empty())
+        result = "not reported";
+    return result;
+}
+
+std::string cxxstd_prober()
+{
+    std::string result;
+#if __cplusplus >= 202302L
+    result = "C++23";
+#elif __cplusplus >= 202002L
+    result = "C++20";
+#elif __cplusplus >= 201703L
+    result = "C++17";
+#else
+    result = "C++" + std::to_string(__cplusplus);
+#endif
+    return result;
+}
+
+std::string build_config_prober()
+{
+    std::string result;
+#if defined(NDEBUG)
+    result = "release";
+#else
+    result = "debug";
+#endif
+#if defined(__OPTIMIZE__)
+    result += ", optimized";
+#else
+    result += ", unoptimized";
+#endif
+    return result;
+}
+
+std::string openssl_ver_prober()
+{
+    std::string result;
+#if defined(OPENSSL_FULL_VERSION_STRING)
+    result = OpenSSL_version(OPENSSL_FULL_VERSION_STRING);
+#else
+    result = OpenSSL_version(OPENSSL_VERSION_STRING);
+#endif
+    return result;
+}
+
+std::string commit_prober()
+{
+#if defined(TSUBAKI_GIT_COMMIT)
+    const std::string result = TSUBAKI_GIT_COMMIT;
+#else
+    const std::string result = "unknown";
+#endif
+    return result;
+}
+} // namespace
+
+void show_version(std::ostream &os)
+{
+    // First line stays machine-parseable: "<name> <version>".
+    os << "Tsubaki " << version << '\n';
+    os << "     Commit:         " << commit_prober() << std::endl;
+    os << "     C++ Standard:   " << cxxstd_prober() << std::endl;
+    os << "     Compiler:       " << compiler_prober() << std::endl;
+    os << "     Build config:   " << build_config_prober() << std::endl;
+    os << "     OpenSSL:        " << openssl_ver_prober() << std::endl;
+    os << "     Platform:       " << platform_prober() << std::endl;
+    os << "     CPU features:   " << cpu_feature_prober() << std::endl;
+    os << "     CPU threads:    "
+       << std::to_string(std::thread::hardware_concurrency()) << std::endl;
+    os << "     License:        GPL-2.0-only" << std::endl;
+    os << "     Homepage:       "
+          "https://github.com/Lawrence-Charland/Tsubaki-Next"
+       << std::endl;
+}
+} // namespace tsubaki

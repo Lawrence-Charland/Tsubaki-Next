@@ -29,7 +29,9 @@
 
 namespace tsubaki
 {
-int sum_main(argparser::ap_instance &cmdline, bool internal)
+int sum_main(argparser::ap_instance &cmdline, std::istream &is,
+             std::ostream &os, std::ostream &es, std::ostream &ls,
+             bool internal)
 {
     using namespace std::filesystem;
 
@@ -43,7 +45,7 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
     // Check errors (early stage)
     if (!cmdline.fine())
     {
-        error_prompt(std::cerr, cmdline, true);
+        error_prompt(es, cmdline, true);
         return TSUBAKI_INVALID_OPERATION;
     }
 
@@ -74,27 +76,27 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
             api.set_algo(content.at(0));
             if (!api.ok())
             {
-                std::cerr << "Error: unknown algorithm: \"" << content.at(0)
-                          << "\"." << std::endl;
+                es << "Error: unknown algorithm: \"" << content.at(0) << "\"."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
             try
             {
-                auto chk_args = api.check_args(cmdline);
+                auto chk_args = api.check_args(cmdline, es);
                 if (chk_args)
                 {
-                    std::cerr << chk_args.value() << std::endl;
-                    std::cerr << "The argument requirement belongs to \""
-                              << api.name() << "\". You can try \"" << program
-                              << " algo " << api.name() << "\"." << std::endl;
+                    es << chk_args.value() << std::endl;
+                    es << "The argument requirement belongs to \"" << api.name()
+                       << "\". You can try \"" << program << " algo "
+                       << api.name() << "\"." << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
             catch (const std::exception &e)
             {
-                std::cerr << "Error: failed to check the arguments required by "
-                             "the dynamic provider.\n what():\n"
-                          << e.what() << std::endl;
+                es << "Error: failed to check the arguments required by "
+                      "the dynamic provider.\n what():\n"
+                   << e.what() << std::endl;
                 return TSUBAKI_FATAL;
             }
         }
@@ -105,9 +107,9 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 cmdline.entry(cmdline_entry::key_file).content;
             if (!key_cont.empty() && !key_file_cont.empty())
             {
-                std::cerr << "Error: specifying key and key file at the same "
-                             "time is not allowed."
-                          << std::endl;
+                es << "Error: specifying key and key file at the same "
+                      "time is not allowed."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
             if (!api.keyed())
@@ -115,8 +117,8 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 if (!key_cont.empty() || !key_file_cont.empty() ||
                     cmdline.entry(cmdline_entry::text).repetition)
                 {
-                    std::cerr << "Warning: \"" << api.name()
-                              << "\" doesn't need key." << std::endl;
+                    es << "Warning: \"" << api.name() << "\" doesn't need key."
+                       << std::endl;
                 }
             }
             else
@@ -129,7 +131,7 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                     const bool from_stdin = key_file_cont.at(0) == "-";
                     key_from_stdin = from_stdin;
                     std::ifstream ifs_key_file;
-                    std::istream *is_key = &std::cin;
+                    std::istream *is_key = &is;
                     if (!from_stdin)
                     {
                         ifs_key_file.open(key_file_cont.at(0),
@@ -142,11 +144,10 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                             cmdline.entry(cmdline_entry::text).repetition));
                     if (!key_read)
                     {
-                        std::cerr
-                            << "Error: cannot read a key from "
-                            << (from_stdin ? "stdin"
-                                           : "\"" + key_file_cont.at(0) + "\"")
-                            << "." << std::endl;
+                        es << "Error: cannot read a key from "
+                           << (from_stdin ? "stdin"
+                                          : "\"" + key_file_cont.at(0) + "\"")
+                           << "." << std::endl;
                         return TSUBAKI_FILE_READ_FAILED;
                     }
                     key = key_read.value();
@@ -154,12 +155,11 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 if (!api.set_key(std::move(key)))
                 {
                     if (api.error() == checksum_error::missing_key)
-                        std::cerr << "Error: \"" << api.name()
-                                  << "\" needs a key." << std::endl;
+                        es << "Error: \"" << api.name() << "\" needs a key."
+                           << std::endl;
                     else
-                        std::cerr
-                            << "Error: the key is not valid for algorithm \""
-                            << api.name() << "\"." << std::endl;
+                        es << "Error: the key is not valid for algorithm \""
+                           << api.name() << "\"." << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
@@ -176,15 +176,15 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 }
                 catch (const std::exception &e)
                 {
-                    std::cerr << "Error: \"" << content.at(0)
-                              << "\" is not a valid integer." << std::endl;
+                    es << "Error: \"" << content.at(0)
+                       << "\" is not a valid integer." << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 if (thds <= 0)
                 {
-                    std::cerr << "Error: thread count must be greater than "
-                                 "zero."
-                              << std::endl;
+                    es << "Error: thread count must be greater than "
+                          "zero."
+                       << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 threads = static_cast<unsigned>(thds);
@@ -194,10 +194,10 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 thds = std::thread::hardware_concurrency();
                 if (thds == 0)
                 {
-                    std::cerr << "Warning: std::thread::hardware_concurrency() "
-                                 "returned 0; falling back to a single worker "
-                                 "thread."
-                              << std::endl;
+                    es << "Warning: std::thread::hardware_concurrency() "
+                          "returned 0; falling back to a single worker "
+                          "thread."
+                       << std::endl;
                     threads = 1;
                 }
                 else
@@ -209,12 +209,12 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
             auto &content = cmdline.entry(cmdline_entry::output).content;
             if (content.empty() || content.at(0) == "-")
             {
-                out = &std::cout;
+                out = &os;
 #if defined(_WIN32)
                 if (cmdline.entry(cmdline_entry::crlf).repetition)
-                    std::cerr << "Warning: --crlf has no effect when the "
-                                 "output is stdout."
-                              << std::endl;
+                    es << "Warning: --crlf has no effect when the "
+                          "output is stdout."
+                       << std::endl;
 #endif
             }
             else
@@ -227,9 +227,9 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                     fout.open(content.at(0), std::ios::binary);
                 if (!fout.good())
                 {
-                    std::cerr << "Error: cannot open \"" + content.at(0) +
-                                     "\" for writing."
-                              << std::endl;
+                    es << "Error: cannot open \"" + content.at(0) +
+                              "\" for writing."
+                       << std::endl;
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 out = &fout;
@@ -239,7 +239,7 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
         cmdline.evaluate(cmdline_group::sum_greedy);
         if (!cmdline.fine(false))
         {
-            error_prompt(std::cerr, cmdline, false);
+            error_prompt(es, cmdline, false);
             return TSUBAKI_INVALID_OPERATION;
         }
         // Store the excludes
@@ -253,13 +253,12 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 // stdin is already the key source; naming it again is invalid.
                 if (key_from_stdin)
                 {
-                    std::cerr << "Error: stdin was used for the key."
-                              << std::endl;
+                    es << "Error: stdin was used for the key." << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
                 tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", std::cin, *out, force_rescan, verify));
+                    "stdin", is, *out, force_rescan, verify));
             }
             else
             {
@@ -281,13 +280,12 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
                 // stdin is already the key source; naming it again is invalid.
                 if (key_from_stdin)
                 {
-                    std::cerr << "Error: stdin was used for the key."
-                              << std::endl;
+                    es << "Error: stdin was used for the key." << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
                 tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", std::cin, *out, force_rescan, verify));
+                    "stdin", is, *out, force_rescan, verify));
             }
             else
             {
@@ -306,18 +304,18 @@ int sum_main(argparser::ap_instance &cmdline, bool internal)
 
     // Run work
     work_result result =
-        work_manager(tasks, *out, api, verify, verbose, true).run(threads);
+        work_manager(tasks, *out, es, api, verify, verbose, true).run(threads);
     *out << "#\n";
     result.print(*out, true);
-    if (out != &std::cout)
-        result.print(std::clog, false);
+    if (out != &os)
+        result.print(ls, false);
 
     // Return
     out->flush();
     if (out->fail())
     {
-        std::cerr << "Error: failed to write output; it may be incomplete."
-                  << std::endl;
+        es << "Error: failed to write output; it may be incomplete."
+           << std::endl;
         return TSUBAKI_FILE_WRITE_FAILED;
     }
     if (result.interrupted)

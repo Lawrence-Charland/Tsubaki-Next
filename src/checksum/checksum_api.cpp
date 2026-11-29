@@ -104,7 +104,7 @@ bool checksum_api::set_key(std::string _key)
 
 // Might throw!
 std::optional<std::string>
-checksum_api::check_args(argparser::ap_instance &cmdline)
+checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
 {
     if (algo != algorithm::dynamic)
         return {};
@@ -112,7 +112,7 @@ checksum_api::check_args(argparser::ap_instance &cmdline)
         return {};
     if (pro.arg_def == nullptr)
     {
-        std::cerr << "Fatal: the provider needs more args but didn't define "
+        os << "Fatal: the provider needs more args but didn't define "
                      "the ArgParser script."
                   << std::endl;
         _Exit(TSUBAKI_FATAL);

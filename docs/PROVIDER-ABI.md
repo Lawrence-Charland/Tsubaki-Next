@@ -20,9 +20,9 @@ registers a provider's arguments — see
 of installing providers, see [USAGE.md](USAGE.md#dynamic-algorithms).
 
 The part of this contract a running process can observe — which symbols may be
-missing, what the loader rejects, how a failure becomes an `Error:` line and an
-exit status — is checked by the `abi` suite of `tsubaki-tests`, which builds
-modules on the spot.
+missing, what the loader rejects, how a failure becomes a `DPF Error:` line
+without changing an exit status — is checked by the `abi` suite of
+`tsubaki-tests`, which builds modules on the spot.
 
 ## Contents
 
@@ -337,10 +337,11 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 ## How the loader treats a module
 
-The observable side — a non-directory path printing one `Error:` line, a file
-that cannot be loaded or lacks `tsubaki_provider_name` being skipped silently, a
-built-in name or another missing required symbol being reported, the first of
-two duplicate names winning, and loaded modules never being unloaded — is in
+The observable side — a non-directory path, a built-in name or a missing
+required symbol producing a `DPF Error:` line on every run (exit status
+unchanged), a file that cannot be loaded or lacks `tsubaki_provider_name` being
+skipped silently, the first of two duplicate names winning, and loaded modules
+never being unloaded — is in
 [Dynamic algorithms](USAGE.md#dynamic-algorithms). The loader's side is in
 [ARCHITECTURE.md](ARCHITECTURE.md#dynamic-providers).
 

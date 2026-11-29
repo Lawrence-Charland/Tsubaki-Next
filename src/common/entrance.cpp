@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "algo_info_core.hpp"
 #include "argparser.hpp"
 #include "cmdline.hpp"
 #include "core_functions.hpp"
+#include "dpframework.hpp"
 #include "exit_codes.hpp"
 #include "help.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>
 #include <iostream>
+#include <istream>
+#include <ostream>
 #include <string>
 #include <vector>
 #if defined(_WIN32)
@@ -23,7 +25,9 @@
 #include <io.h>
 #endif
 
-int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
+int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
+                              std::istream &is, std::ostream &os,
+                              std::ostream &es, std::ostream &ls)
 {
     using namespace tsubaki;
 
@@ -38,20 +42,23 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
     // Early argument check
     if (args.empty())
     {
-        std::cerr << "Error: argc is 0, refuses to run." << std::endl;
+        es << "Error: argc is 0, refuses to run." << std::endl;
         return TSUBAKI_FATAL;
     }
 #if defined(_WIN32)
     if (args.size() == 1)
     {
-        std::cerr
-            << "This is a command-line program. If you started it by "
-               "double-clicking, run it from Command Prompt or PowerShell "
-               "instead.\nPress any key to exit.\n";
+        es << "This is a command-line program. If you started it by "
+              "double-clicking, run it from Command Prompt or PowerShell "
+              "instead.\nPress any key to exit.\n";
         _getch();
         return TSUBAKI_INVALID_OPERATION;
     }
 #endif
+    auto dpf_errors = dpf_instance::ins().show_errors();
+    if (!dpf_errors.empty())
+        for (auto error : dpf_errors)
+            es << "DPF Error:" << error << std::endl;
     argparser::ap_instance cmdline = def_args();
     cmdline.pre_parse(args);
     cmdline.evaluate(cmdline_group::general);
@@ -61,29 +68,29 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)
     {
-        print_help(std::cout, program);
+        print_help(os, program);
         return TSUBAKI_SUCCESS;
     }
     if (cmdline.entry(cmdline_entry::version).repetition)
     {
-        show_version(std::cout);
+        show_version(os);
         return TSUBAKI_SUCCESS;
     }
     if (cmdline.entry(cmdline_entry::list_alg).repetition)
     {
-        list_algorithm(std::cout);
+        list_algorithm(os);
         return TSUBAKI_SUCCESS;
     }
     if (cmdline.entry(cmdline_entry::comp).repetition)
     {
-        print_completion(std::cout);
+        print_completion(os);
         return TSUBAKI_SUCCESS;
     }
 
     // Check error
     if (!cmdline.fine())
     {
-        error_prompt(std::cerr, cmdline, true);
+        error_prompt(es, cmdline, true);
         return TSUBAKI_INVALID_OPERATION;
     }
 
@@ -91,19 +98,18 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args)
     const std::string subcommand =
         cmdline.entry(cmdline_entry::subcmd).content.at(0);
     if (subcommand == subcommands::sum)
-        return sum_main(cmdline);
+        return sum_main(cmdline, is, os, es, ls);
     else if (subcommand == subcommands::verify)
-        return verify_main(cmdline);
+        return verify_main(cmdline, is, os, es, ls);
     else if (subcommand == subcommands::cmp)
-        return cmp_main(cmdline);
+        return cmp_main(cmdline, is, os, es, ls);
     else if (subcommand == subcommands::algo)
-        return algo_info_core(cmdline);
+        return algo_info(cmdline, is, os, es, ls);
     else
     {
-        std::cerr << "Error: unknown subcommand \"" << subcommand << "\""
-                  << std::endl;
-        std::cerr << "Try '" << program << " --help' for more information."
-                  << std::endl;
+        es << "Error: unknown subcommand \"" << subcommand << "\"" << std::endl;
+        es << "Try '" << program << " --help' for more information."
+           << std::endl;
         return TSUBAKI_INVALID_OPERATION;
     }
 }

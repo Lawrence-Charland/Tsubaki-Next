@@ -40,20 +40,20 @@ struct cmp_entry
         std::istream *input;                                                   \
         std::ifstream ifs_input;                                               \
         if ((SRC) == "-")                                                      \
-            input = &std::cin;                                                 \
+            input = &is;                                                       \
         else                                                                   \
         {                                                                      \
             ifs_input.open(to_fs_path(SRC));                                   \
             if (!ifs_input.good())                                             \
             {                                                                  \
-                std::cerr << "Error: cannot read file list \"" << (SRC)        \
-                          << "\"." << std::endl;                               \
+                es << "Error: cannot read file list \"" << (SRC) << "\"."      \
+                   << std::endl;                                               \
                 return TSUBAKI_FILE_READ_FAILED;                               \
             }                                                                  \
             input = &ifs_input;                                                \
         }                                                                      \
-        listscanner file_list((SRC) == "-" ? "stdin" : (SRC), *input,          \
-                              std::cerr, true, true);                          \
+        listscanner file_list((SRC) == "-" ? "stdin" : (SRC), *input, es,      \
+                              true, true);                                     \
         while (auto token = file_list.pop())                                   \
         {                                                                      \
             if (token->sum.empty())                                            \
@@ -87,14 +87,15 @@ struct cmp_entry
         errors.insert(errors.end(), get_errors.begin(), get_errors.end());     \
     }
 
-int cmp_main(argparser::ap_instance &cmdline)
+int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
+             std::ostream &os, std::ostream &es, std::ostream &ls)
 {
     using namespace std::filesystem;
 
     cmdline.evaluate(cmdline_group::cmp);
     if (!cmdline.fine(false))
     {
-        error_prompt(std::cerr, cmdline, false);
+        error_prompt(es, cmdline, false);
         return TSUBAKI_INVALID_OPERATION;
     }
 
@@ -112,7 +113,7 @@ int cmp_main(argparser::ap_instance &cmdline)
         {
             auto &content = cmdline.entry(cmdline_entry::output).content;
             if (content.empty() || content.at(0) == "-")
-                output = &std::cout;
+                output = &os;
             else
             {
                 path output_filepath = to_fs_path(content.at(0));
@@ -125,34 +126,31 @@ int cmp_main(argparser::ap_instance &cmdline)
                     std::error_code ec;
                     if (equivalent(to_fs_path(*src), output_filepath, ec))
                     {
-                        std::cerr << "Error: the output file must not be one "
-                                     "of the input files."
-                                  << std::endl;
+                        es << "Error: the output file must not be one "
+                              "of the input files."
+                           << std::endl;
                         return TSUBAKI_INVALID_OPERATION;
                     }
                 }
                 ofs_output.open(output_filepath);
                 if (!ofs_output.good())
                 {
-                    std::cerr << "Error: cannot write to \""
-                              << from_fs_path(output_filepath) << "\"."
-                              << std::endl;
+                    es << "Error: cannot write to \""
+                       << from_fs_path(output_filepath) << "\"." << std::endl;
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 output = &ofs_output;
-                std::cerr << "The output file will be \""
-                          << from_fs_path(output_filepath) << "\"."
-                          << std::endl;
+                es << "The output file will be \""
+                   << from_fs_path(output_filepath) << "\"." << std::endl;
             }
         }
         // Import the file lists
         {
             if (L_src == "-" && R_src == "-")
             {
-                std::cerr
-                    << "Error: the left and right list cannot be stdin at "
-                       "the same time."
-                    << std::endl;
+                es << "Error: the left and right list cannot be stdin at "
+                      "the same time."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
             TSUBAKI_IMPORT_LIST(L_src, true);
@@ -174,10 +172,10 @@ int cmp_main(argparser::ap_instance &cmdline)
                     entries.at(i).mark = 0;
                 else if (entries.at(i - 1).sum != entries.at(i).sum)
                 {
-                    std::cerr << "Error: \"" << from_fs_path(entries.at(i).p)
-                              << "\" appears in one side more than once with "
-                                 "multiple checksums."
-                              << std::endl;
+                    es << "Error: \"" << from_fs_path(entries.at(i).p)
+                       << "\" appears in one side more than once with "
+                          "multiple checksums."
+                       << std::endl;
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 else
@@ -188,9 +186,8 @@ int cmp_main(argparser::ap_instance &cmdline)
         // But clang-format has a bug -_-
         {
             *output << "# tsubaki comparison result" << std::endl;
-            std::cerr << "# L = " << (L_src == "-" ? "stdin" : L_src)
-                      << ", R = " << (R_src == "-" ? "stdin" : R_src)
-                      << std::endl;
+            es << "# L = " << (L_src == "-" ? "stdin" : L_src)
+               << ", R = " << (R_src == "-" ? "stdin" : R_src) << std::endl;
         }
     }
     // Compare the imported lists
@@ -316,15 +313,15 @@ int cmp_main(argparser::ap_instance &cmdline)
     output->flush();
     if (output->fail())
     {
-        std::cerr << "Error: failed to write output; it may be incomplete."
-                  << std::endl;
+        es << "Error: failed to write output; it may be incomplete."
+           << std::endl;
         return TSUBAKI_FILE_WRITE_FAILED;
     }
     if (errors.size() > 0)
     {
-        std::cerr << "Error: several problems were reported; the collected "
-                     "messages are at the end of the output."
-                  << std::endl;
+        es << "Error: several problems were reported; the collected "
+              "messages are at the end of the output."
+           << std::endl;
         return TSUBAKI_HASH_ERROR;
     }
     return TSUBAKI_SUCCESS;

@@ -167,7 +167,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp, src/verify_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
                 cmdline_entry::key_file,
                 ap_type::option,
                 {
@@ -191,7 +191,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp, src/verify_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
                 cmdline_entry::key,
                 ap_type::option,
                 {
@@ -203,7 +203,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp, src/verify_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
                 cmdline_entry::threads,
                 ap_type::option,
                 {
@@ -215,7 +215,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp, src/verify_core.cpp, src/cmp_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp, src/controller/cmp.cpp
                 cmdline_entry::output,
                 ap_type::option,
                 {
@@ -228,7 +228,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp, src/verify_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
                 cmdline_entry::verbose,
                 ap_type::flag,
                 {
@@ -252,7 +252,7 @@ static inline ap_instance def_args()
                 }
             ),
             #endif
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::excludes,
                 ap_type::option,
                 {
@@ -262,7 +262,7 @@ static inline ap_instance def_args()
                     {ap_defkey::short_name,"e"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::lists,
                 ap_type::option,
                 {
@@ -272,7 +272,7 @@ static inline ap_instance def_args()
                     {ap_defkey::short_name,"l"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::follow_symlinks,
                 ap_type::flag,
                 {
@@ -283,7 +283,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::force_rescan,
                 ap_type::flag,
                 {
@@ -294,7 +294,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::algorithm,
                 ap_type::positional,
                 {
@@ -304,7 +304,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_positional_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::files,
                 ap_type::positional,
                 {
@@ -312,7 +312,7 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"files or directories"},
                 }
             ),
-            ap_entry( // Handled in src/sum_core.cpp
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::verify_sumint,
                 ap_type::flag,
                 { // This is the internal option, which should not be exposed to the user.
@@ -333,7 +333,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/verify_core.cpp
+            ap_entry( // Handled in src/controller/verify.cpp
                 cmdline_entry::to_verify,
                 ap_type::positional,
                 {
@@ -351,7 +351,7 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"more arguments for checksum"},
                 }
             ),
-            ap_entry( // Handled in src/cmp_core.cpp
+            ap_entry( // Handled in src/controller/cmp.cpp
                 cmdline_entry::canonical,
                 ap_type::flag,
                 {
@@ -362,7 +362,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/cmp_core.cpp
+            ap_entry( // Handled in src/controller/cmp.cpp
                 cmdline_entry::to_compare,
                 ap_type::positional,
                 {
@@ -372,7 +372,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_positional_count,"2"},
                 }
             ),
-            ap_entry( // Handled in src/algo_info_core.cpp
+            ap_entry( // Handled in src/controller/algo_info.cpp
                 cmdline_entry::algo_to_info,
                 ap_type::positional,
                 {

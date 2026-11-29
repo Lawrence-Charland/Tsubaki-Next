@@ -4,38 +4,14 @@
 #ifndef LCPROJECTS_TSUBAKI_BASIC_TASKSTREAM_HPP
 #define LCPROJECTS_TSUBAKI_BASIC_TASKSTREAM_HPP
 
-#include <filesystem>
+#include "utilities.hpp"
+
 #include <mutex>
 #include <optional>
-#include <string>
-#include <system_error>
 #include <vector>
 
 namespace tsubaki
 {
-struct task_token
-{
-    std::filesystem::path p;
-    std::string sum;
-
-    task_token() = default;
-    task_token(const std::filesystem::path &_p) : p(_p)
-    {
-    }
-    task_token(const std::filesystem::path &_p, const std::string &_sum)
-        : p(_p), sum(_sum)
-    {
-    }
-};
-
-struct error_entry
-{
-    std::error_code ec;
-    std::string op;
-    error_entry(const std::error_code &_ec, std::string _op)
-        : ec(_ec), op(_op) {};
-};
-
 class basic_taskstream
 {
   public:

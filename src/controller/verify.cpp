@@ -15,14 +15,15 @@
 
 namespace tsubaki
 {
-int verify_main(argparser::ap_instance &cmdline)
+int verify_main(argparser::ap_instance &cmdline, std::istream &is,
+                std::ostream &os, std::ostream &es, std::ostream &ls)
 {
     using namespace std::filesystem;
 
     cmdline.evaluate(cmdline_group::verify);
     if (!cmdline.fine(false))
     {
-        error_prompt(std::cerr, cmdline, false);
+        error_prompt(es, cmdline, false);
         return TSUBAKI_INVALID_OPERATION;
     }
 
@@ -32,12 +33,11 @@ int verify_main(argparser::ap_instance &cmdline)
 
     {
         std::error_code ec;
-        if (input != "-" &&
-            (!exists(to_fs_path(input), ec) ||
-             is_directory(to_fs_path(input), ec)))
+        if (input != "-" && (!exists(to_fs_path(input), ec) ||
+                             is_directory(to_fs_path(input), ec)))
         {
-            std::cerr << "Error: cannot read the input file \"" << input
-                      << "\"." << std::endl;
+            es << "Error: cannot read the input file \"" << input << "\"."
+               << std::endl;
             return TSUBAKI_FILE_READ_FAILED;
         }
         auto &content = cmdline.entry(cmdline_entry::use_algo).content;
@@ -46,18 +46,18 @@ int verify_main(argparser::ap_instance &cmdline)
             resolved.set_algo(content.at(0));
             if (!resolved.ok())
             {
-                std::cerr << "Error: invalid algorithm: \"" << content.at(0)
-                          << "\"." << std::endl;
+                es << "Error: invalid algorithm: \"" << content.at(0) << "\"."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
-            std::cerr << "Forced to use algorithm " << content.at(0) << "."
-                      << std::endl;
+            es << "Forced to use algorithm " << content.at(0) << "."
+               << std::endl;
         }
         else if (input == "-")
         {
-            std::cerr << "Error: cannot prefetch the \"Algorithm:\" header "
-                         "from stdin.\nPlease use -u to specify the algorithm."
-                      << std::endl;
+            es << "Error: cannot prefetch the \"Algorithm:\" header "
+                  "from stdin.\nPlease use -u to specify the algorithm."
+               << std::endl;
             return TSUBAKI_INVALID_OPERATION;
         }
         else
@@ -65,23 +65,22 @@ int verify_main(argparser::ap_instance &cmdline)
             auto get_algo = get_comment_value(to_fs_path(input), "Algorithm");
             if (!get_algo)
             {
-                std::cerr << "Error: no \"Algorithm:\" header in \"" << input
-                          << "\"." << std::endl;
+                es << "Error: no \"Algorithm:\" header in \"" << input << "\"."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
             resolved.set_algo(get_algo.value());
             if (!resolved.ok())
             {
-                std::cerr << "Error: unknown algorithm: \"" << get_algo.value()
-                          << "\"." << std::endl;
+                es << "Error: unknown algorithm: \"" << get_algo.value()
+                   << "\"." << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
             if (!resolved.hashing())
             {
-                std::cerr
-                    << "Error: a listing made with algorithm \"none\" has "
-                       "no checksums to verify."
-                    << std::endl;
+                es << "Error: a listing made with algorithm \"none\" has "
+                      "no checksums to verify."
+                   << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
         }
@@ -98,8 +97,8 @@ int verify_main(argparser::ap_instance &cmdline)
         std::error_code ec;
         if (equivalent(to_fs_path(input), to_fs_path(output), ec))
         {
-            std::cerr << "Error: the output file must not be the input file."
-                      << std::endl;
+            es << "Error: the output file must not be the input file."
+               << std::endl;
             return TSUBAKI_INVALID_OPERATION;
         }
     }
@@ -150,6 +149,6 @@ int verify_main(argparser::ap_instance &cmdline)
 
     ap_instance sum_cmd_ap = def_args();
     sum_cmd_ap.pre_parse(sum_cmd);
-    return sum_main(sum_cmd_ap, true);
+    return sum_main(sum_cmd_ap, is, os, es, ls, true);
 }
 } // namespace tsubaki

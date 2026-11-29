@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "algo_info_core.hpp"
 #include "checksum.hpp"
 #include "cmdline.hpp"
+#include "core_functions.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
+
 #include <iostream>
+#include <istream>
+#include <ostream>
 #include <string>
 #include <string_view>
 
@@ -184,46 +187,45 @@ std::string_view get_info_builtin(algorithm algo)
     }
 }
 
-int algo_info_core(argparser::ap_instance &cmdline)
+int algo_info(argparser::ap_instance &cmdline, std::istream &is,
+              std::ostream &os, std::ostream &es, std::ostream &ls)
 {
     cmdline.evaluate(cmdline_group::algo_info);
     if (!cmdline.fine(false))
     {
-        error_prompt(std::cerr, cmdline, false);
+        error_prompt(es, cmdline, false);
         return TSUBAKI_INVALID_OPERATION;
     }
     const std::string algo =
         cmdline.entry(cmdline_entry::algo_to_info).content.at(0);
     if (auto if_builtin = str_to_alg(algo); if_builtin != algorithm::error)
     {
-        std::cout << "Source:     built-in" << std::endl;
-        std::cout << get_info_builtin(if_builtin) << std::endl;
+        os << "Source:     built-in" << std::endl;
+        os << get_info_builtin(if_builtin) << std::endl;
         return TSUBAKI_SUCCESS;
     }
     auto find_pro = dpf_instance::ins().find_provider(algo);
     if (find_pro.error != provider_msg::success)
     {
-        std::cerr << "Error: invalid algorithm: \"" << algo << "\"."
-                  << std::endl;
+        es << "Error: invalid algorithm: \"" << algo << "\"." << std::endl;
         return TSUBAKI_INVALID_OPERATION;
     }
-    std::cout << "Source:     " << from_fs_path(find_pro.display_path)
-              << std::endl;
-    std::cout << find_pro.algo_info() << std::endl;
+    os << "Source:     " << from_fs_path(find_pro.display_path) << std::endl;
+    os << find_pro.algo_info() << std::endl;
     if (!find_pro.need_args())
         return TSUBAKI_SUCCESS;
     const char *defined = find_pro.arg_def();
     if (defined == nullptr)
     {
-        std::cerr << "Fatal: the provider needs more args but didn't define "
-                     "the ArgParser script."
-                  << std::endl;
+        es << "Fatal: the provider needs more args but didn't define "
+              "the ArgParser script."
+           << std::endl;
         return TSUBAKI_FATAL;
     }
     std::string argdef(defined);
-    std::cout << "ArgParser script:" << std::endl << argdef;
+    os << "ArgParser script:" << std::endl << argdef;
     if (argdef.empty() || argdef.back() != '\n')
-        std::cout << std::endl;
+        os << std::endl;
     return TSUBAKI_SUCCESS;
 }
 } // namespace tsubaki

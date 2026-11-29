@@ -178,16 +178,29 @@ answer, so it tells you what the module claims, not whether it can be trusted.
   it, and `verify` cannot infer it. Rechecking means writing the same parameters
   again on the `verify` command line; leaving them out or changing them makes the
   module hash with other settings, and every entry then reads as changed.
-- **What goes wrong.** A path that is not a readable directory prints one
-  `Error:` line on stderr. A file that cannot be loaded, or that does not export
-  the ABI's name symbol, is not a provider at all and is skipped without a word:
-  a provider directory can hold other shared libraries, and on Windows the C++
-  runtime is one of them. From the name symbol on the file counts as a
-  provider, so every failure after that is reported — one `Error:` line naming
-  the file, whether the name is a built-in one or another required symbol is
-  missing — and the module never reaches the table. None of it changes the exit
-  status. Modules in the table stay loaded for the life of the process; a file
-  rejected before its name symbol is found is released at once.
+- **What goes wrong.** A load problem is serious — the algorithm that module
+  would have provided is absent — but the scan itself never changes an exit
+  status and never interrupts a run: the command finishes with the same results
+  it would have produced without the module. What it does do is announce itself
+  on every run, so the user cannot miss it. Once
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set, every invocation scans those
+  directories at startup — `--help`, `--version`, `-a`, `-C` and runs that stay
+  on a built-in algorithm included — and each problem is one `DPF Error:` line
+  on stderr, printed before any other output, shaped
+  `Value: <code>, Message: <standard text>, Operation: <what failed>`. The code
+  is a `std::errc` value chosen for the failure: `invalid_argument` for a path
+  that cannot be walked, `file_exists` when a module claims a built-in name,
+  `executable_format_error` when a required symbol is missing. A file that
+  cannot be loaded, or that does not export the ABI's name symbol, is not a
+  provider at all and is skipped without a word: a provider directory can hold
+  other shared libraries, and on Windows the C++ runtime is one of them. From
+  the name symbol on the file counts as a provider, so every failure after that
+  is reported and the module never reaches the table. The scan runs once per
+  process, so each problem is reported once per run. A run that actually asked
+  for the missing algorithm still fails the usual way, with its
+  missing-algorithm error and exit status 64. Modules in the table stay loaded
+  for the life of the process; a file rejected before its name symbol is found
+  is released at once.
 
 Writing a provider — the symbols to export, the digest buffer limit, the build
 requirements and the argument-script syntax — is described in
