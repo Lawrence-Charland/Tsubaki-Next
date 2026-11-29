@@ -17,7 +17,7 @@ provider, see [More algorithms](#more-algorithms).
 Four subcommands: `sum` generates a manifest, `verify` re-hashes the paths a
 manifest names and reports what changed and what it could not decide, `cmp`
 compares two manifests, and `algo` describes a single algorithm.
- `verify` answers "did anything change since the record?",
+`verify` answers "did anything change since the record?",
 `cmp` answers "what exactly changed between two runs?", and they chain: refresh
 with `verify`, then compare the result against the old manifest with `cmp`.
 
@@ -92,13 +92,13 @@ arguments until the next switch, `-e` and `-l` especially.
 
 ## Supported platforms
 
-| System | Presets | Notes |
-| --- | --- | --- |
-| Linux, glibc or musl | `linux-gcc-debug`, `linux-gcc-release` | prebuilt for all five architectures |
-| macOS 12+ | `macos-debug`, `macos-release` | Xcode 16+, Apple toolchain, Homebrew's `openssl@3` found automatically |
-| FreeBSD 13+ | `freebsd-debug`, `freebsd-release` | base clang; `pkg install openssl3` |
-| other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release` | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC` |
-| Windows 10+ | `windows-x86_64-debug` (POSIX hosts only) | the prebuilt x86_64 tarball is the recommended way; on Windows itself, build from source |
+| System                                      | Presets                                   | Notes                                                                                    |
+| ------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Linux, glibc or musl                        | `linux-gcc-debug`, `linux-gcc-release`    | prebuilt for all five architectures                                                      |
+| macOS 12+                                   | `macos-debug`, `macos-release`            | Xcode 16+, Apple toolchain, Homebrew's `openssl@3` found automatically                   |
+| FreeBSD 13+                                 | `freebsd-debug`, `freebsd-release`        | base clang; `pkg install openssl3`                                                       |
+| other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`            | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC`                                            |
+| Windows 10+                                 | `windows-x86_64-debug` (POSIX hosts only) | the prebuilt x86_64 tarball is the recommended way; on Windows itself, build from source |
 
 `linux-clang-debug` is the single non-GCC Linux preset, kept as a second opinion
 on compiler warnings. `linux-gcc-san` adds AddressSanitizer and
@@ -133,6 +133,9 @@ files; that repository is now archived. The rewrite turned modes into
 subcommands, the manifest into an intermediate that can be fed back, and
 algorithms from a compile-time list into loadable modules.
 
+The original only suports `Linux` platform, while the rewrite supports
+the mainstreaming `POSIX` platforms and `Windows 10+` .
+
 Some things were dropped: there is no separate deduplication mode — duplicates
 surface through `cmp`'s `[D]` groups; size filtering, `--test` dry runs and
 `--balance` are gone; a plain path list must be written as `<NONE> <path>` or
@@ -143,8 +146,8 @@ passed with `-l`. Most old `sum` command lines still work: the order of
 positional became `-`. The manifests are readable by either version; only the
 report fields were renamed.
 
-The name predates the rewrite: it comes from Tsubaki Sawabe in *Your Lie in
-April* — purely personal preference — and has nothing to do with checksumming.
+The name predates the rewrite: it comes from Tsubaki Sawabe in _Your Lie in
+April_ — purely personal preference — and has nothing to do with checksumming.
 
 ## Status
 
