@@ -82,15 +82,17 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 | macOS 12+ | `macos-debug`、`macos-release` | Xcode 16+，Apple 工具链，自动找 Homebrew 的 `openssl@3` |
 | FreeBSD 13+ | `freebsd-debug`、`freebsd-release` | 系统 clang；`pkg install openssl3` |
 | 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release` | 要 OpenSSL 3.0+，LibreSSL 不行 |
-| Windows 10+ | `windows-x86_64-debug`、`windows-x86_64-release` | 预编译包覆盖 x86_64；在 Linux 上交叉编译，需要 MinGW-w64 和对应目标的静态 libcrypto |
+| Windows 10+ | `windows-x86_64-debug`（仅 POSIX 宿主） | 推荐直接用预编译的 x86_64 压缩包；在 Windows 本机上则从源码构建 |
 
 另有 `linux-clang-debug`，唯一的非 GCC Linux 预设，用来看编译器警告。
 `linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于本机跑。
 
-两个 Windows 预设从 POSIX 宿主交叉编译，需要 `x86_64-w64-mingw32-g++`，以及
+`windows-x86_64-debug` 从 POSIX 宿主交叉编译，需要 `x86_64-w64-mingw32-g++`，以及
 `scripts/build-static-openssl.sh <版本> windows-x86_64` 写到
-`res/openssl-static-for-tsubaki-windows-x86_64` 的 `libcrypto.a`。不提供 Windows
-预编译二进制；交叉构建时运行时是静态链接的，exe 只依赖系统 DLL。
+`res/openssl-static-for-tsubaki-windows-x86_64` 的 `libcrypto.a`。它的用途是在 Linux
+上编译 `_WIN32` 分支、核对告警，不是 Windows 用户拿二进制的方式：直接在发布页下载
+x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（Windows 宿主不对应任何
+预设）。预编译包和交叉构建的 exe 都静态链接运行时，只依赖系统 DLL。
 
 ## 文档
 

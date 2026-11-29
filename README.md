@@ -98,24 +98,27 @@ arguments until the next switch, `-e` and `-l` especially.
 | macOS 12+ | `macos-debug`, `macos-release` | Xcode 16+, Apple toolchain, Homebrew's `openssl@3` found automatically |
 | FreeBSD 13+ | `freebsd-debug`, `freebsd-release` | base clang; `pkg install openssl3` |
 | other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release` | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC` |
-| Windows 10+ | `windows-x86_64-debug`, `windows-x86_64-release` | prebuilt for x86_64; cross-built from Linux with MinGW-w64, needs a static libcrypto for the target |
+| Windows 10+ | `windows-x86_64-debug` (POSIX hosts only) | the prebuilt x86_64 tarball is the recommended way; on Windows itself, build from source |
 
 `linux-clang-debug` is the single non-GCC Linux preset, kept as a second opinion
 on compiler warnings. `linux-gcc-san` adds AddressSanitizer and
 UndefinedBehaviorSanitizer to the Debug build for local runs.
 
-The two Windows presets cross-compile from a POSIX host and need
+`windows-x86_64-debug` cross-compiles from a POSIX host and needs
 `x86_64-w64-mingw32-g++` plus the `libcrypto.a` that
 `scripts/build-static-openssl.sh <version> windows-x86_64` writes to
-`res/openssl-static-for-tsubaki-windows-x86_64`. There is no prebuilt Windows
-binary; the cross build links the runtime statically, so the exe needs only the
-system DLLs.
+`res/openssl-static-for-tsubaki-windows-x86_64`. It is kept to compile the
+`_WIN32` code path from Linux and look at the warnings, not as the way a Windows
+user gets a binary: take the prebuilt x86_64 tarball from the releases page, or
+build from source on Windows with your own toolchain (no preset applies on a
+Windows host). Both the prebuilt and the cross-built exe link the runtime
+statically, so they need only the system DLLs.
 
 ## Documentation
 
 - [Usage](docs/USAGE.md): subcommands, options, manifest format, report block,
   exit status, interrupts
-- [provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
+- [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
 - [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data flow
 
