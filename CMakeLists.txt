@@ -99,31 +99,9 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     endif()
 endif()
 
-# `tsubaki -V` reports the build time in Beijing time (UTC+8), whatever the
-# build host's zone. Ask date for the offset too, so a host without
-# Asia/Shanghai tzdata falls back to UTC instead of mislabelling local time.
-# Windows has no date(1) to ask, so it takes the UTC branch outright.
-set(TSUBAKI_BUILD_TIMESTAMP "")
-if(NOT WIN32)
-    execute_process(
-        COMMAND "${CMAKE_COMMAND}" -E env TZ=Asia/Shanghai LC_ALL=C
-                date "+%Y-%m-%dT%H:%M:%S%z"
-        OUTPUT_VARIABLE _tsubaki_date
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET
-        RESULT_VARIABLE _tsubaki_date_rc)
-    if(_tsubaki_date_rc EQUAL 0 AND _tsubaki_date MATCHES "\\+0800$")
-        set(TSUBAKI_BUILD_TIMESTAMP "${_tsubaki_date}")
-    endif()
-endif()
-if(TSUBAKI_BUILD_TIMESTAMP STREQUAL "")
-    string(TIMESTAMP TSUBAKI_BUILD_TIMESTAMP "%Y-%m-%dT%H:%M:%SZ" UTC)
-endif()
-
 target_compile_definitions(tsubaki PRIVATE
     TSUBAKI_VERSION="${PROJECT_VERSION}"
-    TSUBAKI_GIT_COMMIT="${TSUBAKI_GIT_COMMIT}"
-    TSUBAKI_BUILD_TIMESTAMP="${TSUBAKI_BUILD_TIMESTAMP}")
+    TSUBAKI_GIT_COMMIT="${TSUBAKI_GIT_COMMIT}")
 
 set_target_properties(tsubaki PROPERTIES
     CXX_STANDARD 23

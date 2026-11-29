@@ -435,7 +435,7 @@ compdef _tsubaki tsubaki
 `-V`（或 `--version`）不需要子命令，也不碰任何文件。要解析的是第一行
 `<名称> <版本>`，例如 `Tsubaki 2.3.0`；其余各行是 `键: 值` 形式的构建诊断信息：
 `Commit`、`C++ Standard`、`Compiler`、`Build config`、`OpenSSL`、`Platform`、
-`CPU features`、`CPU threads`、`Build time`、`License` 和 `Homepage`。
+`CPU features`、`CPU threads`、`License` 和 `Homepage`。
 
 这些键名和[报告字段](#报告字段)一样是固定的：不改名、不删除、不换含义，新键可以
 加到块里。键的顺序属于排版而不是承诺，有固定位置的只有第一行。`Platform` 写成

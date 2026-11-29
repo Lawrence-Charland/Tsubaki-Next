@@ -319,16 +319,6 @@ std::string openssl_ver_prober()
     return result;
 }
 
-std::string build_time_prober()
-{
-#if defined(TSUBAKI_BUILD_TIMESTAMP)
-    std::string result = TSUBAKI_BUILD_TIMESTAMP;
-#else
-    std::string result = "unknown";
-#endif
-    return result;
-}
-
 std::string commit_prober()
 {
 #if defined(TSUBAKI_GIT_COMMIT)
@@ -353,7 +343,6 @@ void show_version(std::ostream &os)
     os << "     CPU features:   " << cpu_feature_prober() << std::endl;
     os << "     CPU threads:    "
        << std::to_string(std::thread::hardware_concurrency()) << std::endl;
-    os << "     Build time:     " << build_time_prober() << std::endl;
     os << "     License:        GPL-2.0-only" << std::endl;
     os << "     Homepage:       "
           "https://github.com/Lawrence-Charland/Tsubaki-Next"
