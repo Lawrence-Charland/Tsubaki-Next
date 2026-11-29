@@ -3,8 +3,6 @@
 
 #include "abi.hpp"
 
-#include <fstream>
-#include <numeric>
 #include <system_error>
 
 namespace tests::abi
@@ -132,7 +130,7 @@ std::string dpf_error(std::errc code, const std::filesystem::path &module,
                       const std::string &why)
 {
     const std::error_code ec = std::make_error_code(code);
-    return "DPF Error:Value: " + std::to_string(ec.value()) +
+    return "DPF Error: Value: " + std::to_string(ec.value()) +
            ", Message: " + ec.message() + ", Operation: loading \"" +
            tests::pstr(module) + "\", which " + why + "\n";
 }
