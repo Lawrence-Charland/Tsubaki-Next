@@ -431,13 +431,13 @@ std::ostream &operator<<(std::ostream &os, const run_result &result)
 }
 
 void check(test_instance &test, const std::string &id, const std::string &name,
-           bool ok, const run_result &seen, const std::string &extra)
+           bool assertion, const run_result &seen, const std::string &extra)
 {
     std::ostringstream detail;
     detail << seen;
     if (!extra.empty())
         detail << " " << extra;
-    check(test, id, name, ok, detail.str());
+    check(test, id, name, assertion, detail.str());
 }
 
 void check(test_instance &test, const std::string &id, const std::string &name,
