@@ -498,7 +498,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` 与 `work_manager` |
 | `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`error_entry`、`task_token`）、字符串工具、密钥读取、注释查找、终端宽度、fd 守卫 |
 | `include/cmdline.hpp` | 参数条目定义 |
-| `include/help.hpp` | `print_help()`、`list_algorithm()`、`show_version()` 与 `print_completion()` 的声明 |
+| `include/inquirements.hpp` | `print_help()`、`list_algorithm()`、`show_version()` 与 `print_completion()` 的声明 |
 | `src/report/help.cpp` | 帮助文本与 `--algorithm` 表格 |
 | `src/report/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
 | `src/report/completion.cpp` | `-C` 词表 |

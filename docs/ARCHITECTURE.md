@@ -594,7 +594,7 @@ path is part of the ABI.
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` and `work_manager` |
 | `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`error_entry`, `task_token`), string helpers, key reading, comment lookup, terminal width, fd guard |
 | `include/cmdline.hpp` | argument entry definitions |
-| `include/help.hpp` | `print_help()`, `list_algorithm()`, `show_version()` and `print_completion()` declarations |
+| `include/inquirements.hpp` | `print_help()`, `list_algorithm()`, `show_version()` and `print_completion()` declarations |
 | `src/report/help.cpp` | the help text and the `--algorithm` table |
 | `src/report/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
 | `src/report/completion.cpp` | the `-C` word list |

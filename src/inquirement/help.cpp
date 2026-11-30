@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "help.hpp"
+#include "inquirements.hpp"
 #include "checksum.hpp"
 #include "dpframework.hpp"
 #include "utilities.hpp"

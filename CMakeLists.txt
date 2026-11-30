@@ -106,9 +106,9 @@ add_library(tsubaki_core OBJECT
 
     src/provider/dpframework.cpp
 
-    src/report/help.cpp
-    src/report/version.cpp
-    src/report/completion.cpp
+    src/inquirement/help.cpp
+    src/inquirement/version.cpp
+    src/inquirement/completion.cpp
 
     src/controller/sum.cpp
     src/controller/verify.cpp
@@ -124,7 +124,7 @@ target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSIO
 
 # Only version.cpp reads the commit, so it stays off the target: otherwise a new
 # head recompiles every translation unit that links against tsubaki_core.
-set_source_files_properties(src/report/version.cpp PROPERTIES
+set_source_files_properties(src/inquirement/version.cpp PROPERTIES
     COMPILE_DEFINITIONS "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\"")
 
 target_include_directories(tsubaki_core PUBLIC
