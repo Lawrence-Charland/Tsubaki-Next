@@ -10,13 +10,11 @@
 //
 // Exit status: 0 = everything passed, 1 = a failure, 2 = nothing could run.
 
-#include "harness.hpp"
 #include "test_cmdline.hpp"
 
 #include "core_functions.hpp"
 
 #include <algorithm>
-#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <string>
