@@ -87,10 +87,8 @@ class test_instance
 
     int passed = 0;
     int failed = 0;
-    int known = 0;
     int skipped = 0;
     std::vector<std::string> failed_names;
-    std::vector<std::string> known_names;
     std::vector<std::string> skipped_names;
 
   private:
@@ -112,11 +110,7 @@ void check(test_instance &test, const std::string &id, const std::string &name,
            bool ok, const run_result &seen, const std::string &extra = {});
 void skip(test_instance &test, const std::string &id, const std::string &name,
           const std::string &reason);
-// XPASS when nothing broke, XFAIL otherwise; neither affects the exit status.
-void regression(test_instance &test, const std::string &id,
-                const std::string &name, int broken,
-                const std::string &detail = {});
-// Closing count, then the three lists; returns 1 if anything failed.
+// Closing count, then the two lists; returns 1 if anything failed.
 int report(const test_instance &test);
 } // namespace tsubakit
 

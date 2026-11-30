@@ -35,7 +35,6 @@ namespace
 {
 constexpr const char *green = "\033[32m";
 constexpr const char *red = "\033[31m";
-constexpr const char *yellow = "\033[33m";
 constexpr const char *cyan = "\033[36m";
 constexpr const char *reset = "\033[0m";
 
@@ -467,38 +466,11 @@ void skip(test_instance &test, const std::string &id, const std::string &name,
               << "  (" << reason << ")" << std::endl;
 }
 
-void regression(test_instance &test, const std::string &id,
-                const std::string &name, int broken, const std::string &detail)
-{
-    if (broken == 0)
-    {
-        ++test.passed;
-        std::cout << "  " << green << "XPASS" << reset << " " << id << "  "
-                  << name << "  <- fixed; turn this into a regular case"
-                  << std::endl;
-        return;
-    }
-    ++test.known;
-    test.known_names.push_back(id + " " + name);
-    std::cout << "  " << yellow << "XFAIL" << reset << " " << id << "  " << name
-              << std::endl;
-    if (!detail.empty())
-        std::cout << "        " << detail << std::endl;
-}
-
 int report(const test_instance &test)
 {
     std::cout << "\n--------------------------------\n";
     std::cout << test.passed << " passed, " << test.failed << " failed, "
-              << test.skipped << " skipped, " << test.known << " known issues"
-              << std::endl;
-    if (!test.known_names.empty())
-    {
-        std::cout << "known issues (do not affect the exit status):"
-                  << std::endl;
-        for (const auto &item : test.known_names)
-            std::cout << "  - " << item << std::endl;
-    }
+              << test.skipped << " skipped" << std::endl;
     if (!test.skipped_names.empty())
     {
         std::cout << "skipped cases:" << std::endl;

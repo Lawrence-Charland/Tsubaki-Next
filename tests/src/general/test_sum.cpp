@@ -143,11 +143,8 @@ void test_error_paths(tsubakit::test_instance &test,
             tsubakit::count_results(result.out) != 0)
             ++broken;
     }
-    regression(test, "06", name, broken,
-               "regression (defect A): " + std::to_string(broken) +
-                   " of 20 runs lost the error or exited 0. Draining a "
-                   "child stream in place and then dropping it races the "
-                   "errors other threads are still writing into it");
+    check(test, "06", name, broken == 0,
+          std::to_string(broken) + " of 20 runs lost the error or exited 0");
 
     name = "a missing path: Errors always 1, Failed 0, exit 1 (20 runs)";
     broken = 0;
@@ -160,10 +157,8 @@ void test_error_paths(tsubakit::test_instance &test,
             tsubakit::field(result.out, "Failed") != "0")
             ++broken;
     }
-    regression(test, "07", name, broken,
-               "regression (defect A): " + std::to_string(broken) +
-                   " of 20 runs lost the error or exited 0 (same source as "
-                   "06)");
+    check(test, "07", name, broken == 0,
+          std::to_string(broken) + " of 20 runs lost the error or exited 0");
 }
 
 // ---------------------------------------------------------------- 08-09
@@ -190,14 +185,11 @@ void test_algorithms_and_streams(tsubakit::test_instance &test,
     const auto fx9 = root / "t9";
     const auto staged = fx9 / "d";
     tsubakit::write(staged / "f.txt", "x\n");
-    name = "a list source that fails to read must exit non-zero (regression "
-           "guard)";
+    name = "a list source that fails to read must exit non-zero";
     result = test.sum({"sha256", "-l", staged});
-    regression(test, "09", name, result.rc == 0 ? 1 : 0,
-               "regression (defect B): rc=0 with Processed=" +
-                   tsubakit::field(result.out, "Processed") +
-                   " and Errors=" + tsubakit::field(result.out, "Errors") +
-                   ". listscanner treated the I/O error as EOF");
+    check(test, "09", name, result.rc != 0, result,
+          " Processed=" + tsubakit::field(result.out, "Processed") +
+              " Errors=" + tsubakit::field(result.out, "Errors"));
 }
 
 // ---------------------------------------------------------------- 10-11
