@@ -11,9 +11,11 @@
 // Exit status: 0 = everything passed, 1 = a failure, 2 = nothing could run.
 
 #include "harness.hpp"
+#include "test_cmdline.hpp"
 
 #include "core_functions.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -48,6 +50,21 @@ bool known_suite(const std::string &name)
     return name == "general" || name == "abi" || name == "differential" ||
            name == "all";
 }
+
+// Same shape as error_prompt() in include/cmdline.hpp: a redundant token has
+// no entry behind it, so it is reported as it stands.
+void report_errors(argparser::ap_instance &cmdline)
+{
+    for (const auto &[name, result] : cmdline.errors())
+    {
+        if (result == argparser::ap_result::invalid_arguments)
+            std::cerr << "Error: invalid argument: " << name << std::endl;
+        else
+            std::cerr << "Error: " << argparser::describe(result) << ": "
+                      << cmdline.entry(name).explanations.front()
+                      << std::endl;
+    }
+}
 } // namespace
 
 #if defined(_WIN32)
@@ -64,6 +81,9 @@ int main(int argc, char **argv)
     args.assign(argv, argv + argc);
 #endif
 
+    // `--run` is the boundary between the two roles: everything after it is
+    // the program's own command line and has to reach tsubaki_entrance()
+    // untouched, so it is split off before the driver parses anything.
     if (args.size() >= 2 && args[1] == "--run")
     {
         std::vector<std::string> program_args{"tsubaki"};
@@ -72,25 +92,39 @@ int main(int argc, char **argv)
                                          std::cerr, std::clog);
     }
 
-    std::string suite = "all";
-    std::string compiler = default_compiler();
-    for (std::size_t i = 1; i < args.size(); ++i)
+    argparser::ap_instance cmdline = tests::def_args();
+    cmdline.pre_parse(args);
+    cmdline.evaluate();
+
+    if (cmdline.entry(tests::cmdline_entry::help).repetition)
     {
-        if (args[i] == "--cxx" && i + 1 < args.size())
-            compiler = args[++i];
-        else if (args[i] == "-h" || args[i] == "--help")
-        {
-            std::cout << "usage: tsubaki-tests [general|abi|differential|all] "
-                         "[--cxx <compiler>]\n";
-            return 0;
-        }
-        else if (known_suite(args[i]))
-            suite = args[i];
-        else
-        {
-            std::cerr << "unknown argument: " << args[i] << std::endl;
-            return 1;
-        }
+        std::cout << tests::usage();
+        return 0;
+    }
+    if (!cmdline.fine(false))
+    {
+        report_errors(cmdline);
+        return 1;
+    }
+
+    std::string suite = "all";
+    if (const auto &value = cmdline.entry(tests::cmdline_entry::suite).content;
+        !value.empty())
+        suite = value.front();
+    if (!known_suite(suite))
+    {
+        std::cerr << "unknown argument: " << suite << std::endl;
+        return 1;
+    }
+
+    std::string compiler = default_compiler();
+    if (const auto &value = cmdline.entry(tests::cmdline_entry::cxx).content;
+        !value.empty())
+        compiler = value.front();
+    else if (std::find(args.begin() + 1, args.end(), "--cxx") != args.end())
+    {
+        std::cerr << "Error: --cxx needs a value" << std::endl;
+        return 1;
     }
 
     const char *argv0 = args.empty() ? "tsubaki-tests" : args[0].c_str();
