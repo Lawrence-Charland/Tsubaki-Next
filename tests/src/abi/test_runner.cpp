@@ -11,6 +11,7 @@
 
 #include "test_abi.hpp"
 #include "test_harness.hpp"
+#include "test_suites.hpp"
 
 #include <iostream>
 #include <map>

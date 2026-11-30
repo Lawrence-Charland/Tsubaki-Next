@@ -18,6 +18,7 @@
 // be compared.
 
 #include "test_harness.hpp"
+#include "test_suites.hpp"
 #include "test_utilities.hpp"
 
 #include <cctype>

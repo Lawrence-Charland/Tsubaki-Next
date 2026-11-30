@@ -3,6 +3,7 @@
 
 #include "test_harness.hpp"
 #include "test_support.hpp"
+#include "test_suites.hpp"
 
 #include <iostream>
 #include <string>

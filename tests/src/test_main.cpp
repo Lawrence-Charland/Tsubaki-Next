@@ -14,6 +14,7 @@
 
 #include "core_functions.hpp"
 #include "test_harness.hpp"
+#include "test_suites.hpp"
 
 #include <algorithm>
 #include <iomanip>
@@ -21,11 +22,6 @@
 #include <string>
 #include <utility>
 #include <vector>
-
-// Only the ABI suite needs the compiler; the other two ignore it.
-int run_general(const char *argv0, const std::string &compiler);
-int run_abi(const char *argv0, const std::string &compiler);
-int run_differential(const char *argv0, const std::string &compiler);
 
 namespace
 {

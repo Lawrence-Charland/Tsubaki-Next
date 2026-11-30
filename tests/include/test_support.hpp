@@ -91,6 +91,4 @@ void test_completion(test_instance &test, const std::filesystem::path &root);
 void test_crlf(test_instance &test, const std::filesystem::path &root);
 } // namespace tsubakit::general
 
-int run_general(const char *argv0);
-
 #endif

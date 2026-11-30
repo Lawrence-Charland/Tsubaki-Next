@@ -129,6 +129,4 @@ void test_one_scan(test_instance &test, const std::filesystem::path &root,
                    const std::filesystem::path &keyed_no_check);
 } // namespace tsubakit::abi
 
-int run_abi(const char *argv0, const std::string &compiler);
-
 #endif
