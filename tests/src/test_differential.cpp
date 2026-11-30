@@ -17,9 +17,9 @@
 // Exit status: 0 = every comparison matched, 1 = a mismatch, 2 = nothing could
 // be compared.
 
-#include "harness.hpp"
+#include "test_harness.hpp"
+#include "test_utilities.hpp"
 
-#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
@@ -28,13 +28,14 @@
 #include <optional>
 #include <random>
 #include <set>
+#include <sstream>
 #include <string>
 #include <vector>
 
 namespace
 {
-using tests::Options;
-using tests::Run;
+using tsubakit::run_options;
+using tsubakit::run_result;
 
 enum class kind
 {
@@ -44,7 +45,7 @@ enum class kind
     mac,
 };
 
-struct Algorithm
+struct algorithm
 {
     const char *name;
     const char *tool;
@@ -67,7 +68,7 @@ constexpr const char *red = "\033[31m";
 constexpr const char *yellow = "\033[33m";
 constexpr const char *reset = "\033[0m";
 
-const Algorithm algorithms[] = {
+const algorithm algorithms[] = {
     {"md5", "md5sum", nullptr, kind::coresum},
     {"sha1", "sha1sum", nullptr, kind::coresum},
     {"sha224", "sha224sum", nullptr, kind::coresum},
@@ -90,12 +91,12 @@ const Algorithm algorithms[] = {
     {"blake2s256_mac", "openssl", "BLAKE2SMAC", kind::mac},
 };
 
-bool is_mac(const Algorithm &algo)
+bool is_mac(const algorithm &algo)
 {
     return algo.how == kind::mac;
 }
 
-bool is_hmac(const Algorithm &algo)
+bool is_hmac(const algorithm &algo)
 {
     return algo.how == kind::hmac;
 }
@@ -111,7 +112,7 @@ std::vector<std::string> search_path()
 #else
     constexpr char separator = ':';
 #endif
-    for (auto &dir : tests::split(path, separator))
+    for (auto &dir : tsubakit::split(path, separator))
         if (!dir.empty())
             dirs.push_back(dir);
     return dirs;
@@ -144,9 +145,9 @@ bool on_path(const std::string &tool)
 
 std::string first_field(const std::string &text)
 {
-    for (const auto &line : tests::split_lines(text))
+    for (const auto &line : tsubakit::split_lines(text))
     {
-        const auto fields = tests::split_ws(line);
+        const auto fields = tsubakit::split_ws(line);
         if (!fields.empty())
             return fields.front();
     }
@@ -156,9 +157,9 @@ std::string first_field(const std::string &text)
 std::string last_field(const std::string &text)
 {
     std::string last;
-    for (const auto &line : tests::split_lines(text))
+    for (const auto &line : tsubakit::split_lines(text))
     {
-        const auto fields = tests::split_ws(line);
+        const auto fields = tsubakit::split_ws(line);
         if (!fields.empty())
             last = fields.front();
     }
@@ -179,41 +180,42 @@ std::string mac_key_hex()
 
 // The hex digest of `path` from an implementation other than tsubaki. Returns
 // an empty string and fills `why` when the tool could not answer.
-std::string reference(tests::Harness &h, const Algorithm &algo,
+std::string reference(tsubakit::test_instance &test, const algorithm &algo,
                       const std::filesystem::path &path, std::string &why)
 {
-    std::vector<std::string> command;
+    std::vector<tsubakit::arg> command;
     if (algo.how == kind::coresum)
     {
-        command = {algo.tool, tests::pstr(path)};
+        command = {algo.tool, path};
     }
     else if (algo.how == kind::dgst)
     {
         command = {"openssl", "dgst", "-r", std::string("-") + algo.tool_name,
-                   tests::pstr(path)};
+                   path};
     }
     else if (algo.how == kind::hmac)
     {
-        command = {"openssl", "dgst", "-r", std::string("-") + algo.tool_name,
-                   "-hmac", text_key, tests::pstr(path)};
+        command = {"openssl", "dgst",   "-r", std::string("-") + algo.tool_name,
+                   "-hmac",   text_key, path};
     }
     else
     {
-        command = {"openssl", "mac", "-macopt", "hexkey:" + mac_key_hex(),
-                   "-in", tests::pstr(path), algo.tool_name};
+        command = {"openssl", "mac", "-macopt",     "hexkey:" + mac_key_hex(),
+                   "-in",     path,  algo.tool_name};
     }
 
     // Reference tools are captured rather than inherited, so their output is
     // not mistaken for a verdict line.
-    const Run r = h.process(command);
-    if (r.rc != 0)
+    const run_result result = test.process(command);
+    if (result.rc != 0)
     {
-        why = std::string(algo.tool) + " exited " + std::to_string(r.rc) + ": " +
-              tests::trimmed(r.err.empty() ? r.out : r.err);
+        why = std::string(algo.tool) + " exited " + std::to_string(result.rc) +
+              ": " +
+              tsubakit::trimmed(result.err.empty() ? result.out : result.err);
         return {};
     }
-    std::string digest = algo.how == kind::mac ? last_field(r.out)
-                                               : first_field(r.out);
+    std::string digest = algo.how == kind::mac ? last_field(result.out)
+                                               : first_field(result.out);
     for (auto &c : digest)
         c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return digest;
@@ -222,46 +224,47 @@ std::string reference(tests::Harness &h, const Algorithm &algo,
 // The hex digest tsubaki prints for one file, or for /dev/stdin. Only the first
 // field of the single result line is read; `#` lines are the header and the
 // report block.
-std::string tsubaki_digest(tests::Harness &h, const Algorithm &algo,
+std::string tsubaki_digest(tsubakit::test_instance &test, const algorithm &algo,
                            const std::string &source,
                            const std::filesystem::path &key_file,
                            const std::optional<std::string> &stdin_data,
                            std::string &why)
 {
-    std::vector<std::string> command{"sum", algo.name};
+    std::vector<tsubakit::arg> command{"sum", algo.name};
     if (is_mac(algo))
-        command.insert(command.end(), {"-K", tests::pstr(key_file)});
+        command.insert(command.end(), {"-K", key_file});
     if (is_hmac(algo))
         command.insert(command.end(), {"-k", text_key});
     command.push_back(source);
 
-    Options opts;
+    run_options opts;
     opts.stdin_data = stdin_data;
-    const Run r = h.run(command, opts);
+    const run_result result = test.run(command, opts);
     std::vector<std::string> results;
-    for (const auto &line : tests::split_lines(r.out))
-        if (!line.empty() && !tests::starts_with(line, "#"))
+    for (const auto &line : tsubakit::split_lines(result.out))
+        if (!line.empty() && !tsubakit::starts_with(line, "#"))
             results.push_back(line);
-    if (r.rc != 0 || results.size() != 1)
+    if (result.rc != 0 || results.size() != 1)
     {
-        why = "rc=" + std::to_string(r.rc) +
-              " results=" + std::to_string(results.size()) + ": " +
-              tests::trimmed(r.err);
+        std::ostringstream why_text;
+        why_text << result << " results=" << results.size() << ": "
+                 << tsubakit::trimmed(result.err);
+        why = why_text.str();
         return {};
     }
-    return tests::split_ws(results.front()).front();
+    return tsubakit::split_ws(results.front()).front();
 }
 
-std::string version_of(tests::Harness &h, const std::string &tool)
+std::string version_of(tsubakit::test_instance &test, const std::string &tool)
 {
-    const Run r = h.process(tool == "openssl"
-                                ? std::vector<std::string>{"openssl", "version"}
-                                : std::vector<std::string>{tool, "--version"});
-    const auto lines = tests::split_lines(r.out);
-    if (r.rc != 0 || lines.empty())
+    const run_result result = test.process(
+        tool == "openssl" ? std::vector<tsubakit::arg>{"openssl", "version"}
+                          : std::vector<tsubakit::arg>{tool, "--version"});
+    const auto lines = tsubakit::split_lines(result.out);
+    if (result.rc != 0 || lines.empty())
         return tool;
     std::string line = lines.front();
-    if (tests::contains(line, "GNU coreutils"))
+    if (tsubakit::contains(line, "GNU coreutils"))
         line = "coreutils " + line.substr(line.find(") ") + 2);
     else if (const auto at = line.find(" ("); at != std::string::npos)
         line = line.substr(0, at);
@@ -269,9 +272,9 @@ std::string version_of(tests::Harness &h, const std::string &tool)
 }
 } // namespace
 
-int run_differential(const char *argv0)
+int run_differential(const char *argv0, const std::string &)
 {
-    tests::Harness h(argv0);
+    tsubakit::test_instance test(argv0);
     std::cout << "tsubaki: " << argv0 << std::endl;
 
     std::set<std::string> tools;
@@ -281,7 +284,7 @@ int run_differential(const char *argv0)
     std::set<std::string> shown;
     for (const auto &tool : tools)
     {
-        const auto line = version_of(h, tool);
+        const auto line = version_of(test, tool);
         if (shown.insert(line).second)
             std::cout << "reference: " << line << std::endl;
     }
@@ -297,15 +300,16 @@ int run_differential(const char *argv0)
         std::string bytes(size, '\0');
         for (auto &byte : bytes)
             byte = static_cast<char>(engine() & 0xffu);
-        const auto path = h.root() / ("input-" + std::to_string(size) + ".bin");
-        tests::write(path, bytes);
+        const auto path =
+            test.root() / ("input-" + std::to_string(size) + ".bin");
+        tsubakit::write(path, bytes);
         samples.emplace_back(size, path);
     }
-    const auto key_file = h.root() / "mac.key";
+    const auto key_file = test.root() / "mac.key";
     std::string mac_key;
     for (unsigned int byte = 0; byte < 32; ++byte)
         mac_key.push_back(static_cast<char>(byte));
-    tests::write(key_file, mac_key);
+    tsubakit::write(key_file, mac_key);
 
     for (const auto &algo : algorithms)
     {
@@ -318,7 +322,7 @@ int run_differential(const char *argv0)
             continue;
         }
         std::string why;
-        if (reference(h, algo, samples.front().second, why).empty())
+        if (reference(test, algo, samples.front().second, why).empty())
         {
             std::cout << "  " << yellow << "SKIP" << reset << "  " << std::left
                       << std::setw(16) << algo.name << why << std::endl;
@@ -326,36 +330,36 @@ int run_differential(const char *argv0)
             continue;
         }
 
-        struct Case
+        struct case_entry
         {
             std::string label;
             std::filesystem::path sample;
             std::string source;
             std::optional<std::string> stdin_data;
         };
-        std::vector<Case> cases;
+        std::vector<case_entry> cases;
         for (const auto &[size, path] : samples)
             cases.push_back({"size " + std::to_string(size), path,
-                             tests::pstr(path), std::nullopt});
+                             tsubakit::pstr(path), std::nullopt});
         // A device is read as a stream, so /dev/stdin hashes what arrives on
         // stdin; `-` would be a listing instead.
-        const auto stream = h.root() / "input-4096.bin";
-        cases.push_back({"stream", stream, "/dev/stdin",
-                         tests::read_file(stream)});
+        const auto stream = test.root() / "input-4096.bin";
+        cases.push_back(
+            {"stream", stream, "/dev/stdin", tsubakit::read_file(stream)});
 
         std::vector<std::string> bad;
         for (const auto &item : cases)
         {
             std::string want_why;
-            const auto want = reference(h, algo, item.sample, want_why);
+            const auto want = reference(test, algo, item.sample, want_why);
             if (want.empty())
             {
                 bad.push_back(item.label + ": " + want_why);
                 continue;
             }
             std::string got_why;
-            const auto got = tsubaki_digest(h, algo, item.source, key_file,
-                                           item.stdin_data, got_why);
+            const auto got = tsubaki_digest(test, algo, item.source, key_file,
+                                            item.stdin_data, got_why);
             if (got.empty())
             {
                 bad.push_back(item.label + ": " + got_why);

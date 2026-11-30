@@ -12,7 +12,7 @@
 
 #include <string>
 
-namespace tests
+namespace tsubakit
 {
 #define TESTCMDGROUP_LIST(X)                                                   \
     X(general)
@@ -90,6 +90,6 @@ inline std::string usage()
     return "usage: tsubaki-tests [general|abi|differential|all] "
            "[--cxx <compiler>]\n";
 }
-} // namespace tests
+} // namespace tsubakit
 
 #endif

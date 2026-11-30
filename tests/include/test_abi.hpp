@@ -7,7 +7,7 @@
 #ifndef TSUBAKI_TESTS_ABI_HPP
 #define TSUBAKI_TESTS_ABI_HPP
 
-#include "harness.hpp"
+#include "test_harness.hpp"
 
 #include <filesystem>
 #include <optional>
@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace tests::abi
+namespace tsubakit::abi
 {
 #if defined(_WIN32)
 inline constexpr const char *ext = ".dll";
@@ -56,18 +56,19 @@ std::string module_file(const std::string &name);
 std::string dpf_error(std::errc code, const std::filesystem::path &module,
                       const std::string &why);
 
-class BuildError : public std::runtime_error
+class build_error : public std::runtime_error
 {
   public:
-    explicit BuildError(const std::string &what) : std::runtime_error(what) {}
+    explicit build_error(const std::string &what) : std::runtime_error(what) {}
 };
 
-class Builder
+class builder
 {
   public:
-    Builder(std::string compiler, std::filesystem::path outdir,
+    builder(std::string compiler, std::filesystem::path outdir,
             std::filesystem::path include);
-    std::filesystem::path build(Harness &h, const std::string &filename,
+    std::filesystem::path build(test_instance &test,
+                                const std::string &filename,
                                 const std::string &source);
 
   private:
@@ -89,42 +90,44 @@ std::optional<std::vector<std::string>> provider_row(const std::string &text,
 // The "(N dynamic algorithms loaded)" count, when the run printed one.
 std::optional<int> loaded_count(const std::string &text);
 
-void test_minimal_module(Harness &h, const std::filesystem::path &root,
+void test_minimal_module(test_instance &test, const std::filesystem::path &root,
                          const std::filesystem::path &plain);
-void test_key_switch(Harness &h, const std::filesystem::path &root,
+void test_key_switch(test_instance &test, const std::filesystem::path &root,
                      const std::filesystem::path &unkeyed_false,
                      const std::filesystem::path &laxness);
-void test_keyed_module(Harness &h, const std::filesystem::path &root,
+void test_keyed_module(test_instance &test, const std::filesystem::path &root,
                        const std::filesystem::path &keyed,
                        const std::filesystem::path &keyed_no_check);
-void test_builtin_shadow(Harness &h, const std::filesystem::path &root,
+void test_builtin_shadow(test_instance &test, const std::filesystem::path &root,
                          const std::filesystem::path &shadow);
-void test_scan(Harness &h, const std::filesystem::path &root,
+void test_scan(test_instance &test, const std::filesystem::path &root,
                const std::filesystem::path &plain,
                const std::filesystem::path &dupe_a,
                const std::filesystem::path &dupe_b);
-void test_argument_trio(Harness &h, const std::filesystem::path &root,
+void test_argument_trio(test_instance &test, const std::filesystem::path &root,
                         const std::filesystem::path &args_false,
                         const std::filesystem::path &args_no_script,
                         const std::filesystem::path &args_no_take);
-void test_algo_output(Harness &h, const std::filesystem::path &root,
+void test_algo_output(test_instance &test, const std::filesystem::path &root,
                       const std::filesystem::path &info,
                       const std::filesystem::path &args_bad,
                       const std::filesystem::path &args);
-void test_argument_handling(Harness &h, const std::filesystem::path &root,
+void test_argument_handling(test_instance &test,
+                            const std::filesystem::path &root,
                             const std::filesystem::path &args,
                             const std::filesystem::path &args_reject,
                             const std::filesystem::path &args_bad,
                             const std::filesystem::path &args_null);
-void test_digest_crossing(Harness &h, const std::filesystem::path &root,
+void test_digest_crossing(test_instance &test,
+                          const std::filesystem::path &root,
                           const std::filesystem::path &fails,
                           const std::filesystem::path &keyed,
                           const std::filesystem::path &wide,
                           const std::filesystem::path &args);
-void test_one_scan(Harness &h, const std::filesystem::path &root,
+void test_one_scan(test_instance &test, const std::filesystem::path &root,
                    const std::filesystem::path &shadow,
                    const std::filesystem::path &keyed_no_check);
-} // namespace tests::abi
+} // namespace tsubakit::abi
 
 int run_abi(const char *argv0, const std::string &compiler);
 

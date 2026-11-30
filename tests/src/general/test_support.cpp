@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "support.hpp"
+#include "test_support.hpp"
+#include "test_utilities.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
 
-namespace tests::general
+namespace tsubakit::general
 {
 std::string skip_reason(const std::string &needs)
 {
@@ -101,4 +102,4 @@ std::vector<std::string> sorted(std::vector<std::string> items)
     std::sort(items.begin(), items.end());
     return items;
 }
-} // namespace tests::general
+} // namespace tsubakit::general

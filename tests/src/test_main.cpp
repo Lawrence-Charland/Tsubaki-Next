@@ -13,24 +13,33 @@
 #include "test_cmdline.hpp"
 
 #include "core_functions.hpp"
+#include "test_harness.hpp"
 
 #include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <utility>
 #include <vector>
 
-#if defined(_WIN32)
-#include "utilities.hpp"
-#endif
-
-int run_general(const char *argv0);
+// Only the ABI suite needs the compiler; the other two ignore it.
+int run_general(const char *argv0, const std::string &compiler);
 int run_abi(const char *argv0, const std::string &compiler);
-int run_differential(const char *argv0);
+int run_differential(const char *argv0, const std::string &compiler);
 
 namespace
 {
-constexpr int incomplete = 2;
+struct suite_entry
+{
+    const char *name;
+    int (*run)(const char *argv0, const std::string &compiler);
+};
+
+constexpr suite_entry suites[] = {
+    {"general", run_general},
+    {"abi", run_abi},
+    {"differential", run_differential},
+};
 
 // The compiler that built this binary: the fixture modules are loaded into
 // this process, so nothing else is known to match its ABI.
@@ -45,8 +54,12 @@ std::string default_compiler()
 
 bool known_suite(const std::string &name)
 {
-    return name == "general" || name == "abi" || name == "differential" ||
-           name == "all";
+    if (name == "all")
+        return true;
+    for (const auto &entry : suites)
+        if (name == entry.name)
+            return true;
+    return false;
 }
 
 // Same shape as error_prompt() in include/cmdline.hpp: a redundant token has
@@ -71,13 +84,7 @@ int wmain(int argc, wchar_t **argv)
 int main(int argc, char **argv)
 #endif
 {
-    std::vector<std::string> args;
-#if defined(_WIN32)
-    for (int i = 0; i < argc; ++i)
-        args.push_back(tsubaki::from_fs_path(std::filesystem::path(argv[i])));
-#else
-    args.assign(argv, argv + argc);
-#endif
+    const std::vector<std::string> args = tsubakit::command_line(argc, argv);
 
     // `--run` is the boundary between the two roles: everything after it is
     // the program's own command line and has to reach tsubaki_entrance()
@@ -90,13 +97,13 @@ int main(int argc, char **argv)
                                          std::cerr, std::clog);
     }
 
-    argparser::ap_instance cmdline = tests::def_args();
+    argparser::ap_instance cmdline = tsubakit::def_args();
     cmdline.pre_parse(args);
     cmdline.evaluate();
 
-    if (cmdline.entry(tests::cmdline_entry::help).repetition)
+    if (cmdline.entry(tsubakit::cmdline_entry::help).repetition)
     {
-        std::cout << tests::usage();
+        std::cout << tsubakit::usage();
         return 0;
     }
     if (!cmdline.fine(false))
@@ -106,7 +113,8 @@ int main(int argc, char **argv)
     }
 
     std::string suite = "all";
-    if (const auto &value = cmdline.entry(tests::cmdline_entry::suite).content;
+    if (const auto &value =
+            cmdline.entry(tsubakit::cmdline_entry::suite).content;
         !value.empty())
         suite = value.front();
     if (!known_suite(suite))
@@ -116,7 +124,7 @@ int main(int argc, char **argv)
     }
 
     std::string compiler = default_compiler();
-    if (const auto &value = cmdline.entry(tests::cmdline_entry::cxx).content;
+    if (const auto &value = cmdline.entry(tsubakit::cmdline_entry::cxx).content;
         !value.empty())
         compiler = value.front();
     else if (std::find(args.begin() + 1, args.end(), "--cxx") != args.end())
@@ -126,44 +134,23 @@ int main(int argc, char **argv)
     }
 
     const char *argv0 = args.empty() ? "tsubaki-tests" : args[0].c_str();
+    const bool everything = suite == "all";
     int status = 0;
     std::vector<std::pair<const char *, int>> results;
-    auto run_suite = [&](const char *name, int rc)
+    for (const auto &entry : suites)
     {
-        results.emplace_back(name, rc);
+        if (!everything && suite != entry.name)
+            continue;
+        std::cout << "\n== " << entry.name << " ==" << std::endl;
+        const int rc = entry.run(argv0, compiler);
+        results.emplace_back(entry.name, rc);
         if (rc == 1)
             status = 1;
-        else if (rc == incomplete && status == 0)
-            status = incomplete;
-    };
-
-    if (suite == "general" || suite == "all")
-    {
-        std::cout << "\n== general ==" << std::endl;
-        run_suite("general", run_general(argv0));
-    }
-    if (suite == "abi" || suite == "all")
-    {
-        std::cout << "\n== abi ==" << std::endl;
-        if (compiler.empty())
-        {
-            std::cerr << "no C++ compiler found; the ABI suite needs one. "
-                         "Pass --cxx or set CXX=/path/to/c++."
-                      << std::endl;
-            run_suite("abi", incomplete);
-        }
-        else
-        {
-            run_suite("abi", run_abi(argv0, compiler));
-        }
-    }
-    if (suite == "differential" || suite == "all")
-    {
-        std::cout << "\n== differential ==" << std::endl;
-        run_suite("differential", run_differential(argv0));
+        else if (rc == tsubakit::incomplete && status == 0)
+            status = tsubakit::incomplete;
     }
 
-    if (suite == "all")
+    if (everything)
     {
         std::cout << "\n--------------------------------" << std::endl;
         for (const auto &[name, rc] : results)

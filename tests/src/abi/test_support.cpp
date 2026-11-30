@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "abi.hpp"
+#include "test_abi.hpp"
+#include "test_harness.hpp"
+#include "test_utilities.hpp"
 
 #include <system_error>
 
-namespace tests::abi
+namespace tsubakit::abi
 {
 namespace
 {
@@ -132,10 +134,10 @@ std::string dpf_error(std::errc code, const std::filesystem::path &module,
     const std::error_code ec = std::make_error_code(code);
     return "DPF Error: Value: " + std::to_string(ec.value()) +
            ", Message: " + ec.message() + ", Operation: loading \"" +
-           tests::pstr(module) + "\", which " + why + "\n";
+           tsubakit::pstr(module) + "\", which " + why + "\n";
 }
 
-Builder::Builder(std::string compiler, std::filesystem::path outdir,
+builder::builder(std::string compiler, std::filesystem::path outdir,
                  std::filesystem::path include)
     : compiler_(std::move(compiler)), outdir_(std::move(outdir)),
       include_(std::move(include))
@@ -143,32 +145,31 @@ Builder::Builder(std::string compiler, std::filesystem::path outdir,
     std::filesystem::create_directories(outdir_);
 }
 
-std::filesystem::path Builder::build(Harness &h, const std::string &filename,
+std::filesystem::path builder::build(test_instance &test,
+                                     const std::string &filename,
                                      const std::string &source)
 {
     const auto src = outdir_ / (filename + ".cpp");
-    tests::write(src, source);
+    tsubakit::write(src, source);
     const auto so = outdir_ / module_file(filename);
-    std::vector<std::string> command{compiler_, "-std=c++23", "-fPIC",
-                                     "-shared", "-O0", "-I",
-                                     tests::pstr(include_), tests::pstr(src),
-                                     "-o", tests::pstr(so)};
+    std::vector<arg> command{compiler_, "-std=c++23", "-fPIC", "-shared", "-O0",
+                             "-I",      include_,     src,     "-o",      so};
 #if defined(_WIN32)
     // Without -static the module imports libstdc++-6.dll and fails to load
     // anywhere the runtime is not on the search path.
     command.insert(command.begin() + 5, "-static");
 #endif
-    auto r = h.process(command);
-    if (r.rc != 0 && tests::contains(r.err, "latomic_asneeded"))
+    auto result = test.process(command);
+    if (result.rc != 0 && tsubakit::contains(result.err, "latomic_asneeded"))
     {
         // Arch's arm-linux-gnueabihf spec appends -latomic_asneeded to every
         // link but ships no such library; the build script drops it the same
         // way, and a fixture has to be linkable with the compiler it names.
         command.insert(command.begin() + 5, "-fno-link-libatomic");
-        r = h.process(command);
+        result = test.process(command);
     }
-    if (r.rc != 0)
-        throw BuildError(filename + ": " + tests::trimmed(r.err));
+    if (result.rc != 0)
+        throw build_error(filename + ": " + tsubakit::trimmed(result.err));
     return so;
 }
 
@@ -193,7 +194,7 @@ env_for(const std::vector<std::filesystem::path> &dirs)
     {
         if (!joined.empty())
             joined.push_back(path_separator);
-        joined += tests::pstr(dir);
+        joined += tsubakit::pstr(dir);
     }
     return {{"TSUBAKI_DYNAMIC_PROVIDER_PATHS", joined}};
 }
@@ -201,14 +202,14 @@ env_for(const std::vector<std::filesystem::path> &dirs)
 std::optional<std::vector<std::string>> provider_row(const std::string &text,
                                                      const std::string &name)
 {
-    for (const auto &line : tests::split_lines(text))
+    for (const auto &line : tsubakit::split_lines(text))
     {
-        const auto cells = tests::split_ws(line);
+        const auto cells = tsubakit::split_ws(line);
         if (cells.size() >= 4 && cells.front() == name)
         {
             std::vector<std::string> rest(cells.begin() + 3, cells.end());
             return std::vector<std::string>{cells[1], cells[2],
-                                            tests::join(rest, " ")};
+                                            tsubakit::join(rest, " ")};
         }
     }
     return std::nullopt;
@@ -216,15 +217,15 @@ std::optional<std::vector<std::string>> provider_row(const std::string &text,
 
 std::optional<int> loaded_count(const std::string &text)
 {
-    for (const auto &line : tests::split_lines(text))
+    for (const auto &line : tsubakit::split_lines(text))
     {
-        if (!tests::starts_with(line, "(") ||
-            !tests::contains(line, "dynamic algorithms loaded"))
+        if (!tsubakit::starts_with(line, "(") ||
+            !tsubakit::contains(line, "dynamic algorithms loaded"))
             continue;
-        const auto fields = tests::split_ws(line.substr(1));
+        const auto fields = tsubakit::split_ws(line.substr(1));
         if (!fields.empty())
             return std::atoi(fields.front().c_str());
     }
     return std::nullopt;
 }
-} // namespace tests::abi
+} // namespace tsubakit::abi

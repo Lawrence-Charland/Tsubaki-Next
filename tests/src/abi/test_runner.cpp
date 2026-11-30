@@ -9,8 +9,8 @@
 // are contract rules with no observable byte pattern. They are checked by
 // reading the code, not by running it.
 
-#include "abi.hpp"
-#include "harness.hpp"
+#include "test_abi.hpp"
+#include "test_harness.hpp"
 
 #include <iostream>
 #include <map>
@@ -18,18 +18,17 @@
 
 namespace
 {
-using tests::abi::Builder;
-using tests::abi::module;
-using tests::abi::module_file;
+using tsubakit::abi::builder;
+using tsubakit::abi::module;
+using tsubakit::abi::module_file;
 
-std::map<std::string, std::filesystem::path> build_all(Builder &builder,
-                                                      tests::Harness &h)
+std::map<std::string, std::filesystem::path>
+build_all(builder &module_builder, tsubakit::test_instance &test)
 {
-    namespace abi = tests::abi;
+    namespace abi = tsubakit::abi;
     std::map<std::string, std::filesystem::path> mods;
-    const auto build = [&](const std::string &name, const std::string &source) {
-        return builder.build(h, name, source);
-    };
+    const auto build = [&](const std::string &name, const std::string &source)
+    { return module_builder.build(test, name, source); };
     mods["plain"] = build(
         "plain", module("plain", {abi::block_digest("0000abc1")}));
 
@@ -180,43 +179,51 @@ std::map<std::string, std::filesystem::path> build_all(Builder &builder,
 
 int run_abi(const char *argv0, const std::string &compiler)
 {
-    namespace abi = tests::abi;
-    tests::Harness h(argv0);
+    namespace abi = tsubakit::abi;
+    if (compiler.empty())
+    {
+        std::cerr << "no C++ compiler found; the ABI suite needs one. "
+                     "Pass --cxx or set CXX=/path/to/c++."
+                  << std::endl;
+        return tsubakit::incomplete;
+    }
+    tsubakit::test_instance test(argv0);
     std::cout << "tsubaki: " << argv0 << std::endl;
     std::cout << "compiler: " << compiler << std::endl;
 
     std::map<std::string, std::filesystem::path> mods;
     try
     {
-        Builder builder(compiler, h.root() / "mods",
-                        TSUBAKI_INCLUDE_DIR);
-        mods = build_all(builder, h);
+        builder module_builder(compiler, test.root() / "mods",
+                               TSUBAKI_INCLUDE_DIR);
+        mods = build_all(module_builder, test);
     }
-    catch (const abi::BuildError &e)
+    catch (const abi::build_error &e)
     {
         std::cerr << "Error: a fixture failed to compile: " << e.what()
                   << std::endl;
         return 1;
     }
 
-    const auto &root = h.root();
-    abi::test_minimal_module(h, root, mods.at("plain"));
-    abi::test_key_switch(h, root, mods.at("unkeyed_false"), mods.at("laxness"));
-    abi::test_keyed_module(h, root, mods.at("keyed"),
+    const auto &root = test.root();
+    abi::test_minimal_module(test, root, mods.at("plain"));
+    abi::test_key_switch(test, root, mods.at("unkeyed_false"),
+                         mods.at("laxness"));
+    abi::test_keyed_module(test, root, mods.at("keyed"),
                            mods.at("keyed_no_check"));
-    abi::test_builtin_shadow(h, root, mods.at("shadow"));
-    abi::test_scan(h, root, mods.at("plain"), mods.at("dupe_a"),
+    abi::test_builtin_shadow(test, root, mods.at("shadow"));
+    abi::test_scan(test, root, mods.at("plain"), mods.at("dupe_a"),
                    mods.at("dupe_b"));
-    abi::test_argument_trio(h, root, mods.at("args_false"),
-                            mods.at("args_no_script"),
-                            mods.at("args_no_take"));
-    abi::test_algo_output(h, root, mods.at("info"), mods.at("args_bad"),
+    abi::test_argument_trio(test, root, mods.at("args_false"),
+                            mods.at("args_no_script"), mods.at("args_no_take"));
+    abi::test_algo_output(test, root, mods.at("info"), mods.at("args_bad"),
                           mods.at("args"));
-    abi::test_argument_handling(h, root, mods.at("args"),
+    abi::test_argument_handling(test, root, mods.at("args"),
                                 mods.at("args_reject"), mods.at("args_bad"),
                                 mods.at("args_null"));
-    abi::test_digest_crossing(h, root, mods.at("fails"), mods.at("keyed"),
+    abi::test_digest_crossing(test, root, mods.at("fails"), mods.at("keyed"),
                               mods.at("wide"), mods.at("args"));
-    abi::test_one_scan(h, root, mods.at("shadow"), mods.at("keyed_no_check"));
-    return h.report();
+    abi::test_one_scan(test, root, mods.at("shadow"),
+                       mods.at("keyed_no_check"));
+    return tsubakit::report(test);
 }

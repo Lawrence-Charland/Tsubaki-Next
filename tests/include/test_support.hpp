@@ -7,7 +7,7 @@
 #ifndef TSUBAKI_TESTS_SUPPORT_HPP
 #define TSUBAKI_TESTS_SUPPORT_HPP
 
-#include "harness.hpp"
+#include "test_harness.hpp"
 
 #include <cstddef>
 #include <filesystem>
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace tests::general
+namespace tsubakit::general
 {
 #if defined(_WIN32)
 inline constexpr bool is_windows = true;
@@ -47,47 +47,49 @@ std::string repeat(const std::string &text, std::size_t times);
 
 std::vector<std::string> sorted(std::vector<std::string> items);
 
+void test_basic(test_instance &test, const std::filesystem::path &root);
 
-void test_basic(Harness &h, const std::filesystem::path &root);
+void test_excludes(test_instance &test, const std::filesystem::path &root);
 
-void test_excludes(Harness &h, const std::filesystem::path &root);
+void test_lists(test_instance &test, const std::filesystem::path &root);
 
-void test_lists(Harness &h, const std::filesystem::path &root);
+void test_error_paths(test_instance &test, const std::filesystem::path &root);
 
-void test_error_paths(Harness &h, const std::filesystem::path &root);
-
-void test_algorithms_and_streams(Harness &h,
+void test_algorithms_and_streams(test_instance &test,
                                  const std::filesystem::path &root);
 
-void test_paths_and_report(Harness &h, const std::filesystem::path &root);
+void test_paths_and_report(test_instance &test,
+                           const std::filesystem::path &root);
 
-void test_subcommands_and_exit_codes(Harness &h,
+void test_subcommands_and_exit_codes(test_instance &test,
                                      const std::filesystem::path &root);
 
-void test_key_lengths(Harness &h, const std::filesystem::path &root);
+void test_key_lengths(test_instance &test, const std::filesystem::path &root);
 
-void test_key_files(Harness &h, const std::filesystem::path &root);
+void test_key_files(test_instance &test, const std::filesystem::path &root);
 
-void test_special_files(Harness &h, const std::filesystem::path &root);
+void test_special_files(test_instance &test, const std::filesystem::path &root);
 
-void test_verify(Harness &h, const std::filesystem::path &root);
+void test_verify(test_instance &test, const std::filesystem::path &root);
 
-void test_cmp(Harness &h, const std::filesystem::path &root);
+void test_cmp(test_instance &test, const std::filesystem::path &root);
 
-void test_manifest_lines(Harness &h, const std::filesystem::path &root);
+void test_manifest_lines(test_instance &test,
+                         const std::filesystem::path &root);
 
-void test_stdout_output(Harness &h, const std::filesystem::path &root);
+void test_stdout_output(test_instance &test, const std::filesystem::path &root);
 
-void test_use_algo(Harness &h, const std::filesystem::path &root);
+void test_use_algo(test_instance &test, const std::filesystem::path &root);
 
-void test_verify_streams(Harness &h, const std::filesystem::path &root);
+void test_verify_streams(test_instance &test,
+                         const std::filesystem::path &root);
 
-void test_text_key(Harness &h, const std::filesystem::path &root);
+void test_text_key(test_instance &test, const std::filesystem::path &root);
 
-void test_completion(Harness &h, const std::filesystem::path &root);
+void test_completion(test_instance &test, const std::filesystem::path &root);
 
-void test_crlf(Harness &h, const std::filesystem::path &root);
-} // namespace tests::general
+void test_crlf(test_instance &test, const std::filesystem::path &root);
+} // namespace tsubakit::general
 
 int run_general(const char *argv0);
 

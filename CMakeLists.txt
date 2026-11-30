@@ -160,27 +160,28 @@ include(CTest)
 
 if(BUILD_TESTING)
     add_executable(tsubaki-tests
-        tests/src/main.cpp
-        tests/src/harness.cpp
+        tests/src/test_main.cpp
+        tests/src/test_harness.cpp
+        tests/src/test_utilities.cpp
 
-        tests/src/general/support.cpp
-        tests/src/general/sum.cpp
-        tests/src/general/commands.cpp
-        tests/src/general/specials.cpp
-        tests/src/general/verify.cpp
-        tests/src/general/cmp.cpp
-        tests/src/general/manifest.cpp
-        tests/src/general/usage.cpp
-        tests/src/general/completion.cpp
-        tests/src/general/runner.cpp
+        tests/src/general/test_support.cpp
+        tests/src/general/test_sum.cpp
+        tests/src/general/test_commands.cpp
+        tests/src/general/test_specials.cpp
+        tests/src/general/test_verify.cpp
+        tests/src/general/test_cmp.cpp
+        tests/src/general/test_manifest.cpp
+        tests/src/general/test_usage.cpp
+        tests/src/general/test_completion.cpp
+        tests/src/general/test_runner.cpp
 
-        tests/src/abi/support.cpp
-        tests/src/abi/loading.cpp
-        tests/src/abi/arguments.cpp
-        tests/src/abi/digests.cpp
-        tests/src/abi/runner.cpp
+        tests/src/abi/test_support.cpp
+        tests/src/abi/test_loading.cpp
+        tests/src/abi/test_arguments.cpp
+        tests/src/abi/test_digests.cpp
+        tests/src/abi/test_runner.cpp
 
-        tests/src/differential.cpp)
+        tests/src/test_differential.cpp)
 
     target_link_libraries(tsubaki-tests PRIVATE tsubaki_core)
     target_include_directories(tsubaki-tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/include)
