@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "basic_taskstream.hpp"
 #include "cmdline.hpp"
 #include "core_functions.hpp"
 #include "exit_codes.hpp"
