@@ -21,7 +21,6 @@ namespace
 {
 using tsubakit::abi::builder;
 using tsubakit::abi::module;
-using tsubakit::abi::module_file;
 
 std::map<std::string, std::filesystem::path>
 build_all(builder &module_builder, tsubakit::test_instance &test)

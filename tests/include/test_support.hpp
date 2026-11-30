@@ -47,48 +47,31 @@ std::string repeat(const std::string &text, std::size_t times);
 
 std::vector<std::string> sorted(std::vector<std::string> items);
 
-void test_basic(test_instance &test, const std::filesystem::path &root);
+#define GENERAL_TESTER_LIST(X)                                                 \
+    X(basic)                                                                   \
+    X(excludes)                                                                \
+    X(lists)                                                                   \
+    X(error_paths)                                                             \
+    X(algorithms_and_streams)                                                  \
+    X(paths_and_report)                                                        \
+    X(subcommands_and_exit_codes)                                              \
+    X(key_lengths)                                                             \
+    X(key_files)                                                               \
+    X(special_files)                                                           \
+    X(verify)                                                                  \
+    X(cmp)                                                                     \
+    X(manifest_lines)                                                          \
+    X(stdout_output)                                                           \
+    X(use_algo)                                                                \
+    X(verify_streams)                                                          \
+    X(text_key)                                                                \
+    X(completion)                                                              \
+    X(crlf)
 
-void test_excludes(test_instance &test, const std::filesystem::path &root);
-
-void test_lists(test_instance &test, const std::filesystem::path &root);
-
-void test_error_paths(test_instance &test, const std::filesystem::path &root);
-
-void test_algorithms_and_streams(test_instance &test,
-                                 const std::filesystem::path &root);
-
-void test_paths_and_report(test_instance &test,
-                           const std::filesystem::path &root);
-
-void test_subcommands_and_exit_codes(test_instance &test,
-                                     const std::filesystem::path &root);
-
-void test_key_lengths(test_instance &test, const std::filesystem::path &root);
-
-void test_key_files(test_instance &test, const std::filesystem::path &root);
-
-void test_special_files(test_instance &test, const std::filesystem::path &root);
-
-void test_verify(test_instance &test, const std::filesystem::path &root);
-
-void test_cmp(test_instance &test, const std::filesystem::path &root);
-
-void test_manifest_lines(test_instance &test,
-                         const std::filesystem::path &root);
-
-void test_stdout_output(test_instance &test, const std::filesystem::path &root);
-
-void test_use_algo(test_instance &test, const std::filesystem::path &root);
-
-void test_verify_streams(test_instance &test,
-                         const std::filesystem::path &root);
-
-void test_text_key(test_instance &test, const std::filesystem::path &root);
-
-void test_completion(test_instance &test, const std::filesystem::path &root);
-
-void test_crlf(test_instance &test, const std::filesystem::path &root);
+#define GENERAL_TESTER_DECLARE(name)                                           \
+    void test_##name(test_instance &test, const std::filesystem::path &root);
+GENERAL_TESTER_LIST(GENERAL_TESTER_DECLARE)
+#undef GENERAL_TESTER_DECLARE
 } // namespace tsubakit::general
 
 #endif
