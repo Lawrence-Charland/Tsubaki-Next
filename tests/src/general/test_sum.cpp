@@ -18,9 +18,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 01-02
 
-void test_basic(tsubakit::test_instance &test,
-                const std::filesystem::path &root)
+void test_basic(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("01-02 Basic checksums");
     const auto fx = root / "t1";
     tsubakit::write(fx / "a.txt", "hello\n");
@@ -66,9 +66,9 @@ void test_basic(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 03
 
-void test_excludes(tsubakit::test_instance &test,
-                   const std::filesystem::path &root)
+void test_excludes(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("03 Exclude semantics");
     const auto fx = root / "t3";
     tsubakit::write(fx / "b" / "in_b.txt", "1\n");
@@ -85,9 +85,9 @@ void test_excludes(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 04-05
 
-void test_lists(tsubakit::test_instance &test,
-                const std::filesystem::path &root)
+void test_lists(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("04-05 List round-trips");
     const auto fx = root / "t4";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
@@ -122,9 +122,9 @@ void test_lists(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 06-07
 
-void test_error_paths(tsubakit::test_instance &test,
-                      const std::filesystem::path &root)
+void test_error_paths(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("06-07 Error paths");
     const auto fx = root / "t6";
     const auto staged = fx / "d";
@@ -163,9 +163,9 @@ void test_error_paths(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 08-09
 
-void test_algorithms_and_streams(tsubakit::test_instance &test,
-                                 const std::filesystem::path &root)
+void test_algorithms_and_streams(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("08-09 Algorithms and streams");
     const auto fx = root / "t8";
     tsubakit::write(fx / "1.txt", "a\n");
@@ -194,9 +194,9 @@ void test_algorithms_and_streams(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 10-11
 
-void test_paths_and_report(tsubakit::test_instance &test,
-                           const std::filesystem::path &root)
+void test_paths_and_report(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("10-11 Paths and report");
     const auto fx = root / "t10" / "w";
     tsubakit::write(fx / "#hash.txt", "a\n");

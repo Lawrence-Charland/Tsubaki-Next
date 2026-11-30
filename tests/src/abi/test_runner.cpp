@@ -205,25 +205,26 @@ int run_abi(const char *argv0, const std::string &compiler)
         return 1;
     }
 
-    const auto &root = test.root();
-    abi::test_minimal_module(test, root, mods.at("plain"));
-    abi::test_key_switch(test, root, mods.at("unkeyed_false"),
+    abi::test_minimal_module(test, mods.at("plain"));
+    abi::test_key_switch(test, mods.at("unkeyed_false"),
                          mods.at("laxness"));
-    abi::test_keyed_module(test, root, mods.at("keyed"),
+    abi::test_keyed_module(test, mods.at("keyed"),
                            mods.at("keyed_no_check"));
-    abi::test_builtin_shadow(test, root, mods.at("shadow"));
-    abi::test_scan(test, root, mods.at("plain"), mods.at("dupe_a"),
+    abi::test_builtin_shadow(test, mods.at("shadow"));
+    abi::test_scan(test, mods.at("plain"), mods.at("dupe_a"),
                    mods.at("dupe_b"));
-    abi::test_argument_trio(test, root, mods.at("args_false"),
-                            mods.at("args_no_script"), mods.at("args_no_take"));
-    abi::test_algo_output(test, root, mods.at("info"), mods.at("args_bad"),
+    abi::test_argument_trio(test, mods.at("args_false"),
+                            mods.at("args_no_script"),
+                            mods.at("args_no_take"));
+    abi::test_algo_output(test, mods.at("info"), mods.at("args_bad"),
                           mods.at("args"));
-    abi::test_argument_handling(test, root, mods.at("args"),
-                                mods.at("args_reject"), mods.at("args_bad"),
+    abi::test_argument_handling(test, mods.at("args"),
+                                mods.at("args_reject"),
+                                mods.at("args_bad"),
                                 mods.at("args_null"));
-    abi::test_digest_crossing(test, root, mods.at("fails"), mods.at("keyed"),
+    abi::test_digest_crossing(test, mods.at("fails"), mods.at("keyed"),
                               mods.at("wide"), mods.at("args"));
-    abi::test_one_scan(test, root, mods.at("shadow"),
+    abi::test_one_scan(test, mods.at("shadow"),
                        mods.at("keyed_no_check"));
     return tsubakit::report(test);
 }

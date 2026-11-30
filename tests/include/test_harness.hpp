@@ -52,9 +52,15 @@ struct arg
 {
     std::string text;
 
-    arg(const char *token) : text(token) {}
-    arg(std::string token) : text(std::move(token)) {}
-    arg(const std::filesystem::path &path) : text(path.generic_string()) {}
+    arg(const char *token) : text(token)
+    {
+    }
+    arg(std::string token) : text(std::move(token))
+    {
+    }
+    arg(const std::filesystem::path &path) : text(path.generic_string())
+    {
+    }
 };
 
 // This process's own command line as UTF-8, whatever main() was handed.
@@ -67,6 +73,16 @@ std::vector<std::string> command_line(int argc, wchar_t *argv[]);
 // destructor), the arguments every case spawns, and the tally report() prints.
 class test_instance
 {
+  private:
+    // The binary this process is, and the scratch directory under the system
+    // one: both belong to the instance, not to any single case.
+    static std::filesystem::path self_path(const char *argv0);
+    static std::filesystem::path make_root();
+
+    std::filesystem::path self_;
+    std::filesystem::path root_;
+    int runs_ = 0;
+
   public:
     explicit test_instance(const char *argv0);
     ~test_instance();
@@ -90,16 +106,6 @@ class test_instance
     int skipped = 0;
     std::vector<std::string> failed_names;
     std::vector<std::string> skipped_names;
-
-  private:
-    // The binary this process is, and the scratch directory under the system
-    // one: both belong to the instance, not to any single case.
-    static std::filesystem::path self_path(const char *argv0);
-    static std::filesystem::path make_root();
-
-    std::filesystem::path self_;
-    std::filesystem::path root_;
-    int runs_ = 0;
 };
 
 void check(test_instance &test, const std::string &id, const std::string &name,
@@ -107,7 +113,8 @@ void check(test_instance &test, const std::string &id, const std::string &name,
 // The same, with the run itself as the detail: `rc=1 out=... err=...`, then
 // whatever the case wants to add.
 void check(test_instance &test, const std::string &id, const std::string &name,
-           bool ok, const run_result &seen, const std::string &extra = {});
+           bool assertion, const run_result &seen,
+           const std::string &extra = {});
 void skip(test_instance &test, const std::string &id, const std::string &name,
           const std::string &reason);
 // Closing count, then the two lists; returns 1 if anything failed.

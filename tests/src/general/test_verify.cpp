@@ -18,9 +18,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 22-30
 
-void test_verify(tsubakit::test_instance &test,
-                 const std::filesystem::path &root)
+void test_verify(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("22-30 Verify");
     const auto fx = root / "v";
     auto file_a = tsubakit::write(fx / "a.txt", "hello\n");

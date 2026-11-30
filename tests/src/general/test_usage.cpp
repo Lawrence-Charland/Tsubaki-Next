@@ -20,9 +20,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 41-44
 
-void test_use_algo(tsubakit::test_instance &test,
-                   const std::filesystem::path &root)
+void test_use_algo(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("41-44 Verify -u");
     const auto fx = root / "u";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
@@ -97,9 +97,9 @@ void test_use_algo(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 45-48
 
-void test_verify_streams(tsubakit::test_instance &test,
-                         const std::filesystem::path &root)
+void test_verify_streams(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("45-48 Verify from a stream");
     const auto fx = root / "v45";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
@@ -169,9 +169,9 @@ void test_verify_streams(tsubakit::test_instance &test,
 }
 // ---------------------------------------------------------------- 49-52
 
-void test_text_key(tsubakit::test_instance &test,
-                   const std::filesystem::path &root)
+void test_text_key(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("49-52 Read a key file as text");
     const auto fx = root / "t49";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");

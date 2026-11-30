@@ -17,9 +17,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 12-15
 
-void test_subcommands_and_exit_codes(tsubakit::test_instance &test,
-                                     const std::filesystem::path &root)
+void test_subcommands_and_exit_codes(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("12-15 Subcommands and exit codes");
     std::string name = "a missing sum subcommand is reported as unknown, exit "
                        "64";
@@ -72,9 +72,9 @@ void test_subcommands_and_exit_codes(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 16
 
-void test_key_lengths(tsubakit::test_instance &test,
-                      const std::filesystem::path &root)
+void test_key_lengths(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("16 Key lengths");
     const auto fx = root / "t16";
     const auto binary = tsubakit::write(fx / "x.bin", "x\n");
@@ -102,9 +102,9 @@ void test_key_lengths(tsubakit::test_instance &test,
 
 // ---------------------------------------------------------------- 17-19
 
-void test_key_files(tsubakit::test_instance &test,
-                    const std::filesystem::path &root)
+void test_key_files(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("17-19 Key files");
     const auto fx = root / "t17";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");

@@ -12,11 +12,12 @@
 
 namespace tsubakit::abi
 {
-void test_argument_trio(test_instance &test, const std::filesystem::path &root,
+void test_argument_trio(test_instance &test,
                         const std::filesystem::path &args_false,
                         const std::filesystem::path &args_no_script,
                         const std::filesystem::path &args_no_take)
 {
+    const auto &root = test.root();
     tsubakit::section(
         "A11-A13 The three argument symbols stand or fall together");
     auto staged = staging(root, "args_false", {args_false});
@@ -53,11 +54,12 @@ void test_argument_trio(test_instance &test, const std::filesystem::path &root,
           r_take);
 }
 
-void test_algo_output(test_instance &test, const std::filesystem::path &root,
+void test_algo_output(test_instance &test,
                       const std::filesystem::path &info,
                       const std::filesystem::path &args_bad,
                       const std::filesystem::path &args)
 {
+    const auto &root = test.root();
     tsubakit::section("A14-A17 What `algo` and `-a` show about a module");
     auto staged = staging(root, "info", {info});
     run_options with_env;
@@ -103,12 +105,12 @@ void test_algo_output(test_instance &test, const std::filesystem::path &root,
 }
 
 void test_argument_handling(test_instance &test,
-                            const std::filesystem::path &root,
                             const std::filesystem::path &args,
                             const std::filesystem::path &args_reject,
                             const std::filesystem::path &args_bad,
                             const std::filesystem::path &args_null)
 {
+    const auto &root = test.root();
     tsubakit::section("A18-A22 Arguments the script declares");
     const auto file = tsubakit::write(root / "a18.txt", "hello\n");
     auto staged = staging(root, "args", {args});

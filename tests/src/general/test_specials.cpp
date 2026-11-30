@@ -19,8 +19,7 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 20-21
 
-void test_special_files(tsubakit::test_instance &test,
-                        const std::filesystem::path &root)
+void test_special_files(tsubakit::test_instance &test)
 {
     tsubakit::section("20-21 Special files");
     if (is_windows)
@@ -32,6 +31,7 @@ void test_special_files(tsubakit::test_instance &test,
         return;
     }
 #if !defined(_WIN32)
+    const auto &root = test.root();
     const auto fx = root / "t20";
     tsubakit::write(fx / "a.txt", "a\n");
     tsubakit::write(fx / "sub" / "b.txt", "b\n");
@@ -69,16 +69,13 @@ void test_special_files(tsubakit::test_instance &test,
     check(test, "21", name,
           result.rc == 0 && got.size() == 1 && got.front() == want, result,
           " result=" + (got.empty() ? "" : got.front()) + " want=" + want);
-#else
-    (void)test;
-    (void)root;
 #endif
 }
 // ---------------------------------------------------------------- 40
 
-void test_stdout_output(tsubakit::test_instance &test,
-                        const std::filesystem::path &root)
+void test_stdout_output(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("40 Output to stdout");
     const auto fx = root / "o";
     std::filesystem::create_directories(fx);
@@ -101,8 +98,9 @@ void test_stdout_output(tsubakit::test_instance &test,
 }
 // ---------------------------------------------------------------- 65-66
 
-void test_crlf(tsubakit::test_instance &test, const std::filesystem::path &root)
+void test_crlf(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("65-66 Windows line endings");
     const auto fx = root / "t65";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");

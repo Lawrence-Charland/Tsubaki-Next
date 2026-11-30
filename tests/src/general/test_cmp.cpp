@@ -18,8 +18,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 31-37
 
-void test_cmp(tsubakit::test_instance &test, const std::filesystem::path &root)
+void test_cmp(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("31-37 Compare");
     const auto fx = root / "c";
     std::filesystem::create_directories(fx);

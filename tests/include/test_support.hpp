@@ -68,8 +68,7 @@ std::vector<std::string> sorted(std::vector<std::string> items);
     X(completion)                                                              \
     X(crlf)
 
-#define GENERAL_TESTER_DECLARE(name)                                           \
-    void test_##name(test_instance &test, const std::filesystem::path &root);
+#define GENERAL_TESTER_DECLARE(name) void test_##name(test_instance &test);
 GENERAL_TESTER_LIST(GENERAL_TESTER_DECLARE)
 #undef GENERAL_TESTER_DECLARE
 } // namespace tsubakit::general

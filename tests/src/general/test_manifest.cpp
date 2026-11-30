@@ -19,9 +19,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 38-39, 53-60
 
-void test_manifest_lines(tsubakit::test_instance &test,
-                         const std::filesystem::path &root)
+void test_manifest_lines(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("38-39, 53-60 Manifest line format");
     const auto fx = root / "m";
     std::filesystem::create_directories(fx);

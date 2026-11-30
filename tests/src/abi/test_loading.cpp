@@ -32,11 +32,11 @@ env_of(const std::filesystem::path &dir)
 }
 } // namespace
 
-void test_minimal_module(test_instance &test, const std::filesystem::path &root,
+void test_minimal_module(test_instance &test,
                          const std::filesystem::path &plain)
 {
     tsubakit::section("A01-A03 The smallest module that works");
-    const auto staged = staging(root, "minimal", {plain});
+    const auto staged = staging(test.root(), "minimal", {plain});
     run_options with_env;
     with_env.env = env_of(staged);
 
@@ -57,16 +57,17 @@ void test_minimal_module(test_instance &test, const std::filesystem::path &root,
     check(test, "A01b", "a module without algo info still answers `algo`",
           result.rc == 0 && result.out == want, result);
 
-    const auto file = tsubakit::write(root / "a01.txt", "hello\n");
+    const auto file = tsubakit::write(test.root() / "a01.txt", "hello\n");
     result = test.sum({"plain", file}, with_env);
     check(test, "A01c", "the module's digest reaches the report",
           result.rc == 0 && tsubakit::contains(result.out, "0000abc1"), result);
 }
 
-void test_key_switch(test_instance &test, const std::filesystem::path &root,
+void test_key_switch(test_instance &test,
                      const std::filesystem::path &unkeyed_false,
                      const std::filesystem::path &laxness)
 {
+    const auto &root = test.root();
     tsubakit::section("A02-A03 A missing key switch means unkeyed");
     auto staged = staging(root, "unkeyed_false", {unkeyed_false});
     run_options with_env;
@@ -88,10 +89,10 @@ void test_key_switch(test_instance &test, const std::filesystem::path &root,
           result);
 }
 
-void test_keyed_module(test_instance &test, const std::filesystem::path &root,
-                       const std::filesystem::path &keyed,
+void test_keyed_module(test_instance &test, const std::filesystem::path &keyed,
                        const std::filesystem::path &keyed_no_check)
 {
+    const auto &root = test.root();
     tsubakit::section("A04-A05 A keyed module and its checker");
     auto staged = staging(root, "keyed_no_check", {keyed_no_check});
     run_options with_env;
@@ -141,9 +142,10 @@ void test_keyed_module(test_instance &test, const std::filesystem::path &root,
           result);
 }
 
-void test_builtin_shadow(test_instance &test, const std::filesystem::path &root,
+void test_builtin_shadow(test_instance &test,
                          const std::filesystem::path &shadow)
 {
+    const auto &root = test.root();
     tsubakit::section("A06 A module cannot shadow a built-in name");
     const auto staged = staging(root, "shadow", {shadow});
     run_options with_env;
@@ -164,11 +166,11 @@ void test_builtin_shadow(test_instance &test, const std::filesystem::path &root,
           result, "out=" + result.out.substr(0, 40));
 }
 
-void test_scan(test_instance &test, const std::filesystem::path &root,
-               const std::filesystem::path &plain,
+void test_scan(test_instance &test, const std::filesystem::path &plain,
                const std::filesystem::path &dupe_a,
                const std::filesystem::path &dupe_b)
 {
+    const auto &root = test.root();
     tsubakit::section("A07-A10 How the scan walks directories");
     const auto file = tsubakit::write(root / "a07.txt", "hello\n");
     const auto first = staging(root, "dupe_first", {dupe_a});

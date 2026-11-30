@@ -90,41 +90,39 @@ std::optional<std::vector<std::string>> provider_row(const std::string &text,
 // The "(N dynamic algorithms loaded)" count, when the run printed one.
 std::optional<int> loaded_count(const std::string &text);
 
-void test_minimal_module(test_instance &test, const std::filesystem::path &root,
+void test_minimal_module(test_instance &test,
                          const std::filesystem::path &plain);
-void test_key_switch(test_instance &test, const std::filesystem::path &root,
+void test_key_switch(test_instance &test,
                      const std::filesystem::path &unkeyed_false,
                      const std::filesystem::path &laxness);
-void test_keyed_module(test_instance &test, const std::filesystem::path &root,
+void test_keyed_module(test_instance &test,
                        const std::filesystem::path &keyed,
                        const std::filesystem::path &keyed_no_check);
-void test_builtin_shadow(test_instance &test, const std::filesystem::path &root,
+void test_builtin_shadow(test_instance &test,
                          const std::filesystem::path &shadow);
-void test_scan(test_instance &test, const std::filesystem::path &root,
+void test_scan(test_instance &test,
                const std::filesystem::path &plain,
                const std::filesystem::path &dupe_a,
                const std::filesystem::path &dupe_b);
-void test_argument_trio(test_instance &test, const std::filesystem::path &root,
+void test_argument_trio(test_instance &test,
                         const std::filesystem::path &args_false,
                         const std::filesystem::path &args_no_script,
                         const std::filesystem::path &args_no_take);
-void test_algo_output(test_instance &test, const std::filesystem::path &root,
+void test_algo_output(test_instance &test,
                       const std::filesystem::path &info,
                       const std::filesystem::path &args_bad,
                       const std::filesystem::path &args);
 void test_argument_handling(test_instance &test,
-                            const std::filesystem::path &root,
                             const std::filesystem::path &args,
                             const std::filesystem::path &args_reject,
                             const std::filesystem::path &args_bad,
                             const std::filesystem::path &args_null);
 void test_digest_crossing(test_instance &test,
-                          const std::filesystem::path &root,
                           const std::filesystem::path &fails,
                           const std::filesystem::path &keyed,
                           const std::filesystem::path &wide,
                           const std::filesystem::path &args);
-void test_one_scan(test_instance &test, const std::filesystem::path &root,
+void test_one_scan(test_instance &test,
                    const std::filesystem::path &shadow,
                    const std::filesystem::path &keyed_no_check);
 } // namespace tsubakit::abi

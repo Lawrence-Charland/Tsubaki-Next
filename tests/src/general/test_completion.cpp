@@ -20,9 +20,9 @@ namespace tsubakit::general
 {
 // ---------------------------------------------------------------- 61-64
 
-void test_completion(tsubakit::test_instance &test,
-                     const std::filesystem::path &root)
+void test_completion(tsubakit::test_instance &test)
 {
+    const auto &root = test.root();
     tsubakit::section("61-64 Completion");
     std::string name = "-C needs no subcommand, wins over argument errors, "
                        "and every --option in --help is in its list";

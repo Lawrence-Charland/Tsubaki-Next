@@ -14,12 +14,12 @@
 namespace tsubakit::abi
 {
 void test_digest_crossing(test_instance &test,
-                          const std::filesystem::path &root,
                           const std::filesystem::path &fails,
                           const std::filesystem::path &keyed,
                           const std::filesystem::path &wide,
                           const std::filesystem::path &args)
 {
+    const auto &root = test.root();
     tsubakit::section("A23-A26 The digest and the key cross as plain data");
     const auto good = tsubakit::write(root / "a23-good.txt", "hello\n");
     const auto bad = tsubakit::write(root / "a23-bad.txt", "hello\n");
@@ -72,10 +72,11 @@ void test_digest_crossing(test_instance &test,
               " changed2=" + tsubakit::field(r2.out, "Changed"));
 }
 
-void test_one_scan(test_instance &test, const std::filesystem::path &root,
+void test_one_scan(test_instance &test,
                    const std::filesystem::path &shadow,
                    const std::filesystem::path &keyed_no_check)
 {
+    const auto &root = test.root();
     // A27 and A28 watched for one scan per process by counting the "Error:"
     // lines a failing module printed. A module rejected before its name symbol
     // prints nothing at all, so that count can be zero whatever the number of
