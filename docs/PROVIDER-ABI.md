@@ -48,16 +48,16 @@ Every symbol is `extern "C"`, so the exported name is the plain function name;
 the `namespace tsubaki` in the header only groups the declarations for the
 module's own source.
 
-| Symbol | Required | Signature | Purpose |
-| --- | --- | --- | --- |
-| `tsubaki_provider_name` | yes | `const char *() noexcept` | the name used on the command line, in `-a` and in `algo` |
-| `tsubaki_is_keyed` | no | `bool() noexcept` | the key switch; absent is equivalent to returning `false` |
-| `tsubaki_check_key` | if the key switch returns true | `bool(const char *key, std::size_t length) noexcept` | accept or reject a key |
-| `tsubaki_checksum_file` | yes | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | compute the digest |
-| `tsubaki_algo_info` | no | `const char *() noexcept` | three lines for `algo` |
-| `tsubaki_need_more_args` | no | `bool() noexcept` | the switch; absent is equivalent to returning `false` |
-| `tsubaki_arg_definition` | if the switch returns true | `const char *() noexcept` | the argument script |
-| `tsubaki_take_args` | if the switch returns true | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept` | receive the parsed values |
+| Symbol                   | Required                       | Signature                                                                                 | Purpose                                                   |
+| ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `tsubaki_provider_name`  | yes                            | `const char *() noexcept`                                                                 | the name used on the command line, in `-a` and in `algo`  |
+| `tsubaki_is_keyed`       | no                             | `bool() noexcept`                                                                         | the key switch; absent is equivalent to returning `false` |
+| `tsubaki_check_key`      | if the key switch returns true | `bool(const char *key, std::size_t length) noexcept`                                      | accept or reject a key                                    |
+| `tsubaki_checksum_file`  | yes                            | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | compute the digest                                        |
+| `tsubaki_algo_info`      | no                             | `const char *() noexcept`                                                                 | three lines for `algo`                                    |
+| `tsubaki_need_more_args` | no                             | `bool() noexcept`                                                                         | the switch; absent is equivalent to returning `false`     |
+| `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                                 | the argument script                                       |
+| `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept`                   | receive the parsed values                                 |
 
 `tsubaki_need_more_args` is the switch. Leaving the symbol out is exactly the
 same as exporting it and returning `false`: in both cases the provider takes no
@@ -163,17 +163,22 @@ built-in algorithm: while loading, tsubaki compares it against its own list and
 refuses the module there, before resolving the other symbols, so a module
 cannot shadow `sha256`.
 
-The name is the contract. A manifest records the name and nothing else about the
-algorithm, so a digest whose length or meaning changes needs a new name, not a
-new version of the old one — keeping the name means keeping the old output.
+The module name is effectively the module's identifier, so give it a name that
+is easy to recognize — the algorithm name itself, or the algorithm name with a
+prefix or suffix, as you please.
+
+One module can hold several variants of one algorithm, and
+[ArgParser Script](#extra-command-line-arguments) injection rules let the user
+choose between them. Note that the program never remembers any module-specific
+parameter in a listing — see [Verifying](USAGE.md#verifying).
 
 ## The `algo-info` text
 
 `tsubaki_algo_info` is optional at the ABI level; without the symbol,
 `tsubaki algo` prints "No information provided." By policy, though, every
-published provider exports it and uses it to say where the module comes from — a
-project page, a repository or a URL — so that a user handed a module can tell
-what it is before running it.
+published provider exports it and uses it to say where the module comes from —
+a project page, a repository or a URL, at the very least what the module is —
+so that a user handed a module knows what they are doing before running it.
 
 A module that exports it returns a static, human-readable description in the same
 shape the built-in algorithms use:
@@ -215,7 +220,7 @@ the trio described above.
   status 70.
 - `tsubaki_take_args` receives the parsed values. The array is guaranteed to
   hold exactly one entry per argument the script defines, in exactly the order
-  the script defines them — index *i* always describes script entry *i*, and
+  the script defines them — index _i_ always describes script entry _i_, and
   `cnt` equals the number of entries. An entry that matched nothing still
   arrives, with `contentc == 0`. Return an empty string to accept the command
   line, or a NUL-terminated message that tsubaki prints as the error and exits
@@ -266,20 +271,20 @@ do without a positional argument unless the algorithm truly needs one.
 
 **Never use.**
 
-| Key | Why |
-| --- | --- |
-| `group` | tsubaki registers the entry in `#dynamic` itself, and `group` only ever adds memberships. `group = sum_greedy` makes the entry evaluate a second time, after its tokens were already consumed: worthless in the best case, and with `min_value_count > 0` it invents an `option_too_few_values`. Any other group is evaluated before the provider is registered, so the key does nothing at all. |
-| `no_consume` | Whatever matched stays in the token pool: the option's value words are then collected by the file list as paths, and the switch token itself is left behind as a redundant argument, so `fine()` fails and the run exits 64 before anything is hashed. |
+| Key          | Why                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `group`      | tsubaki registers the entry in `#dynamic` itself, and `group` only ever adds memberships. `group = sum_greedy` makes the entry evaluate a second time, after its tokens were already consumed: worthless in the best case, and with `min_value_count > 0` it invents an `option_too_few_values`. Any other group is evaluated before the provider is registered, so the key does nothing at all. |
+| `no_consume` | Whatever matched stays in the token pool: the option's value words are then collected by the file list as paths, and the switch token itself is left behind as a redundant argument, so `fine()` fails and the run exits 64 before anything is hashed.                                                                                                                                           |
 
 **Defaults to tighten.** An option keeps taking values up to the next switch, and
 a positional keeps taking words up to a barrier or the end of the command line.
 
-| Key | Default | What to write |
-| --- | --- | --- |
-| `max_value_count` | `-1`, unlimited | `1`, or `no_variadic =` — see above |
-| `max_positional_count` | `-1`, unlimited | bound it, or write no positional at all — see above |
-| `min_value_count` | `0` | keep it `0`. A positive value makes the option *required* on every `sum` run; express an optional argument's default in `tsubaki_take_args` instead |
-| `min_positional_count` | `0` | keep it `0`, for the same reason |
+| Key                    | Default         | What to write                                                                                                                                       |
+| ---------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `max_value_count`      | `-1`, unlimited | `1`, or `no_variadic =` — see above                                                                                                                 |
+| `max_positional_count` | `-1`, unlimited | bound it, or write no positional at all — see above                                                                                                 |
+| `min_value_count`      | `0`             | keep it `0`. A positive value makes the option *required* on every `sum` run; express an optional argument's default in `tsubaki_take_args` instead |
+| `min_positional_count` | `0`             | keep it `0`, for the same reason                                                                                                                    |
 
 Value counts are totals across all occurrences, not per occurrence, so
 `max_value_count = 1` rejects `-L 1 -L 2`. That is the intended reading, not a

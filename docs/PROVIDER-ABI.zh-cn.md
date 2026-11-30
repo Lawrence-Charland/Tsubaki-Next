@@ -42,16 +42,16 @@ tsubaki 这一侧——加载器怎么遍历目录、解析符号、注册 provi
 所有符号都是 `extern "C"`，所以导出的名字就是函数名本身；头文件里的
 `namespace tsubaki` 只是替模块自己的源码把声明归拢在一起。
 
-| 符号 | 必需 | 签名 | 用途 |
-| --- | --- | --- | --- |
-| `tsubaki_provider_name` | 是 | `const char *() noexcept` | 命令行、`-a` 与 `algo` 里用的名字 |
-| `tsubaki_is_keyed` | 否 | `bool() noexcept` | 密钥开关；不导出与导出后返回 `false` 完全等价 |
-| `tsubaki_check_key` | 密钥开关返回 true 时 | `bool(const char *key, std::size_t length) noexcept` | 接受或拒绝一个密钥 |
-| `tsubaki_checksum_file` | 是 | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | 计算摘要 |
-| `tsubaki_algo_info` | 否 | `const char *() noexcept` | 给 `algo` 的三行说明 |
-| `tsubaki_need_more_args` | 否 | `bool() noexcept` | 开关；不导出与导出后返回 `false` 完全等价 |
-| `tsubaki_arg_definition` | 开关返回 true 时 | `const char *() noexcept` | 参数脚本 |
-| `tsubaki_take_args` | 开关返回 true 时 | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept` | 接收解析好的取值 |
+| 符号                     | 必需                 | 签名                                                                                      | 用途                                          |
+| ------------------------ | -------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `tsubaki_provider_name`  | 是                   | `const char *() noexcept`                                                                 | 命令行、`-a` 与 `algo` 里用的名字             |
+| `tsubaki_is_keyed`       | 否                   | `bool() noexcept`                                                                         | 密钥开关；不导出与导出后返回 `false` 完全等价 |
+| `tsubaki_check_key`      | 密钥开关返回 true 时 | `bool(const char *key, std::size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
+| `tsubaki_checksum_file`  | 是                   | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | 计算摘要                                      |
+| `tsubaki_algo_info`      | 否                   | `const char *() noexcept`                                                                 | 给 `algo` 的三行说明                          |
+| `tsubaki_need_more_args` | 否                   | `bool() noexcept`                                                                         | 开关；不导出与导出后返回 `false` 完全等价     |
+| `tsubaki_arg_definition` | 开关返回 true 时     | `const char *() noexcept`                                                                 | 参数脚本                                      |
+| `tsubaki_take_args`      | 开关返回 true 时     | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept`                   | 接收解析好的取值                              |
 
 `tsubaki_need_more_args` 是开关。不导出这个符号，与导出它并返回 `false` 完全等价：
 两种情况下 provider 都不接受额外参数，另外两个符号根本不会被查找；即使导出了它们也
@@ -141,15 +141,19 @@ provider 拿到的 `length` 是 0。provider 不声明密钥长度上限；过�
 tsubaki 会拿它比对自己的内建清单，命中就在那里拒掉这个模块，其余符号根本不会被
 解析，所以模块抢不走 `sha256`。
 
-名字就是契约。清单只记录名字、不记录算法的其它信息，所以长度或含义变了的摘要必须
-换新名字，而不是在旧名字下出新版本——留着名字就等于承诺输出不变。
+模块名字相当于这个模块的标识符，所以建议给这个模块取一个辨识度够高的名字，例如
+算法名本身，也可以根据心情加一些前缀后缀。
+
+同一模块可以包含一个算法的多个变种，
+而利用[ArgParser Script](#额外的命令行参数)注入规则去给用户选择的空间。
+值得提醒的是，程序不会在清单中记住任何属于模块的参数，见[校验](USAGE.zh-cn.md#校验)。
 
 ## `algo-info` 文本
 
 `tsubaki_algo_info` 在 ABI 层面是可选的；没有这个符号时，`tsubaki algo` 打印
 “No information provided.”。但按约定，每个对外发布的 provider 都应当导出它，并用它
-说明模块的出处——项目主页、代码仓库或某个网址——这样用户拿到一个模块时，在运行
-之前就能知道它是什么。
+说明模块的出处——比如项目主页、代码仓库或某个网址（最少要让使用者知道这个模块是什么）
+——这样用户拿到一个模块时，就能在运行模块前知道自己在做什么。
 
 导出它的模块返回一段静态的、给人读的说明，形状与内建算法一致：
 
@@ -181,7 +185,7 @@ tsubaki 自己打印，位于模块文本之上，永远写着模块的加载路
   最新版；从 2.1.3 起，推进这个锁定不会改变现有脚本的含义（见
   [参数脚本](#参数脚本)）。直接返回字面量即可；返回空指针是致命错误，状态码 70。
 - `tsubaki_take_args` 接收解析好的取值。数组保证与脚本声明的条目一一对应：条目数量
-  恰好等于脚本定义的条目数，顺序也与定义顺序完全一致——下标 *i* 永远是脚本里第 *i*
+  恰好等于脚本定义的条目数，顺序也与定义顺序完全一致——下标 _i_ 永远是脚本里第 _i_
   个条目，`cnt` 就是条目总数。没有匹配到值的条目同样会传进来，此时 `contentc == 0`。
   返回空串表示命令行可用；返回以 NUL 结尾的消息时，tsubaki 把它当作错误打印并以 64
   退出——脚本语言表达不了的组合可以这样拒绝。
@@ -221,20 +225,20 @@ provider 命令行的全部麻烦，因为它们会让某个参数吃掉本该�
 
 **绝对不要用。**
 
-| 键 | 原因 |
-| --- | --- |
-| `group` | tsubaki 自己会把条目注册进 `#dynamic`，而 `group` 只能增加组。写 `group = sum_greedy` 会让条目在 token 已被消费之后再评估一次：最好情况纯属无效，`min_value_count > 0` 时则会凭空报 `option_too_few_values`；写别的组则是在 provider 注册之前就评估过，等于没写。 |
-| `no_consume` | 匹配到的 token 会留在池里：选项的值随后被文件列表当成路径收走，开关本身则作为冗余参数留下，于是 `fine()` 失败，运行在开始计算之前就以 64 退出。 |
+| 键           | 原因                                                                                                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `group`      | tsubaki 自己会把条目注册进 `#dynamic`，而 `group` 只能增加组。写 `group = sum_greedy` 会让条目在 token 已被消费之后再评估一次：最好情况纯属无效，`min_value_count > 0` 时则会凭空报 `option_too_few_values`；写别的组则是在 provider 注册之前就评估过，等于没写。 |
+| `no_consume` | 匹配到的 token 会留在池里：选项的值随后被文件列表当成路径收走，开关本身则作为冗余参数留下，于是 `fine()` 失败，运行在开始计算之前就以 64 退出。                                                                                                                   |
 
 **必须收紧的默认值。** 选项会一直取值到下一个开关为止，位置参数会一直收词到 barrier
 或命令行结束。
 
-| 键 | 默认 | 该写成什么 |
-| --- | --- | --- |
-| `max_value_count` | `-1`，不限 | `1`，或 `no_variadic =`——见上文 |
-| `max_positional_count` | `-1`，不限 | 设上限，或干脆不写位置参数——见上文 |
-| `min_value_count` | `0` | 保持 `0`。正数会让该选项变成**必需项**，每次 `sum` 都得给；"可省但有默认值"应放到 `tsubaki_take_args` 里处理 |
-| `min_positional_count` | `0` | 同理，保持 `0` |
+| 键                     | 默认       | 该写成什么                                                                                                   |
+| ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| `max_value_count`      | `-1`，不限 | `1`，或 `no_variadic =`——见上文                                                                              |
+| `max_positional_count` | `-1`，不限 | 设上限，或干脆不写位置参数——见上文                                                                           |
+| `min_value_count`      | `0`        | 保持 `0`。正数会让该选项变成**必需项**，每次 `sum` 都得给；"可省但有默认值"应放到 `tsubaki_take_args` 里处理 |
+| `min_positional_count` | `0`        | 同理，保持 `0`                                                                                               |
 
 值的计数是**全部出现次数的总计**，不是每次：所以 `max_value_count = 1` 会拒绝
 `-L 1 -L 2`。这是有意的读法，不是 bug。

@@ -378,14 +378,13 @@ did not change in between; paths left as `<NONE>` in it come back as unsure.
 `-v`, `-t`, `-k`, `-K`, `-T` and `-o` work as they do for `sum`, and `-u` is
 described above. The key must be supplied again for a keyed algorithm, because
 a checksum file records the algorithm name but never the key. A different key
-produces
-different checksums, so a wrong key reads as every file changed, not as an
-error. A dynamic algorithm with extra parameters is the same story: the listing
-does not record them, `-u` names only the algorithm, and they have to be written
-out again on the `verify` command line. A listing written with `none` is
-rejected (exit 64), because it holds no checksums to compare; `-u` with any
-other algorithm proceeds, while `-u none` runs and leaves every path unsure.
-`-o` must not name the input file (exit 64), because the input would be
+produces different checksums, so a wrong key reads as every file changed, not
+as an error. A dynamic algorithm with extra parameters is the same story: **the
+listing does not record them**, `-u` names only the algorithm, and they have to
+be written out again on the `verify` command line. A listing written with
+`none` is rejected (exit 64), because it holds no checksums to compare; `-u`
+with any other algorithm proceeds, while `-u none` runs and leaves every path
+unsure. `-o` must not name the input file (exit 64), because the input would be
 truncated before it is read.
 
 ### Comparing

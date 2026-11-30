@@ -6,32 +6,9 @@
 
 #include <cstddef>
 
-// The ABI between tsubaki and a provider module. These declarations are
-// normative for the signatures; the behaviour behind them -- memory ownership,
-// digest and key rules, the argument script, build requirements and the
-// compatibility policy -- is docs/PROVIDER-ABI.md:
-// https://github.com/Lawrence-Charland/Tsubaki-Next/blob/main/docs/PROVIDER-ABI.md
-//
-// Breaking one of these is undefined behaviour, not an error message:
-//   - Only plain data crosses the boundary. The path, the key, result.result
-//     and the argument strings are tsubaki's memory: read-only, and valid only
-//     for the duration of the call. Never keep a pointer.
-//   - Fill `result` and `errcode` on every path. The digest is hexadecimal,
-//     lowercase and NUL terminated inside result.result, never past its end,
-//     and at most TSUBAKI_MAX_RESULT_LENGTH bytes including the NUL.
-//   - Report failures through `errcode`, an errno value. No exception, no
-//     std::error_code and nothing the module allocated may cross the boundary.
-//   - Every entry point keeps its noexcept.
-//   - The module is self-contained and never unloaded: tsubaki exports no
-//     symbols to it and hands it no runtime, so build it as a C++23
-//     position-independent shared object for the same architecture, calling
-//     convention and glibc generation.
-//
-// 上方英文为契约不变式；完整说明（内存归属、摘要与密钥规则、参数脚本、构建要求、
-// 兼容性承诺）见 docs/PROVIDER-ABI.zh-cn.md。
+// See docs/PROVIDER-ABI.md for the full contract.
+// 完整契约见 docs/PROVIDER-ABI.zh-cn.md
 
-// 256 hex characters, twice the widest digest built here, plus the terminating
-// NUL that lets tsubaki read the result as a C string.
 #define TSUBAKI_MAX_RESULT_LENGTH 257
 
 namespace tsubaki
