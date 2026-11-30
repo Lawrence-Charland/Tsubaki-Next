@@ -120,9 +120,12 @@ add_library(tsubaki_core OBJECT
 
 set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-target_compile_definitions(tsubaki_core PUBLIC
-    TSUBAKI_VERSION="${PROJECT_VERSION}"
-    TSUBAKI_GIT_COMMIT="${TSUBAKI_GIT_COMMIT}")
+target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSION}")
+
+# Only version.cpp reads the commit, so it stays off the target: otherwise a new
+# head recompiles every translation unit that links against tsubaki_core.
+set_source_files_properties(src/report/version.cpp PROPERTIES
+    COMPILE_DEFINITIONS "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\"")
 
 target_include_directories(tsubaki_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
