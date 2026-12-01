@@ -566,7 +566,7 @@ with the clock.
 `src/` holds one directory per layer: `common/` (the two entry points and the
 shared string/format helpers), `stream/` (the task streams and the two
 scanners that feed them), `checksum/` (hashing, name resolution and the worker
-pool), `provider/` (dynamic loading), `report/` (the `-h`/`-V`/`-a`/`-C`
+pool), `provider/` (dynamic loading), `inquirement/` (the `-h`/`-V`/`-a`/`-C`
 output) and `controller/` (one driver per subcommand). Headers stay flat in
 `include/`: a provider compiles against `dynamic_provider_header.hpp`, so that
 path is part of the ABI.
@@ -595,7 +595,7 @@ path is part of the ABI.
 | `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`error_entry`, `task_token`), string helpers, key reading, comment lookup, terminal width, fd guard |
 | `include/cmdline.hpp` | argument entry definitions |
 | `include/inquirements.hpp` | `print_help()`, `list_algorithm()`, `show_version()` and `print_completion()` declarations |
-| `src/report/help.cpp` | the help text and the `--algorithm` table |
-| `src/report/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
-| `src/report/completion.cpp` | the `-C` word list |
+| `src/inquirement/help.cpp` | the help text and the `--algorithm` table |
+| `src/inquirement/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
+| `src/inquirement/completion.cpp` | the `-C` word list |
 | `LC-ArgParser` (fetched) | standalone argument parser, compiled in as a source file |

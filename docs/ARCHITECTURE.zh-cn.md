@@ -471,9 +471,9 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 
 `src/` 每层一个目录：`common/`（两个入口与共享的字符串/格式化工具）、
 `stream/`（任务流与喂给它们的两个扫描器）、`checksum/`（哈希、名字解析与工作
-线程池）、`provider/`（动态加载）、`report/`（`-h`/`-V`/`-a`/`-C` 的输出）与
-`controller/`（每个子命令一个驱动）。头文件仍平铺在 `include/`：provider 编译时
-对照的是 `dynamic_provider_header.hpp`，那个路径本身属于 ABI。
+线程池）、`provider/`（动态加载）、`inquirement/`（`-h`/`-V`/`-a`/`-C`
+的输出）与 `controller/`（每个子命令一个驱动）。头文件仍平铺在 `include/`：
+provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本身属于 ABI。
 
 | 路径 | 内容 |
 | --- | --- |
@@ -499,7 +499,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`error_entry`、`task_token`）、字符串工具、密钥读取、注释查找、终端宽度、fd 守卫 |
 | `include/cmdline.hpp` | 参数条目定义 |
 | `include/inquirements.hpp` | `print_help()`、`list_algorithm()`、`show_version()` 与 `print_completion()` 的声明 |
-| `src/report/help.cpp` | 帮助文本与 `--algorithm` 表格 |
-| `src/report/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
-| `src/report/completion.cpp` | `-C` 词表 |
+| `src/inquirement/help.cpp` | 帮助文本与 `--algorithm` 表格 |
+| `src/inquirement/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
+| `src/inquirement/completion.cpp` | `-C` 词表 |
 | `LC-ArgParser`（拉取） | 独立的参数解析库，作为源文件编入 |

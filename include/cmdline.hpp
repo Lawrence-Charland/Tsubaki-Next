@@ -113,7 +113,7 @@ static inline ap_instance def_args()
     // clang-format off
     return ap_instance(
         {
-            ap_entry( // Handled in src/main.cpp
+            ap_entry( // Handled in src/common/entrance.cpp
                 cmdline_entry::subcmd,
                 ap_type::positional,
                 {
@@ -123,7 +123,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_positional_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/main.cpp
+            ap_entry( // Handled in src/common/entrance.cpp
                 cmdline_entry::help,
                 ap_type::flag,
                 {
@@ -134,7 +134,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/main.cpp
+            ap_entry( // Handled in src/common/entrance.cpp
                 cmdline_entry::version,
                 ap_type::flag,
                 {
@@ -145,7 +145,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry( // Handled in src/main.cpp
+            ap_entry( // Handled in src/common/entrance.cpp
                 cmdline_entry::list_alg,
                 ap_type::flag,
                 {
@@ -156,7 +156,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            ap_entry(
+            ap_entry( // Handled in src/common/entrance.cpp
                 cmdline_entry::comp,
                 ap_type::flag,
                 {
@@ -179,7 +179,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry(
+            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
                 cmdline_entry::text,
                 ap_type::flag,
                 {
@@ -241,7 +241,7 @@ static inline ap_instance def_args()
                 }
             ),
             #if defined (_WIN32)
-            ap_entry(
+            ap_entry( // Handled in src/controller/sum.cpp
                 cmdline_entry::crlf,
                 ap_type::flag,
                 {
@@ -322,7 +322,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_repetition,"1"}
                 }
             ),
-            ap_entry(
+            ap_entry( // Handled in src/controller/verify.cpp
                 cmdline_entry::use_algo,
                 ap_type::option,
                 {
@@ -343,7 +343,7 @@ static inline ap_instance def_args()
                     {ap_defkey::max_positional_count,"1"},
                 }
             ),
-            ap_entry(
+            ap_entry( // Handled in src/controller/verify.cpp
                 cmdline_entry::extra_args,
                 ap_type::positional,
                 {
