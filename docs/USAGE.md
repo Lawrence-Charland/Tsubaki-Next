@@ -356,9 +356,12 @@ separate word is only taken when tsubaki does not know it: a provider's
 `--length` is a value, while tsubaki's own `-v` is not, so `-r -v` records
 nothing and only turns on verbose for this run. A plain word such as `-r 4` is
 recorded, and every replay then reads it as a path. A value is written as it
-is; the line is trimmed and one matching pair of surrounding quotes is dropped
-on the way back in (see [Verifying](#verifying)), so a value with leading or
-trailing spaces carries its own quotes: `-r"'  name  '"`. `-r` belongs to
+is; on the way back in the line is trimmed and surrounding quote pairs are
+dropped until none is left (see [Verifying](#verifying)), so a value with
+leading or trailing spaces carries its own quotes: `-r"'  name  '"`. When
+`verify` writes the lines it read into the listing it produces, it wraps a
+value that contains a space in double quotes unless the value already comes
+with a matching pair of its own. `-r` belongs to
 `sum`; `verify`, `cmp` and `algo` refuse it with exit status 64.
 
 Record switches, not secrets. A recorded `-k` is written in plain text, so
@@ -435,8 +438,8 @@ A `# Argument:` comment is one word of the `sum` command line that `verify`
 rebuilds internally. The words are appended in file order, after the options
 `verify` forwards on its own and before the leftover positional arguments, and
 the whole line is then parsed like any other command line. One line is one
-word: the text is trimmed, one matching pair of surrounding quotes is dropped,
-and nothing is split further. Write an option and its value in one word
+word: the text is trimmed, surrounding quote pairs are dropped until none is
+left, and nothing is split further. Write an option and its value in one word
 (`--length=128`), or on two lines in that order:
 
 ```sh
@@ -449,7 +452,9 @@ lines are read from a regular file only: a listing that arrives on stdin or a
 pipe is streamed, so its `# Argument:` lines are dropped without a message, the
 same way it has no `Algorithm:` header to read. `-l` never reads them; only
 `verify` does. `verify` writes the lines it read to the end of the listing it
-produces, so that output carries the parameters on to the next run. Each
+produces — wrapping a value that contains a space in double quotes unless it
+already comes with a matching pair — so that output carries the parameters on
+to the next run. Each
 single-value option is taken once, so a listing that repeats `-t`, `-k`, `-K`
 or `-o` after `verify` gave one is a command-line error (exit 64), while a
 repeated flag is harmless. `--show-cmd` prints the internal command line on

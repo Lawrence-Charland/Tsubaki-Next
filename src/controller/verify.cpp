@@ -175,7 +175,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
     std::ostringstream append;
     for (auto &append_arg : manifest_args)
         append << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-               << arg_key + ':' << append_arg << std::endl;
+               << arg_key + ':' << quote_if(append_arg) << std::endl;
     if (cmdline.entry(cmdline_entry::show_command).repetition)
     {
         ls << "Internal command: sum";

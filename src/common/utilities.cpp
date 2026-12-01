@@ -53,14 +53,20 @@ void quote_off(std::string &target)
 {
     if (target.length() <= 1)
         return;
-    if (target.front() == '\'' && target.back() == '\'')
+    if ((target.front() == '\'' && target.back() == '\'') ||
+        (target.front() == '\"' && target.back() == '\"'))
+    {
         target = target.substr(1, target.length() - 2);
-    else if (target.front() == '\"' && target.back() == '\"')
-        target = target.substr(1, target.length() - 2);
+        quote_off(target);
+    }
 }
 
 std::string quote_if(const std::string &target)
 {
+    if (target.length() > 1 &&
+        ((target.front() == '\"' && target.back() == '\"') ||
+         (target.front() == '\'' && target.back() == '\'')))
+        return target;
     if (target.find(' ') != target.npos)
         return "\"" + target + "\"";
     return target;
