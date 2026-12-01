@@ -29,6 +29,7 @@ namespace tsubaki
 
 #define CMDENTRY_LIST(X)                                                       \
     X(subcmd)                                                                  \
+    X(record_arg)                                                              \
     X(version)                                                                 \
     X(list_alg)                                                                \
     X(help)                                                                    \
@@ -122,6 +123,16 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"subcommand"},
                     {ap_defkey::min_positional_count,"1"},
                     {ap_defkey::max_positional_count,"1"},
+                }
+            ),
+            ap_entry(
+                cmdline_entry::record_arg,
+                ap_type::option,
+                {
+                    {ap_defkey::group, cmdline_group::general},
+                    {ap_defkey::explanations,"-r or --record"},
+                    {ap_defkey::long_name,"record"},
+                    {ap_defkey::short_name,"r"},
                 }
             ),
             ap_entry( // Handled in src/common/entrance.cpp

@@ -15,6 +15,7 @@ of the project are in the [README](../README.md).
   - [Options](#options)
   - [Option values](#option-values)
   - [Keyed hashes](#keyed-hashes)
+  - [Recording arguments](#recording-arguments)
   - [Verifying](#verifying)
   - [Comparing](#comparing)
   - [Shell completion](#shell-completion)
@@ -160,6 +161,10 @@ also names its own project or URL in that text; the `Source:` line above it is
 tsubaki's own and only ever carries the path. It loads the module in order to
 answer, so it tells you what the module claims, not whether it can be trusted.
 
+A module whose `algo` answer is nothing but `No information provided.` has said
+nothing about itself; the `Source:` path is all you get. Do not use such a
+module unless you know where the file came from.
+
 - **Where the name works.** Everywhere an algorithm name is accepted, `verify`
   `-u` included. A built-in name always wins: a module that reports one is
   refused while it loads and never reaches the table, so a module cannot shadow
@@ -175,9 +180,10 @@ answer, so it tells you what the module claims, not whether it can be trusted.
   `verify` forwards whatever it does not recognise, so
   `verify -u shake128 file.sum -L 128` works too; a provider's switches are
   matched first, so they must not reuse `tsubaki`'s own letters. A manifest
-  records the algorithm name but not these parameters: `-L 128` never appears in
-  it, and `verify` cannot infer it. Rechecking means writing the same parameters
-  again on the `verify` command line; leaving them out or changing them makes the
+  records the algorithm name but not these parameters unless they are recorded
+  with `-r` (see [Recording arguments](#recording-arguments)); `verify` cannot
+  infer them. Without that, rechecking means writing the same parameters again
+  on the `verify` command line. Leaving them out or changing them makes the
   module hash with other settings, and every entry then reads as changed.
 - **What goes wrong.** A load problem is serious — the algorithm that module
   would have provided is absent — but the scan itself never changes an exit
@@ -246,13 +252,15 @@ the modules that take no arguments come first.
 | `-l<file>`, `--list=<file>`     | read a `"<checksum> <path>"` listing from `<file>`; repeatable                                                                                                        |
 | `-s`, `--follow-symlinks`       | follow symbolic links to directories                                                                                                                                  |
 | `-f`, `--force-rescan`          | recompute checksums already listed in the input                                                                                                                       |
+| `-r<arg>`, `--record=<arg>`     | record an argument in the manifest (repeatable); `sum` only                                                                                                           |
 
 `verify` accepts `-v`, `-t`, `-k`, `-K`, `-T` (`--text`) and `-o` with the same
 meanings, plus `-u` to name the algorithm. It takes no algorithm or file
-positional, and rejects `-e`, `-l`, `-s` and `-f`: the paths, the algorithm when
-`-u` is absent and the unconditional rescan all come from the checksum file.
-That file may be `-` for stdin or a FIFO, but the `Algorithm:` header cannot
-then be prefetched, so an input that is not a regular file requires `-u`.
+positional, and rejects `-e`, `-l`, `-s` and `-f`, plus `-r`, which is `sum`'s
+alone: the paths, the algorithm when `-u` is absent and the unconditional
+rescan all come from the checksum file. That file may be `-` for stdin or a
+FIFO, but the `Algorithm:` header cannot then be prefetched, so an input that
+is not a regular file requires `-u`.
 
 `cmp` accepts only `-o` and `-c`. It never hashes anything, so it takes no
 algorithm, key, thread or scan option; `-v`, `-t`, `-k`, `-K`, `-T`,
@@ -278,15 +286,15 @@ Only two things break with convention:
   two lists. `-e` stops before `-l` because `excludes` is evaluated before
   `lists`; the file list comes last, so whatever those two leave behind still
   reaches it.
-- A switch that matches no entry is not an option error. It stays a plain
+- A switch tsubaki does not know is not an option error. It stays a plain
   argument and is reported as a missing file, so `--exlude=build` shows up in
   the error block.
 
-A switch nobody defined is not an option, and the program does not try to guess
-which one was meant. That is what makes the second bullet hurt: the typo passes
-parsing and comes back as a missing file only once the report block is printed.
-Word-list completion ([Shell completion](#shell-completion)) puts the correct
-spelling in front of you before that can happen.
+The program does not try to guess which switch was meant. That is what makes
+the second bullet hurt: the typo passes parsing and comes back as a missing file
+only once the report block is printed. Word-list completion
+([Shell completion](#shell-completion)) puts the correct spelling in front of
+you before that can happen.
 
 ### Keyed hashes
 
@@ -322,12 +330,42 @@ the machine can read it from `ps` or `/proc/<pid>/cmdline`, and the shell keeps
 a copy in its history. `--key-file` keeps it out of both, but the file itself is
 only as private as its permissions (use `chmod 600`). Either way the key stays
 in process memory while the run lasts and never appears anywhere in the
-results. Do not use a real key on a shared host.
+results — unless it is recorded with `-r` (see
+[Recording arguments](#recording-arguments)). Do not use a real key on a shared
+host.
 
 Keyed results are printed like any other: `<checksum> <path>`, with the keyed
 algorithm named in the report block. Nothing marks a line as keyed, so a file
 of HMAC lines can only be told apart from a digest run by the algorithm name in
 the report block it travels with.
+
+### Recording arguments
+
+`sum` can write the switches a later `verify` needs into the manifest itself, so
+they do not have to be typed again:
+
+```sh
+tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
+tsubaki verify sums.txt                 # rehashes with --length=32
+```
+
+Each `-r` (`--record`) value becomes one `# Argument:` line at the end of the
+manifest, after the report block, and it takes part in the run that recorded it
+as well. Glue the value to the switch — `-r-v`, `-r--length=32` — because a
+separate word is only taken when tsubaki does not know it: a provider's
+`--length` is a value, while tsubaki's own `-v` is not, so `-r -v` records
+nothing and only turns on verbose for this run. A plain word such as `-r 4` is
+recorded, and every replay then reads it as a path. A value is written as it
+is; the line is trimmed and one matching pair of surrounding quotes is dropped
+on the way back in (see [Verifying](#verifying)), so a value with leading or
+trailing spaces carries its own quotes: `-r"'  name  '"`. `-r` belongs to
+`sum`; `verify`, `cmp` and `algo` refuse it with exit status 64.
+
+Record switches, not secrets. A recorded `-k` is written in plain text, so
+anyone holding the manifest can produce valid entries from it, and
+`verify --show-cmd` prints the key along with the internal command. The
+program does not refuse it; a manifest that carries a key is a secret in its
+own right.
 
 ### Verifying
 
@@ -380,24 +418,26 @@ changed or could not be decided — a hashing failure is one of those, so it exi
 
 `-v`, `-t`, `-k`, `-K`, `-T` and `-o` work as they do for `sum`, and `-u` is
 described above. The key must be supplied again for a keyed algorithm, because
-a checksum file records the algorithm name but never the key. A different key
-produces different checksums, so a wrong key reads as every file changed, not
-as an error. A dynamic algorithm with extra parameters is the same story: `-u`
-names only the algorithm, and `sum` never writes those parameters into the
-listing, so they have to be given again on the `verify` command line or carried
-by `# Argument:` lines (below). A listing written with `none` is rejected (exit
+a checksum file records the algorithm name but not the key; the exception is a
+key recorded with `-r`, which [Recording arguments](#recording-arguments)
+advises against. A different key produces different checksums, so a wrong key
+reads as every file changed, not as an error. A dynamic algorithm with extra
+parameters is the same story: `-u` names only the algorithm, and `sum` does not
+record those parameters on its own, so they have to be given again on the
+`verify` command line or recorded with `-r`, which turns them into
+`# Argument:` lines (below). A listing written with `none` is rejected (exit
 64), because it holds no checksums to compare; `-u` with any other algorithm
 proceeds, while `-u none` runs and leaves every path unsure. `-o` must not name
 the input file (exit 64), because the input would be truncated before it is
 read.
 
-A `# Argument:` comment is one token of the internal `sum` command line. The
-tokens are appended in file order, after the options `verify` forwards on its
-own and before the leftover positional arguments, and the whole line is then
-parsed like any other command line. One line is one token: the text is trimmed,
-one matching pair of surrounding quotes is dropped, and nothing is split
-further. Write an option and its value as one sticky token, or on two lines in
-that order:
+A `# Argument:` comment is one word of the `sum` command line that `verify`
+rebuilds internally. The words are appended in file order, after the options
+`verify` forwards on its own and before the leftover positional arguments, and
+the whole line is then parsed like any other command line. One line is one
+word: the text is trimmed, one matching pair of surrounding quotes is dropped,
+and nothing is split further. Write an option and its value in one word
+(`--length=128`), or on two lines in that order:
 
 ```sh
 printf '# Argument: --length=128\n' >> sums.txt
@@ -787,7 +827,7 @@ result lines above the block.
 | `0`   | no error was recorded; for `verify` this also means `Changed: 0` and `Unsure: 0`, and a `cmp` run reports every difference without treating it as an error                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `1`   | at least one error was recorded: a checksum failure, a missing path, an unopenable list file, or a missing exclude; `cmp` also records a list line without a checksum, a path that `-c` could not canonicalize, or a list read error                                                                                                                                                                                                                                                                                                                                                                     |
 | `2`   | a `verify` run found a changed or unsure path; this code is reported only when the run was not interrupted and recorded no error, so `130` and `1` take precedence                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `64`  | invalid command line: unknown subcommand, unknown algorithm, a keyed algorithm without a key or with a key too long for it, `-k` together with `-K`, `-K -` together with a `-` input, bad thread count, or leftover arguments; `verify` also uses 64 for an input without an `Algorithm:` header when `-u` is absent, a `-` or pipe input with no `-u`, a header written with `none`, an unknown `-u` name, an output that is the input file, or a `# Argument:` line that repeats a single-value option `verify` already gave; `cmp` uses 64 when both lists are stdin, when the output names one of the lists, and when one list names the same path more than once with different checksums |
+| `64`  | invalid command line: unknown subcommand, unknown algorithm, a keyed algorithm without a key or with a key too long for it, `-k` together with `-K`, `-K -` together with a `-` input, bad thread count, `-r` outside `sum`, or leftover arguments; `verify` also uses 64 for an input without an `Algorithm:` header when `-u` is absent, a `-` or pipe input with no `-u`, a header written with `none`, an unknown `-u` name, an output that is the input file, or a `# Argument:` line that repeats a single-value option `verify` already gave; `cmp` uses 64 when both lists are stdin, when the output names one of the lists, and when one list names the same path more than once with different checksums |
 | `66`  | the `--key-file` cannot be read, the key file holds no key, the `verify` input is missing or is a directory, or a `cmp` list cannot be read                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `70`  | fatal start-up failure: `argc` is 0, or a provider that declares arguments without a usable argument script                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `73`  | the `--output` file cannot be opened for writing, or the output stream fails                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |

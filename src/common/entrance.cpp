@@ -10,9 +10,11 @@
 #include "utilities.hpp"
 
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
 #include <istream>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #if defined(_WIN32)
@@ -97,19 +99,51 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     // Assign to subcommands
     const std::string subcommand =
         cmdline.entry(cmdline_entry::subcmd).content.at(0);
+    const auto &record = cmdline.entry(cmdline_entry::record_arg).content;
     if (subcommand == subcommands::sum)
-        return sum_main(cmdline, is, os, es, ls);
-    else if (subcommand == subcommands::verify)
-        return verify_main(cmdline, is, os, es, ls);
-    else if (subcommand == subcommands::cmp)
-        return cmp_main(cmdline, is, os, es, ls);
-    else if (subcommand == subcommands::algo)
-        return algo_info(cmdline, is, os, es, ls);
+    {
+        std::ostringstream oss;
+        for (auto &arg : record)
+        {
+            oss << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+                << "Argument:" << arg << std::endl;
+        }
+        auto record_quote_off = [&]()
+        {
+            std::vector<std::string> result;
+            for (auto &arg : record)
+            {
+                std::string tmp(arg);
+                quote_off(tmp);
+                result.push_back(tmp);
+            }
+            return result;
+        };
+        cmdline.add_token(record_quote_off());
+        cmdline.reparse();
+        return sum_main(cmdline, is, os, es, ls, false, oss.str());
+    }
     else
     {
-        es << "Error: unknown subcommand \"" << subcommand << "\"" << std::endl;
-        es << "Try '" << program << " --help' for more information."
-           << std::endl;
-        return TSUBAKI_INVALID_OPERATION;
+        if (!record.empty())
+        {
+            es << "Error: -r or --record is only available in sum mode."
+               << std::endl;
+            return TSUBAKI_INVALID_OPERATION;
+        }
+        if (subcommand == subcommands::verify)
+            return verify_main(cmdline, is, os, es, ls);
+        else if (subcommand == subcommands::cmp)
+            return cmp_main(cmdline, is, os, es, ls);
+        else if (subcommand == subcommands::algo)
+            return algo_info(cmdline, is, os, es, ls);
+        else
+        {
+            es << "Error: unknown subcommand \"" << subcommand << "\""
+               << std::endl;
+            es << "Try '" << program << " --help' for more information."
+               << std::endl;
+            return TSUBAKI_INVALID_OPERATION;
+        }
     }
 }

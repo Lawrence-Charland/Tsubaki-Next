@@ -75,8 +75,10 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 `include/cmdline.hpp` 里 `def_args()` 的定义解析 `general` 组——`subcmd`
 位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`。四个
 标志在校验之前处理。`fine()` 校验完 `general` 后，`subcmd` 选择 `sum_main()`、
-`verify_main()`、`cmp_main()` 或 `algo_info()`；其它值退出 64。四个标志
-之间的用户可见优先级见 [USAGE.zh-cn.md](USAGE.zh-cn.md#用法)。
+`verify_main()`、`cmp_main()` 或 `algo_info()`；其它值退出 64。`sum` 模式下，
+`-r`/`--record` 的取值会变成 `# Argument:` 行交给 `sum_main()` 写在清单末尾，同时
+用 `add_token()`、`reparse()` 塞回命令行，让本次运行也生效；其它子命令一律拒绝这个
+选项。四个标志之间的用户可见优先级见 [USAGE.zh-cn.md](USAGE.zh-cn.md#用法)。
 
 `sum_main(cmdline, internal)` 评估 `sum` 组（`internal` 为真时再加上 `sum_int`，
 `verify` 就是这样传入隐藏标志的），校验条目，读取算法/密钥/线程数/输出，把每个输入

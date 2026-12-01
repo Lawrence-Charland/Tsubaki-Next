@@ -56,6 +56,7 @@ Options (sum, verify):
   -o<file>, --output=<file>   output file, "-" for stdout (the default)
 
 Options (sum only):
+  -r<arg>, --record=<arg>     record an argument in the manifest (repeatable)
   -e<path>, --exclude=<path>  exclude a path (repeatable)
   -l<file>, --list=<file>     read a "<checksum> <path>" listing (repeatable)
   -s, --follow-symlinks       follow directory symlinks

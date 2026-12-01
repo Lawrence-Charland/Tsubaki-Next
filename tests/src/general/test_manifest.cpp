@@ -249,5 +249,20 @@ void test_manifest_lines(tsubakit::test_instance &test)
               std::string(stray ? "stray=yes" : "stray=no") +
                   " report=" + r_report.out);
     }
+
+    name = "an -r value with spaces stays one # Argument: line, spacing and "
+           "all";
+    const auto recorded = fx / "record.txt";
+    const auto r_record =
+        test.sum({"sha256", target, "-r     arg", "-o", recorded});
+    const std::string recorded_text = read_text(recorded);
+    check(test, ++label, name,
+          r_record.rc == 1 &&
+              tsubakit::field(recorded_text, "Errors") == "1" &&
+              count_of(recorded_text, "# Argument:") == 1 &&
+              tsubakit::contains(recorded_text, "# Argument:" +
+                                                    std::string(15, ' ') +
+                                                    "arg\n"),
+          "manifest=" + recorded_text + " err=" + r_record.err);
 }
 } // namespace tsubakit::general

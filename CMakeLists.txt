@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.10...3.28)
 
-project(Tsubaki-Next VERSION 2.3.2 LANGUAGES CXX)
+project(Tsubaki-Next VERSION 2.3.3 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,7 +56,7 @@ include(FetchContent)
 FetchContent_Declare(
     LC-ArgParser
     GIT_REPOSITORY https://github.com/Lawrence-Charland/LC-ArgParser.git
-    GIT_TAG d4917987e8b22da811fa09ecbc5b4f20a1a081e4
+    GIT_TAG 3352db32865892bc6f2ed13ac33888952c0c5aa7
     SOURCE_SUBDIR _build-from-source)
 FetchContent_MakeAvailable(LC-ArgParser)
 

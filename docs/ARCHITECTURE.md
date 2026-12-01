@@ -80,9 +80,12 @@ parses the `general` group — the `subcmd` positional plus `--help`,
 `--version`, `--algorithm` and `--completions` — from `def_args()` in
 `include/cmdline.hpp`. The four flags are handled before validation. After
 `fine()` validates `general`, `subcmd` selects one of `sum_main()`,
-`verify_main()`, `cmp_main()` or `algo_info()`; anything else exits 64. The
-user-facing precedence between the four flags is in
-[USAGE.md](USAGE.md#usage).
+`verify_main()`, `cmp_main()` or `algo_info()`; anything else exits 64. In
+`sum` mode the `-r`/`--record` values become `# Argument:` lines that
+`sum_main()` appends to the manifest, and are pushed back onto the command line
+with `add_token()` and `reparse()` so the current run uses them too; the other
+subcommands refuse the option. The user-facing precedence between the four
+flags is in [USAGE.md](USAGE.md#usage).
 
 `sum_main(cmdline, internal)` evaluates the `sum` group (`sum_int` too when
 `internal` is set, which is how `verify` passes its hidden flag), validates the
