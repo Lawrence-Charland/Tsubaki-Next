@@ -169,8 +169,8 @@ prefix or suffix, as you please.
 
 One module can hold several variants of one algorithm, and
 [ArgParser Script](#extra-command-line-arguments) injection rules let the user
-choose between them. Note that the program never remembers any module-specific
-parameter in a listing — see [Verifying](USAGE.md#verifying).
+choose between them. Note that the program never automatically remembers any 
+module-specific parameter in a listing — see [Verifying](USAGE.md#verifying).
 
 ## The `algo-info` text
 

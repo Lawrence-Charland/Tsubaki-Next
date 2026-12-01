@@ -131,6 +131,16 @@ void test_argument_handling(test_instance &test,
           result.rc == 0 && tsubakit::contains(result.out, "0000abc60005"),
           result);
 
+    const auto listing = root / "args-list.txt";
+    test.sum({"args", file, "-L", "128", "-o", listing}, with_env);
+    tsubakit::write(listing, tsubakit::read_file(listing) +
+                                 "# Argument: '-L'\n# Argument: '128'\n");
+    result = test.verify({listing, "-o", "-"}, with_env);
+    check(test, ++label,
+          "Argument headers replay the provider's parameters in file order",
+          result.rc == 0 && tsubakit::field(result.out, "Changed") == "0",
+          result, " changed=" + tsubakit::field(result.out, "Changed"));
+
     result = test.sum({"args", file}, with_env);
     check(
         test, ++label, "a missing required value is tsubaki's own error",

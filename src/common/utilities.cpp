@@ -10,6 +10,7 @@
 #include <istream>
 #include <iterator>
 #include <string>
+#include <unordered_map>
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -48,14 +49,30 @@ void trim_str(std::string &target)
         target.end());
 }
 
+void quote_off(std::string &target)
+{
+    if (target.length() <= 1)
+        return;
+    if (target.front() == '\'' && target.back() == '\'')
+        target = target.substr(1, target.length() - 2);
+    else if (target.front() == '\"' && target.back() == '\"')
+        target = target.substr(1, target.length() - 2);
+}
+
+std::string quote_if(const std::string &target)
+{
+    if (target.find(' ') != target.npos)
+        return "\"" + target + "\"";
+    return target;
+}
+
 // The program speaks UTF-8, Windows keeps paths as UTF-16. POSIX names are
 // bytes, so they are not run through the UTF-8 constructor.
 std::filesystem::path to_fs_path(const std::string &text)
 {
 #if defined(_WIN32)
-    return std::filesystem::path(
-        std::u8string(reinterpret_cast<const char8_t *>(text.data()),
-                      text.size()));
+    return std::filesystem::path(std::u8string(
+        reinterpret_cast<const char8_t *>(text.data()), text.size()));
 #else
     return std::filesystem::path(text);
 #endif
@@ -81,8 +98,8 @@ std::vector<std::string> get_env_arr(const std::string &env_name,
     // Names here are literals, so a plain widening is enough.
     const std::wstring wide_name(env_name.begin(), env_name.end());
     const wchar_t *raw = _wgetenv(wide_name.c_str());
-    const std::string value = raw ? from_fs_path(std::filesystem::path(raw))
-                                  : std::string();
+    const std::string value =
+        raw ? from_fs_path(std::filesystem::path(raw)) : std::string();
 #else
     const char *raw = std::getenv(env_name.c_str());
     const std::string value = raw ? raw : "";
@@ -290,33 +307,29 @@ std::optional<std::string> get_file_content(std::istream &is, bool text)
     return key;
 }
 
-std::optional<std::string>
-get_comment_value(const std::filesystem::path &target, const std::string &key)
+// Appends values in file order; keys the caller did not pre-insert are
+// ignored.
+void get_comment_values(
+    const std::filesystem::path &target,
+    std::unordered_map<std::string, std::vector<std::string>> &mapper)
 {
-    std::string value, line;
+    if (mapper.empty())
+        return;
     std::ifstream ifs(target);
     if (!ifs.good())
-        return {};
-    try
+        return;
+    std::string line;
+    while (std::getline(ifs, line))
     {
-        while (std::getline(ifs, line))
-        {
-            trim_str(line);
-            if (line.empty() || line.at(0) != '#')
-                continue;
-            line = line.substr(1);
-            auto eq = get_equation(line, ':');
-            trim_str(eq.first);
-            trim_str(eq.second);
-            if (eq.first == key)
-                return eq.second;
-        }
+        trim_str(line);
+        if (line.empty() || line.at(0) != '#')
+            continue;
+        auto eq = get_equation(line.substr(1), ':');
+        quote_off(eq.second);
+        auto it = mapper.find(eq.first);
+        if (it != mapper.end())
+            it->second.push_back(std::move(eq.second));
     }
-    catch (const std::ios_base::failure &)
-    {
-        return {};
-    }
-    return {};
 }
 
 std::string to_hex(const unsigned char *data, std::size_t len)

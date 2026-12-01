@@ -262,8 +262,8 @@ void test_text_key(tsubakit::test_instance &test)
               " changed: flag=" + tsubakit::field(r_flag.out, "Changed") +
               " plain=" + tsubakit::field(r_no_flag.out, "Changed"));
 
-    name = "a repeated --text exits 64, -T is the same flag, it never supplies "
-           "a key itself, and --help lists it";
+    name = "a repeated --text is accepted, -T is the same flag, it never "
+           "supplies a key itself, and --help lists it";
     const auto r_twice =
         test.sum({"hmac_sha256", file_a, "-k", "secret", "--text", "--text"});
     const auto r_short =
@@ -271,8 +271,9 @@ void test_text_key(tsubakit::test_instance &test)
     const auto r_no_key = test.sum({"hmac_sha256", file_a, "--text"});
     const auto r_help = test.run({"--help"});
     check(test, ++label, name,
-          r_twice.rc == 64 &&
-              tsubakit::contains(r_twice.err, "Too many repetitions") &&
+          r_twice.rc == 0 &&
+              tsubakit::result_lines(r_twice.out) ==
+                  tsubakit::result_lines(r_one_ref.out) &&
               tsubakit::result_lines(r_short.out) == want &&
               r_no_key.rc == 64 &&
               tsubakit::contains(r_no_key.err, "needs a key") &&

@@ -95,11 +95,14 @@ code as [USAGE.md](USAGE.md#exit-status) describes.
 `verify_main()` is a thin driver over `sum`, not a second pipeline:
 
 - It resolves the algorithm — `-u`/`--use-algo` when given, otherwise the first
-  `# Algorithm:` comment through `get_comment_value()` — then rebuilds an
+  `# Algorithm:` comment through `get_comment_values()` — then rebuilds an
   internal `sum` command line: the resolved algorithm, `-l <input>`,
   `--force-rescan`, the hidden `--verify` flag, `-t`, `-k`, `-K`, `-T`, `-o`
-  and `-v` as given, and finally whatever positional words it did not
-  recognise, which is how a provider's own switches reach the internal run.
+  and `-v` as given, the listing's `# Argument:` tokens in file order, and
+  finally whatever positional words it did not recognise, which is how a
+  provider's own switches reach the internal run. `--show-cmd` prints that line
+  on stderr. The `# Argument:` tokens are also handed to `sum_main()` to be
+  written at the end of the refreshed listing, so the next run keeps them.
   `-u` is not forwarded because it is already resolved. The
   validation rules, including which inputs and headers are rejected and with
   which exit status, are in [USAGE.md](USAGE.md#verifying).

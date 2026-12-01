@@ -30,7 +30,7 @@ namespace tsubaki
 {
 int sum_main(argparser::ap_instance &cmdline, std::istream &is,
              std::ostream &os, std::ostream &es, std::ostream &ls,
-             bool internal)
+             bool internal, const std::string &append)
 {
     using namespace std::filesystem;
 
@@ -308,6 +308,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
     result.print(*out, true);
     if (out != &os)
         result.print(ls, false);
+
+    // Append
+    *out << append;
 
     // Return
     out->flush();

@@ -17,7 +17,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
 
 int sum_main(argparser::ap_instance &cmdline, std::istream &is,
              std::ostream &os, std::ostream &es, std::ostream &ls,
-             bool internal = false);
+             bool internal = false, const std::string &append = "");
 
 int verify_main(argparser::ap_instance &cmdline, std::istream &is,
                 std::ostream &os, std::ostream &es, std::ostream &ls);

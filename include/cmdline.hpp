@@ -48,6 +48,7 @@ namespace tsubaki
     X(verify_sumint)                                                           \
     X(to_verify)                                                               \
     X(extra_args)                                                              \
+    X(show_command)                                                            \
     X(use_algo)                                                                \
     X(to_compare)                                                              \
     X(canonical)                                                               \
@@ -131,7 +132,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-h or --help"},
                     {ap_defkey::long_name,"help"},
                     {ap_defkey::short_name,"h"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/common/entrance.cpp
@@ -142,7 +142,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-V or --version"},
                     {ap_defkey::long_name,"version"},
                     {ap_defkey::short_name,"V"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/common/entrance.cpp
@@ -153,7 +152,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-a or --algorithm"},
                     {ap_defkey::long_name,"algorithm"},
                     {ap_defkey::short_name,"a"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/common/entrance.cpp
@@ -164,7 +162,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-C or --completions"},
                     {ap_defkey::long_name,"completions"},
                     {ap_defkey::short_name,"C"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
@@ -188,7 +185,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-T or --text"},
                     {ap_defkey::long_name,"text"},
                     {ap_defkey::short_name,"T"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
@@ -237,7 +233,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-v or --verbose"},
                     {ap_defkey::long_name,"verbose"},
                     {ap_defkey::short_name,"v"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             #if defined (_WIN32)
@@ -248,7 +243,6 @@ static inline ap_instance def_args()
                     {ap_defkey::group, cmdline_group::sum},
                     {ap_defkey::explanations,"--crlf"},
                     {ap_defkey::long_name,"crlf"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             #endif
@@ -280,7 +274,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-s or --follow-symlinks"},
                     {ap_defkey::long_name,"follow-symlinks"},
                     {ap_defkey::short_name,"s"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp
@@ -291,7 +284,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-f or --force-rescan"},
                     {ap_defkey::long_name,"force-rescan"},
                     {ap_defkey::short_name,"f"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp
@@ -319,7 +311,6 @@ static inline ap_instance def_args()
                     {ap_defkey::group,cmdline_group::sum_int},
                     {ap_defkey::explanations,"--verify"},
                     {ap_defkey::long_name,"verify"},
-                    {ap_defkey::max_repetition,"1"}
                 }
             ),
             ap_entry( // Handled in src/controller/verify.cpp
@@ -342,6 +333,14 @@ static inline ap_instance def_args()
                     {ap_defkey::min_positional_count,"1"},
                     {ap_defkey::max_positional_count,"1"},
                 }
+            ),ap_entry(
+                cmdline_entry::show_command,
+                ap_type::flag,
+                {
+                    {ap_defkey::group, cmdline_group::verify},
+                    {ap_defkey::explanations,"--show-cmd"},
+                    {ap_defkey::long_name,"show-cmd"},
+                }
             ),
             ap_entry( // Handled in src/controller/verify.cpp
                 cmdline_entry::extra_args,
@@ -359,7 +358,6 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-c or --canonical"},
                     {ap_defkey::long_name,"canonical"},
                     {ap_defkey::short_name,"c"},
-                    {ap_defkey::max_repetition,"1"},
                 }
             ),
             ap_entry( // Handled in src/controller/cmp.cpp

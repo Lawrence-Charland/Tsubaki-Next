@@ -11,8 +11,12 @@
 #include <optional>
 #include <string>
 #include <system_error>
+#include <unordered_map>
 #include <utility>
 #include <vector>
+
+// The key column of the report block, without the leading "# ".
+#define TSUBAKI_COMMENT_KEYW 19
 
 namespace tsubaki
 {
@@ -53,6 +57,10 @@ get_equation(const std::string &target, char separator, bool trim = true);
 
 void trim_str(std::string &target);
 
+void quote_off(std::string &target);
+
+std::string quote_if(const std::string &target);
+
 std::vector<std::string> get_env_arr(const std::string &env_name,
                                      char separator);
 
@@ -70,8 +78,9 @@ void write_line(const std::string &sum, const std::filesystem::path &p,
 
 std::optional<std::string> get_file_content(std::istream &is, bool text);
 
-std::optional<std::string>
-get_comment_value(const std::filesystem::path &target, const std::string &key);
+void get_comment_values(
+    const std::filesystem::path &target,
+    std::unordered_map<std::string, std::vector<std::string>> &mapper);
 
 std::string to_hex(const unsigned char *data, std::size_t len);
 

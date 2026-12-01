@@ -8,9 +8,13 @@
 #include "exit_codes.hpp"
 #include "utilities.hpp"
 
+#include <cstddef>
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace tsubaki
@@ -30,16 +34,29 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
     std::string input = cmdline.entry(cmdline_entry::to_verify).content.at(0);
     std::string output;
     checksum_api resolved;
+    const std::string alg_key = "Algorithm";
+    const std::string arg_key = "Argument";
+    std::unordered_map<std::string, std::vector<std::string>> manifest{
+        {alg_key, {}}, {arg_key, {}}};
 
     {
         std::error_code ec;
-        if (input != "-" && (!exists(to_fs_path(input), ec) ||
-                             is_directory(to_fs_path(input), ec)))
+        bool prefetchable = false;
+        if (input != "-")
         {
-            es << "Error: cannot read the input file \"" << input << "\"."
-               << std::endl;
-            return TSUBAKI_FILE_READ_FAILED;
+            const auto in_path = to_fs_path(input);
+            if (!exists(in_path, ec) || is_directory(in_path, ec))
+            {
+                es << "Error: cannot read the input file \"" << input << "\"."
+                   << std::endl;
+                return TSUBAKI_FILE_READ_FAILED;
+            }
+            // A stream can be read only once.
+            prefetchable = is_regular_file(in_path, ec);
+            if (prefetchable)
+                get_comment_values(in_path, manifest);
         }
+        auto &manifest_algo = manifest.at(alg_key);
         auto &content = cmdline.entry(cmdline_entry::use_algo).content;
         if (!content.empty())
         {
@@ -53,26 +70,31 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
             es << "Forced to use algorithm " << content.at(0) << "."
                << std::endl;
         }
-        else if (input == "-")
+        else if (!prefetchable)
         {
             es << "Error: cannot prefetch the \"Algorithm:\" header "
-                  "from stdin.\nPlease use -u to specify the algorithm."
+                  "from a stream.\nPlease use -u to specify the algorithm."
                << std::endl;
             return TSUBAKI_INVALID_OPERATION;
         }
         else
         {
-            auto get_algo = get_comment_value(to_fs_path(input), "Algorithm");
-            if (!get_algo)
+            if (manifest_algo.empty())
             {
                 es << "Error: no \"Algorithm:\" header in \"" << input << "\"."
                    << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
-            resolved.set_algo(get_algo.value());
+            else if (manifest_algo.size() >= 2)
+            {
+                es << "Error: multiple \"Algorithm:\" headers in \"" << input
+                   << "\"." << std::endl;
+                return TSUBAKI_INVALID_OPERATION;
+            }
+            resolved.set_algo(manifest_algo.at(0));
             if (!resolved.ok())
             {
-                es << "Error: unknown algorithm: \"" << get_algo.value()
+                es << "Error: unknown algorithm: \"" << manifest_algo.at(0)
                    << "\"." << std::endl;
                 return TSUBAKI_INVALID_OPERATION;
             }
@@ -142,13 +164,28 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         sum_cmd.push_back("--text");
     sum_cmd.push_back("--force-rescan");
     sum_cmd.push_back("--verify");
+
+    const auto &manifest_args = manifest.at(arg_key);
+    sum_cmd.insert(sum_cmd.end(), manifest_args.begin(), manifest_args.end());
     {
         auto &content = cmdline.entry(cmdline_entry::extra_args).content;
         sum_cmd.insert(sum_cmd.end(), content.begin(), content.end());
     }
 
+    std::ostringstream append;
+    for (auto &append_arg : manifest_args)
+        append << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+               << arg_key + ':' << append_arg << std::endl;
+    if (cmdline.entry(cmdline_entry::show_command).repetition)
+    {
+        ls << "Internal command: sum";
+        for (std::size_t i = 1; i < sum_cmd.size(); ++i)
+            ls << " " << quote_if(sum_cmd.at(i));
+        ls << std::endl;
+    }
+
     ap_instance sum_cmd_ap = def_args();
     sum_cmd_ap.pre_parse(sum_cmd);
-    return sum_main(sum_cmd_ap, is, os, es, ls, true);
+    return sum_main(sum_cmd_ap, is, os, es, ls, true, append.str());
 }
 } // namespace tsubaki

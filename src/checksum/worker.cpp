@@ -35,17 +35,23 @@ namespace tsubaki
 void work_result::print(std::ostream &os, bool in_details)
 {
     os << "# ---------- Summary ----------\n";
-    os << "# Algorithm:         " << algorithm_name << std::endl;
-    os << "# Processed:         " << success + failed << std::endl;
-    os << "# Hashed:            " << success << std::endl;
-    os << "# Failed:            " << failed << std::endl;
-    os << "# Not hashed:        " << unprocessed << std::endl;
-    os << "# Duration:          "
-       << std::chrono::duration<double>(duration).count() << " seconds"
-       << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Algorithm:" << algorithm_name << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Processed:" << success + failed << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Hashed:" << success << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Failed:" << failed << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Not hashed:" << unprocessed << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Duration:" << std::chrono::duration<double>(duration).count()
+       << " seconds" << std::endl;
     if (verify)
     {
-        os << "# Changed:           " << changed.size() << std::endl;
+        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+           << "Changed:" << changed.size() << std::endl;
         if (in_details)
         {
             if (!changed.empty())
@@ -57,7 +63,8 @@ void work_result::print(std::ostream &os, bool in_details)
                 os << "#\n";
             }
         }
-        os << "# Unsure:            " << unsure.size() << std::endl;
+        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+           << "Unsure:" << unsure.size() << std::endl;
         if (in_details)
         {
             if (!unsure.empty())
@@ -70,7 +77,8 @@ void work_result::print(std::ostream &os, bool in_details)
             }
         }
     }
-    os << "# Errors:            " << errors.size() << std::endl;
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+       << "Errors:" << errors.size() << std::endl;
     if (interrupted)
         os << "#\n# Warning: The process was interrupted halfway through."
            << std::endl;
