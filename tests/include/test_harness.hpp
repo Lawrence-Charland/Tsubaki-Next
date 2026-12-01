@@ -14,6 +14,7 @@
 #define TSUBAKI_TESTS_HARNESS_HPP
 
 #include <filesystem>
+#include <iomanip>
 #include <iosfwd>
 #include <optional>
 #include <string>
@@ -108,6 +109,46 @@ class test_instance
     std::vector<std::string> skipped_names;
 };
 
+struct test_label
+{
+    std::string head;
+    std::string connect = "-";
+    unsigned counter = 0;
+    unsigned counter_width = 2;
+    test_label(const std::string &_head) : head(_head)
+    {
+    }
+
+    std::string string() const
+    {
+        std::ostringstream ss;
+        ss << head << connect << std::setfill('0') << std::setw(counter_width)
+           << std::to_string(counter);
+        return ss.str();
+    }
+};
+
+inline std::ostream &operator<<(std::ostream &os, const test_label &tl)
+{
+    os << tl.string();
+    return os;
+}
+
+inline test_label &operator++(test_label &tl)
+{
+    tl.counter++;
+    return tl;
+}
+
+inline test_label operator++(test_label &tl, int)
+{
+    test_label result(tl);
+    tl.counter++;
+    return result;
+}
+
+// `id` is a reserved slot: an empty one prints nothing, so a case needs no
+// number, but a label can be supplied later without changing the call shape.
 void check(test_instance &test, const std::string &id, const std::string &name,
            bool ok, const std::string &detail = {});
 // The same, with the run itself as the detail: `rc=1 out=... err=...`, then
@@ -117,6 +158,16 @@ void check(test_instance &test, const std::string &id, const std::string &name,
            const std::string &extra = {});
 void skip(test_instance &test, const std::string &id, const std::string &name,
           const std::string &reason);
+
+// A label stands in for the id. The call site advances it with ++, so the
+// number is visible where the case is written.
+void check(test_instance &test, const test_label &label,
+           const std::string &name, bool ok, const std::string &detail = {});
+void check(test_instance &test, const test_label &label,
+           const std::string &name, bool assertion, const run_result &seen,
+           const std::string &extra = {});
+void skip(test_instance &test, const test_label &label,
+          const std::string &name, const std::string &reason);
 // Closing count, then the two lists; returns 1 if anything failed.
 int report(const test_instance &test);
 } // namespace tsubakit

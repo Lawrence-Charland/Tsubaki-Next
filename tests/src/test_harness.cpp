@@ -442,17 +442,19 @@ void check(test_instance &test, const std::string &id, const std::string &name,
 void check(test_instance &test, const std::string &id, const std::string &name,
            bool ok, const std::string &detail)
 {
+    // An empty id prints nothing, so the line reads the same as one that never
+    // had an id.
+    const std::string label = id.empty() ? name : id + "  " + name;
     if (ok)
     {
         ++test.passed;
-        std::cout << "  " << green << "PASS" << reset << "  " << id << "  "
-                  << name << std::endl;
+        std::cout << "  " << green << "PASS" << reset << "  " << label
+                  << std::endl;
         return;
     }
     ++test.failed;
-    test.failed_names.push_back(id + " " + name);
-    std::cout << "  " << red << "FAIL" << reset << "  " << id << "  " << name
-              << std::endl;
+    test.failed_names.push_back(label);
+    std::cout << "  " << red << "FAIL" << reset << "  " << label << std::endl;
     if (!detail.empty())
         std::cout << "        " << detail << std::endl;
 }
@@ -460,10 +462,31 @@ void check(test_instance &test, const std::string &id, const std::string &name,
 void skip(test_instance &test, const std::string &id, const std::string &name,
           const std::string &reason)
 {
+    // Same as check(): an empty id leaves no trace in the report.
+    const std::string label = id.empty() ? name : id + "  " + name;
     ++test.skipped;
-    test.skipped_names.push_back(id + " " + name + " (" + reason + ")");
-    std::cout << "  " << cyan << "SKIP" << reset << "  " << id << "  " << name
-              << "  (" << reason << ")" << std::endl;
+    test.skipped_names.push_back(label + " (" + reason + ")");
+    std::cout << "  " << cyan << "SKIP" << reset << "  " << label << "  ("
+              << reason << ")" << std::endl;
+}
+
+void check(test_instance &test, const test_label &label,
+           const std::string &name, bool ok, const std::string &detail)
+{
+    check(test, label.string(), name, ok, detail);
+}
+
+void check(test_instance &test, const test_label &label,
+           const std::string &name, bool assertion, const run_result &seen,
+           const std::string &extra)
+{
+    check(test, label.string(), name, assertion, seen, extra);
+}
+
+void skip(test_instance &test, const test_label &label,
+          const std::string &name, const std::string &reason)
+{
+    skip(test, label.string(), name, reason);
 }
 
 int report(const test_instance &test)

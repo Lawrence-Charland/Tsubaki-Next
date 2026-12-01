@@ -111,8 +111,11 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 ## 状态
 
 个人项目，单作者维护；暂时没有添加安全审计，也没有 CI 或模糊测试。
-正确性目前靠一个测试二进制 `tsubaki-tests` 里的三个黑盒套件：`tsubaki-tests general` 是契约测试，`tsubaki-tests abi` 是 provider ABI 测试（现场用 C++ 编译器编真模块），`tsubaki-tests differential` 对 coreutils / OpenSSL 做差分；`tsubaki-tests all` 一次跑完三个，也可以交给 `ctest`。配置时加 `-DBUILD_TESTING=ON` 才会构建它。
-内建算法全部走 OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的来源和脚本。
+测试一定覆盖基础行为、provider ABI 契约和内建算法的差分；测试程序自身的用法和输出
+不做稳定性保证。两个不变量：清单行与 coreutils 一致，报告键名冻结。内建算法全部走
+OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的来源和脚本。
+
+测试二进制用 `-DBUILD_TESTING=ON` 构建，用 `ctest` 运行。
 
 ## 许可证
 

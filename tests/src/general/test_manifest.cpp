@@ -17,12 +17,13 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 38-39, 53-60
+// ------------------------------------------------ Manifest line format
 
 void test_manifest_lines(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("38-39, 53-60 Manifest line format");
+    test_label label("MANIFEST");
+    tsubakit::section("Manifest line format");
     const auto fx = root / "m";
     std::filesystem::create_directories(fx);
     const auto target = fx / "a.txt";
@@ -38,7 +39,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
     std::string name =
         "the binary marker of sha256sum --binary is not part of the path";
     auto result = test.verify({marked, "-o", "-"});
-    check(test, "38", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0" &&
               tsubakit::field(result.out, "Failed") == "0" &&
               tsubakit::contains(result.out, text_digest + "  " +
@@ -47,7 +48,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
 
     name = "a marked line and a two-space line name the same file";
     result = test.cmp({marked, plain, "-o", "-"});
-    check(test, "39", name,
+    check(test, ++label, name,
           result.rc == 0 &&
               tsubakit::contains(result.out,
                                  "[=] " + tsubakit::pstr(target) + "\n"),
@@ -59,7 +60,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
     test.sum({"sha256", target, "-o", manifest});
     const std::string line = text_digest + "  " + tsubakit::pstr(target);
     const auto r_refeed = test.sum({"sha256", "-l", manifest, "-f", "-o", "-"});
-    check(test, "53", name,
+    check(test, ++label, name,
           tsubakit::contains(read_text(manifest), line) && r_refeed.rc == 0 &&
               tsubakit::result_lines(r_refeed.out) ==
                   std::vector<std::string>{line},
@@ -71,7 +72,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
     const auto star_manifest = fx / "star.txt";
     const std::string want_star = tsubakit::digest_bytes("x\n") + "  *star";
     if (is_windows)
-        skip(test, "54", name, skip_reason("a file name containing *"));
+        skip(test, ++label, name, skip_reason("a file name containing *"));
     else
     {
         tsubakit::write(star, "x\n");
@@ -81,7 +82,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
             test.sum({"sha256", "*star", "-o", star_manifest}, in_fx);
         const auto r_star_refeed =
             test.sum({"sha256", "-l", star_manifest, "-f", "-o", "-"}, in_fx);
-        check(test, "54", name,
+        check(test, ++label, name,
               tsubakit::result_lines(read_text(star_manifest)) ==
                       std::vector<std::string>{want_star} &&
                   r_star_refeed.rc == 0 &&
@@ -96,7 +97,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
     name = "a name coreutils would escape is written escaped, and reads back "
            "unchanged";
     if (is_windows)
-        skip(test, "55", name,
+        skip(test, ++label, name,
              skip_reason("a backslash or a newline in a file name"));
     else
     {
@@ -117,7 +118,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
                         "  new\\nline.txt"});
         const auto got_odd = sorted(body_lines(read_text(odd_manifest)));
         const auto got_refeed = sorted(body_lines(r_odd_refeed.out));
-        check(test, "55", name,
+        check(test, ++label, name,
               r_odd.rc == 0 && got_odd == want_odd && r_odd_refeed.rc == 0 &&
                   got_refeed == want_odd &&
                   tsubakit::field(r_odd_refeed.out, "Failed") == "0",
@@ -146,14 +147,14 @@ void test_manifest_lines(tsubakit::test_instance &test)
             broken += (broken.empty() ? "" : "; ") + label + ": rc=" +
                       std::to_string(result.rc) + " err=" + result.err;
     }
-    check(test, "56", name, broken.empty(), broken);
+    check(test, ++label, name, broken.empty(), broken);
 
     const auto spaced_dir = fx / "spaced";
     const auto spaced_manifest = fx / "spaced.txt";
     name = "leading and trailing spaces in a name are part of the path, and a "
            "carriage return is escaped";
     if (is_windows)
-        skip(test, "58", name,
+        skip(test, ++label, name,
              skip_reason("trailing spaces or a carriage return in a file "
                          "name"));
     else
@@ -179,7 +180,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
             sorted(body_lines(r_spaced_refeed.out));
         const auto r_spaced_verify =
             test.verify({spaced_manifest, "-o", "-"}, in_spaced);
-        check(test, "58", name,
+        check(test, ++label, name,
               r_spaced.rc == 0 && got_spaced == want_spaced &&
                   r_spaced_refeed.rc == 0 && got_spaced_refeed == want_spaced &&
                   r_spaced_verify.rc == 0 &&
@@ -193,7 +194,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
     name = "an extra space stays in the name, and a lone * after one space is "
            "a name";
     if (is_windows)
-        skip(test, "59", name,
+        skip(test, ++label, name,
              skip_reason("a file name that only differs by a leading "
                          "space"));
     else
@@ -212,7 +213,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
         run_options in_fx2;
         in_fx2.cwd = fx;
         const auto r_star_only = test.verify({star_only, "-o", "-"}, in_fx2);
-        check(test, "59", name,
+        check(test, ++label, name,
               r_lead.rc == 0 && tsubakit::field(r_lead.out, "Hashed") == "1" &&
                   tsubakit::field(r_lead.out, "Failed") == "0" &&
                   r_star_only.rc == 0 &&
@@ -227,13 +228,13 @@ void test_manifest_lines(tsubakit::test_instance &test)
     tsubakit::write(bad_escape,
                     "# Algorithm: sha256\n\\" + text_digest + "  a\\q.txt\n");
     const auto r_bad = test.verify({bad_escape, "-o", "-"});
-    check(test, "60", name,
+    check(test, ++label, name,
           r_bad.rc == 1 && tsubakit::field(r_bad.out, "Errors") == "1", r_bad);
 
     name = "a changed name with a newline stays on one comment line in the "
            "verify report";
     if (is_windows)
-        skip(test, "57", name, skip_reason("a newline in a file name"));
+        skip(test, ++label, name, skip_reason("a newline in a file name"));
     else
     {
         tsubakit::write(odd / "new\nline.txt", "n2\n");
@@ -243,7 +244,8 @@ void test_manifest_lines(tsubakit::test_instance &test)
         const bool name_ok = tsubakit::contains(
             r_report.out, "# Changed files:\n# new\\nline.txt\n");
         const bool stray = tsubakit::contains(r_report.out, "\nline.txt\n");
-        check(test, "57", name, r_report.rc == 0 && name_ok && !stray, r_report,
+        check(test, ++label, name,
+              r_report.rc == 0 && name_ok && !stray, r_report,
               std::string(stray ? "stray=yes" : "stray=no") +
                   " report=" + r_report.out);
     }

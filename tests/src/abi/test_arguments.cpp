@@ -18,14 +18,14 @@ void test_argument_trio(test_instance &test,
                         const std::filesystem::path &args_no_take)
 {
     const auto &root = test.root();
-    tsubakit::section(
-        "A11-A13 The three argument symbols stand or fall together");
+    test_label label("SYMBOLS");
+    tsubakit::section("The three argument symbols stand or fall together");
     auto staged = staging(root, "args_false", {args_false});
     run_options with_env;
     with_env.env = env_for({staged});
     auto result = test.run({"-a"}, with_env);
     const auto row = provider_row(result.out, "args_false");
-    check(test, "A11", "need_more_args() false needs neither other symbol",
+    check(test, ++label, "need_more_args() false needs neither other symbol",
           result.rc == 0 && row && (*row)[1] == "NO", result);
 
     const auto load_failure = [&](const std::string &label) {
@@ -42,13 +42,15 @@ void test_argument_trio(test_instance &test,
     };
 
     auto [r_script, want_script] = load_failure("args_no_script");
-    check(test, "A12", "need_more_args() true without a script fails the load",
+    check(test, ++label,
+          "need_more_args() true without a script fails the load",
           r_script.rc == 0 && r_script.err == want_script &&
               !tsubakit::contains(r_script.out, "Dynamic providers"),
           r_script);
 
     auto [r_take, want_take] = load_failure("args_no_take");
-    check(test, "A13", "need_more_args() true without take_args fails the load",
+    check(test, ++label,
+          "need_more_args() true without take_args fails the load",
           r_take.rc == 0 && r_take.err == want_take &&
               !tsubakit::contains(r_take.out, "Dynamic providers"),
           r_take);
@@ -60,7 +62,8 @@ void test_algo_output(test_instance &test,
                       const std::filesystem::path &args)
 {
     const auto &root = test.root();
-    tsubakit::section("A14-A17 What `algo` and `-a` show about a module");
+    test_label label("ALGO");
+    tsubakit::section("What `algo` and `-a` show about a module");
     auto staged = staging(root, "info", {info});
     run_options with_env;
     with_env.env = env_for({staged});
@@ -69,14 +72,14 @@ void test_algo_output(test_instance &test,
         "Source:     " + tsubakit::pstr(staged / module_file("info")) +
         "\nDigest:     8 hex\nKey:        none\nOrigin:     "
         "https://example.org/x\n";
-    check(test, "A14",
+    check(test, ++label,
           "algo info is printed verbatim under tsubaki's Source line",
           result.rc == 0 && result.out == want, result);
 
     staged = staging(root, "args_bad", {args_bad});
     with_env.env = env_for({staged});
     result = test.run({"algo", "args_bad"}, with_env);
-    check(test, "A15", "algo prints a broken script without parsing it",
+    check(test, ++label, "algo prints a broken script without parsing it",
           result.rc == 0 &&
               tsubakit::contains(result.out, "ArgParser script:\nthis is not a "
                                              "script {\n"),
@@ -86,7 +89,7 @@ void test_algo_output(test_instance &test,
     with_env.env = env_for({staged});
     result = test.run({"-a"}, with_env);
     const auto row = provider_row(result.out, "args");
-    check(test, "A16",
+    check(test, ++label,
           "a module that takes arguments is listed as EXTRA ARGS YES",
           row && (*row)[1] == "YES",
           "row=" + (row ? tsubakit::join(*row, " ") : "missing"));
@@ -100,7 +103,7 @@ void test_algo_output(test_instance &test,
         has_name = has_name || word == "args";
         has_switch = has_switch || word == "-L";
     }
-    check(test, "A17", "completion offers the provider name and its switch",
+    check(test, ++label, "completion offers the provider name and its switch",
           result.rc == 0 && has_name && has_switch, result);
 }
 
@@ -111,25 +114,26 @@ void test_argument_handling(test_instance &test,
                             const std::filesystem::path &args_null)
 {
     const auto &root = test.root();
-    tsubakit::section("A18-A22 Arguments the script declares");
-    const auto file = tsubakit::write(root / "a18.txt", "hello\n");
+    test_label label("ARGS");
+    tsubakit::section("Arguments the script declares");
+    const auto file = tsubakit::write(root / "args.txt", "hello\n");
     auto staged = staging(root, "args", {args});
     run_options with_env;
     with_env.env = env_for({staged});
 
     auto result = test.sum({"args", file, "-L", "128"}, with_env);
-    check(test, "A18", "a parsed option value reaches take_args",
+    check(test, ++label, "a parsed option value reaches take_args",
           result.rc == 0 && tsubakit::contains(result.out, "0000abc60080"),
           result);
 
     result = test.sum({"args", file, "-L", "5"}, with_env);
-    check(test, "A18b", "a different value changes what the module computes",
+    check(test, ++label, "a different value changes what the module computes",
           result.rc == 0 && tsubakit::contains(result.out, "0000abc60005"),
           result);
 
     result = test.sum({"args", file}, with_env);
     check(
-        test, "A19", "a missing required value is tsubaki's own error",
+        test, ++label, "a missing required value is tsubaki's own error",
         result.rc == 64 &&
             tsubakit::contains(
                 result.err, "Not enough values for the option: lev@dynamic") &&
@@ -137,7 +141,8 @@ void test_argument_handling(test_instance &test,
         result);
 
     result = test.sum({"args", file, "-L", "1", "-L", "2"}, with_env);
-    check(test, "A20", "the declared maximum is enforced before take_args runs",
+    check(test, ++label,
+          "the declared maximum is enforced before take_args runs",
           result.rc == 64 &&
               tsubakit::contains(
                   result.err, "Too many values for the option: lev@dynamic") &&
@@ -147,7 +152,8 @@ void test_argument_handling(test_instance &test,
     staged = staging(root, "args_reject", {args_reject});
     with_env.env = env_for({staged});
     result = test.sum({"args_reject", file, "-L", "5"}, with_env);
-    check(test, "A21", "a message from take_args becomes the error, status 64",
+    check(test, ++label,
+          "a message from take_args becomes the error, status 64",
           result.rc == 64 &&
               tsubakit::starts_with(result.err, "bad combination") &&
               result.out.empty(),
@@ -156,7 +162,8 @@ void test_argument_handling(test_instance &test,
     staged = staging(root, "args_bad_script", {args_bad});
     with_env.env = env_for({staged});
     result = test.sum({"args_bad", file}, with_env);
-    check(test, "A22", "a script the library cannot parse is fatal, status 70",
+    check(test, ++label,
+          "a script the library cannot parse is fatal, status 70",
           result.rc == 70 &&
               tsubakit::contains(
                   result.err, "failed to check the arguments required by the "
@@ -167,7 +174,8 @@ void test_argument_handling(test_instance &test,
     with_env.env = env_for({staged});
     result = test.sum({"args_null_script", file}, with_env);
     const auto r_algo = test.run({"algo", "args_null_script"}, with_env);
-    check(test, "A22b", "a null script is fatal on both the sum and algo paths",
+    check(test, ++label,
+          "a null script is fatal on both the sum and algo paths",
           result.rc == 70 && r_algo.rc == 70 &&
               tsubakit::contains(r_algo.err,
                                  "didn't define the ArgParser script"),

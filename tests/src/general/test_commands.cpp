@@ -15,16 +15,17 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 12-15
+// ------------------------------------------------ Subcommands and exit codes
 
 void test_subcommands_and_exit_codes(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("12-15 Subcommands and exit codes");
+    test_label label("COMMAND");
+    tsubakit::section("Subcommands and exit codes");
     std::string name = "a missing sum subcommand is reported as unknown, exit "
                        "64";
     auto result = test.run({"sha256", "."});
-    check(test, "12", name,
+    check(test, ++label, name,
           result.rc == 64 &&
               tsubakit::contains(result.err, "unknown subcommand"),
           result);
@@ -54,7 +55,7 @@ void test_subcommands_and_exit_codes(tsubakit::test_instance &test)
     const bool first_ok = tsubakit::starts_with(first, "Tsubaki ") &&
                           first.size() > 8 &&
                           first.find_first_of(" \t", 8) == std::string::npos;
-    check(test, "13", name,
+    check(test, ++label, name,
           r_help.rc == 0 && r_ver.rc == 0 && first_ok && platform_known &&
               !tsubakit::contains(platform, "unknown"),
           "help=" + std::to_string(r_help.rc) +
@@ -63,20 +64,21 @@ void test_subcommands_and_exit_codes(tsubakit::test_instance &test)
 
     name = "invalid argument: the thread count is not an integer, exit 64";
     result = test.sum({"sha256", "--thread=x"});
-    check(test, "14", name, result.rc == 64, result);
+    check(test, ++label, name, result.rc == 64, result);
 
     name = "the output file cannot be opened, exit 73";
     result = test.sum({"sha256", ".", "-o", root / "no-such-dir" / "out.txt"});
-    check(test, "15", name, result.rc == 73, result);
+    check(test, ++label, name, result.rc == 73, result);
 }
 
-// ---------------------------------------------------------------- 16
+// ------------------------------------------------ Key lengths
 
 void test_key_lengths(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("16 Key lengths");
-    const auto fx = root / "t16";
+    test_label label("KEYLEN");
+    tsubakit::section("Key lengths");
+    const auto fx = root / "key-lengths";
     const auto binary = tsubakit::write(fx / "x.bin", "x\n");
     const std::string name =
         "BLAKE2 key limits: 32/64 bytes pass, 33/65 bytes exit 64";
@@ -88,7 +90,7 @@ void test_key_lengths(tsubakit::test_instance &test)
         test.sum({"blake2b512_mac", "-k", repeat("a", 64), binary});
     const auto r65b =
         test.sum({"blake2b512_mac", "-k", repeat("a", 65), binary});
-    check(test, "16", name,
+    check(test, ++label, name,
           r32s.rc == 0 && tsubakit::count_results(r32s.out) == 1 &&
               r33s.rc == 64 && tsubakit::count_results(r33s.out) == 0 &&
               r64b.rc == 0 && r65b.rc == 64 &&
@@ -100,13 +102,14 @@ void test_key_lengths(tsubakit::test_instance &test)
               " b65=" + std::to_string(r65b.rc));
 }
 
-// ---------------------------------------------------------------- 17-19
+// ------------------------------------------------ Key files
 
 void test_key_files(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("17-19 Key files");
-    const auto fx = root / "t17";
+    test_label label("KEYFILE");
+    tsubakit::section("Key files");
+    const auto fx = root / "key-files";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto key_lf = root / "key-lf";
     tsubakit::write(key_lf, "secret\n");
@@ -135,7 +138,7 @@ void test_key_files(tsubakit::test_instance &test)
         test.sum({"hmac_sha256", file_a, "-K", "-"}, stdin_key);
     const auto want = tsubakit::result_lines(r_want.out);
     const auto want_crlf = tsubakit::result_lines(r_want_crlf.out);
-    check(test, "17", name,
+    check(test, ++label, name,
           !want.empty() && !want_crlf.empty() && want != want_crlf &&
               tsubakit::result_lines(r_file.out) == want &&
               tsubakit::result_lines(r_crlf.out) == want_crlf &&
@@ -155,7 +158,7 @@ void test_key_files(tsubakit::test_instance &test)
         test.sum({"blake2s256_mac", file_a, "-K", key_too_long});
     const auto r_plain =
         test.sum({"sha256", file_a, "-K", root / "no-such-key"});
-    check(test, "18", name,
+    check(test, ++label, name,
           r_missing.rc == 66 && r_empty.rc == 66 && r_dir.rc == 66 &&
               r_both.rc == 64 && r_long.rc == 64 &&
               tsubakit::contains(
@@ -173,7 +176,7 @@ void test_key_files(tsubakit::test_instance &test)
            "result lines";
     const auto result =
         test.sum({"hmac_sha256", file_a, "-K", "-", "-"}, stdin_key);
-    check(test, "19", name,
+    check(test, ++label, name,
           result.rc == 64 && tsubakit::result_lines(result.out).empty() &&
               tsubakit::contains(result.err, "stdin was used for the key"),
           result);

@@ -16,13 +16,14 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 01-02
+// ------------------------------------------------ Basic checksums
 
 void test_basic(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("01-02 Basic checksums");
-    const auto fx = root / "t1";
+    test_label label("SUM");
+    tsubakit::section("Basic checksums");
+    const auto fx = root / "basic";
     tsubakit::write(fx / "a.txt", "hello\n");
     tsubakit::write(fx / "empty", "");
     tsubakit::write(fx / "sub" / "with space.txt", "x\n");
@@ -47,12 +48,12 @@ void test_basic(tsubakit::test_instance &test)
         want.push_back(tsubakit::digest(entry.path()) + "\n" +
                        tsubakit::pstr(entry.path()));
     }
-    check(test, "01", name, result.rc == 0 && sorted(got) == sorted(want),
+    check(test, ++label, name, result.rc == 0 && sorted(got) == sorted(want),
           result);
 
     name = "empty input: all four counters 0, exit 0";
     const auto empty_run = test.sum({"sha256"});
-    check(test, "02", name,
+    check(test, ++label, name,
           empty_run.rc == 0 &&
               tsubakit::field(empty_run.out, "Processed") == "0" &&
               tsubakit::field(empty_run.out, "Hashed") == "0" &&
@@ -64,18 +65,19 @@ void test_basic(tsubakit::test_instance &test)
               " errors=" + tsubakit::field(empty_run.out, "Errors"));
 }
 
-// ---------------------------------------------------------------- 03
+// ------------------------------------------------ Exclude semantics
 
 void test_excludes(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("03 Exclude semantics");
-    const auto fx = root / "t3";
+    test_label label("EXCLUDE");
+    tsubakit::section("Exclude semantics");
+    const auto fx = root / "excludes";
     tsubakit::write(fx / "b" / "in_b.txt", "1\n");
     tsubakit::write(fx / "bc" / "in_bc.txt", "2\n");
     const std::string name = "-e /a/b does not also exclude /a/bc";
     const auto result = test.sum({"sha256", fx, "-e", fx / "b"});
-    check(test, "03", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::count_results(result.out) == 1 &&
               tsubakit::contains(result.out,
                                  tsubakit::pstr(fx / "bc" / "in_bc.txt")),
@@ -83,13 +85,14 @@ void test_excludes(tsubakit::test_instance &test)
           " lines=" + std::to_string(tsubakit::count_results(result.out)));
 }
 
-// ---------------------------------------------------------------- 04-05
+// ------------------------------------------------ List round-trips
 
 void test_lists(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("04-05 List round-trips");
-    const auto fx = root / "t4";
+    test_label label("LIST");
+    tsubakit::section("List round-trips");
+    const auto fx = root / "lists";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto keep = root / "keep.list";
     tsubakit::write(keep, tsubakit::digest(file_a) + " " +
@@ -98,35 +101,36 @@ void test_lists(tsubakit::test_instance &test)
         "<checksum> <path> line only prints # Kept: and stays out of the counts";
     auto result = test.sum({"sha256", "-l", keep});
     check(
-        test, "04", name,
+        test, ++label, name,
         result.rc == 0 && tsubakit::field(result.out, "Processed") == "0" &&
             tsubakit::contains(result.out, "# Kept: " + tsubakit::pstr(file_a)),
         result, " processed=" + tsubakit::field(result.out, "Processed"));
 
-    const auto fx5 = root / "t5";
-    tsubakit::write(fx5 / "one.txt", "a\n");
-    tsubakit::write(fx5 / "sub" / "two.txt", "b\n");
+    const auto fx_none = root / "none";
+    tsubakit::write(fx_none / "one.txt", "a\n");
+    tsubakit::write(fx_none / "sub" / "two.txt", "b\n");
     name = "a <NONE> line is rehashed after being fed back, matching a "
            "direct run";
-    const auto r_none = test.sum({"none", fx5});
+    const auto r_none = test.sum({"none", fx_none});
     const auto manifest = root / "none.txt";
     tsubakit::write(manifest, r_none.out);
     const auto r_refeed = test.sum({"sha256", "-l", manifest});
-    const auto r_direct = test.sum({"sha256", fx5});
-    check(test, "05", name,
+    const auto r_direct = test.sum({"sha256", fx_none});
+    check(test, ++label, name,
           sorted(tsubakit::result_lines(r_refeed.out)) ==
                   sorted(tsubakit::result_lines(r_direct.out)) &&
               tsubakit::field(r_refeed.out, "Hashed") == "2",
           "the fed-back result differs from a direct run");
 }
 
-// ---------------------------------------------------------------- 06-07
+// ------------------------------------------------ Error paths
 
 void test_error_paths(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("06-07 Error paths");
-    const auto fx = root / "t6";
+    test_label label("ERROR");
+    tsubakit::section("Error paths");
+    const auto fx = root / "error-paths";
     const auto staged = fx / "d";
     tsubakit::write(staged / "f.txt", "x\n");
     const auto dir_list = root / "dir.list";
@@ -143,7 +147,7 @@ void test_error_paths(tsubakit::test_instance &test)
             tsubakit::count_results(result.out) != 0)
             ++broken;
     }
-    check(test, "06", name, broken == 0,
+    check(test, ++label, name, broken == 0,
           std::to_string(broken) + " of 20 runs lost the error or exited 0");
 
     name = "a missing path: Errors always 1, Failed 0, exit 1 (20 runs)";
@@ -157,24 +161,25 @@ void test_error_paths(tsubakit::test_instance &test)
             tsubakit::field(result.out, "Failed") != "0")
             ++broken;
     }
-    check(test, "07", name, broken == 0,
+    check(test, ++label, name, broken == 0,
           std::to_string(broken) + " of 20 runs lost the error or exited 0");
 }
 
-// ---------------------------------------------------------------- 08-09
+// ------------------------------------------------ Algorithms and streams
 
 void test_algorithms_and_streams(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("08-09 Algorithms and streams");
-    const auto fx = root / "t8";
+    test_label label("ALGO");
+    tsubakit::section("Algorithms and streams");
+    const auto fx = root / "algorithms";
     tsubakit::write(fx / "1.txt", "a\n");
     tsubakit::write(fx / "2.txt", "b\n");
     tsubakit::write(fx / "3.txt", "c\n");
     std::string name = "none: every line is <NONE>, Hashed 0, Not hashed 3";
     auto result = test.sum({"none", fx});
     const auto none_lines = lines_starting_with(result.out, "<NONE> ");
-    check(test, "08", name,
+    check(test, ++label, name,
           result.rc == 0 && none_lines.size() == 3 &&
               tsubakit::field(result.out, "Hashed") == "0" &&
               tsubakit::field(result.out, "Not hashed") == "3",
@@ -182,29 +187,30 @@ void test_algorithms_and_streams(tsubakit::test_instance &test)
           " none_lines=" + std::to_string(none_lines.size()) +
               " not_hashed=" + tsubakit::field(result.out, "Not hashed"));
 
-    const auto fx9 = root / "t9";
-    const auto staged = fx9 / "d";
+    const auto fx_bad_list = root / "bad-list";
+    const auto staged = fx_bad_list / "d";
     tsubakit::write(staged / "f.txt", "x\n");
     name = "a list source that fails to read must exit non-zero";
     result = test.sum({"sha256", "-l", staged});
-    check(test, "09", name, result.rc != 0, result,
+    check(test, ++label, name, result.rc != 0, result,
           " Processed=" + tsubakit::field(result.out, "Processed") +
               " Errors=" + tsubakit::field(result.out, "Errors"));
 }
 
-// ---------------------------------------------------------------- 10-11
+// ------------------------------------------------ Paths and report
 
 void test_paths_and_report(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("10-11 Paths and report");
-    const auto fx = root / "t10" / "w";
+    test_label label("PATH");
+    tsubakit::section("Paths and report");
+    const auto fx = root / "path-forms" / "w";
     tsubakit::write(fx / "#hash.txt", "a\n");
     tsubakit::write(fx / "a b.txt", "b\n");
     tsubakit::write(fx / "a=b.txt", "c\n");
     std::string name = "paths containing #, a space and = are all handled";
     auto result = test.sum({"sha256", fx});
-    check(test, "10", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::count_results(result.out) == 3 &&
               tsubakit::contains(result.out, "/#hash.txt") &&
               tsubakit::contains(result.out, "/a b.txt") &&
@@ -212,10 +218,10 @@ void test_paths_and_report(tsubakit::test_instance &test)
           result,
           " lines=" + std::to_string(tsubakit::count_results(result.out)));
 
-    const auto fx11 = root / "t11" / "d";
-    tsubakit::write(fx11 / "f.txt", "x\n");
+    const auto fx_report = root / "report" / "d";
+    tsubakit::write(fx_report / "f.txt", "x\n");
     name = "the report block starts with # and carries the right Algorithm";
-    result = test.sum({"sha256", fx11});
+    result = test.sum({"sha256", fx_report});
     std::vector<std::string> stray;
     for (const auto &line : tsubakit::split_lines(result.out))
     {
@@ -230,7 +236,7 @@ void test_paths_and_report(tsubakit::test_instance &test)
             continue;
         stray.push_back(line);
     }
-    check(test, "11", name,
+    check(test, ++label, name,
           result.rc == 0 &&
               tsubakit::field(result.out, "Algorithm") == "sha256" &&
               stray.empty(),

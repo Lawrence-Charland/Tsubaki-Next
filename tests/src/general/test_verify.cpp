@@ -16,12 +16,13 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 22-30
+// ------------------------------------------------ Verify
 
 void test_verify(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("22-30 Verify");
+    test_label label("VERIFY");
+    tsubakit::section("Verify");
     const auto fx = root / "v";
     auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto file_b = tsubakit::write(fx / "b.txt", "world\n");
@@ -34,7 +35,7 @@ void test_verify(tsubakit::test_instance &test)
     const auto r_default = test.verify({manifest});
     const auto produced =
         std::filesystem::path(tsubakit::pstr(manifest) + ".verify");
-    check(test, "22", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0" &&
               tsubakit::field(result.out, "Unsure") == "0" &&
               tsubakit::field(result.out, "Errors") == "0" &&
@@ -56,7 +57,7 @@ void test_verify(tsubakit::test_instance &test)
         std::filesystem::exists(out) ? read_text(out) : "";
     const auto new_digest = tsubakit::digest(file_a);
     const auto r_again = test.verify({out, "-o", "-"});
-    check(test, "23", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(report, "Changed") == "1" &&
               tsubakit::field(report, "Unsure") == "0" &&
               tsubakit::contains(report, "# " + tsubakit::pstr(file_a)) &&
@@ -75,7 +76,7 @@ void test_verify(tsubakit::test_instance &test)
                                          tsubakit::pstr(file_a) + "\n");
     result = test.verify({unsure_manifest, "-o", "-"});
     check(
-        test, "24", name,
+        test, ++label, name,
         result.rc == 1 && tsubakit::field(result.out, "Changed") == "0" &&
             tsubakit::field(result.out, "Unsure") == "1" &&
             tsubakit::count_results(result.out) == 1 &&
@@ -95,7 +96,7 @@ void test_verify(tsubakit::test_instance &test)
     tsubakit::write(upper_manifest, sha256_header + upper + " " +
                                         tsubakit::pstr(file_b) + "\n");
     result = test.verify({upper_manifest, "-o", "-"});
-    check(test, "25", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0",
           result, " changed=" + tsubakit::field(result.out, "Changed"));
 
@@ -103,7 +104,7 @@ void test_verify(tsubakit::test_instance &test)
            "untouched";
     const std::string before = read_text(manifest);
     result = test.verify({manifest, "-o", manifest});
-    check(test, "26", name,
+    check(test, ++label, name,
           result.rc == 64 &&
               tsubakit::contains(result.err, "must not be the input file") &&
               read_text(manifest) == before,
@@ -122,7 +123,7 @@ void test_verify(tsubakit::test_instance &test)
     test.sum({"none", file_b, "-o", none_manifest});
     const auto r_none = test.verify({none_manifest});
     const auto r_hidden = test.sum({"sha256", file_b, "--verify"});
-    check(test, "27", name,
+    check(test, ++label, name,
           r_missing.rc == 66 &&
               tsubakit::contains(r_missing.err, "cannot read the input file") &&
               r_plain.rc == 64 &&
@@ -142,7 +143,7 @@ void test_verify(tsubakit::test_instance &test)
     const auto r_good = test.verify({keyed, "-k", "secret", "-o", "-"});
     const auto r_bad = test.verify({keyed, "-k", "wrong", "-o", "-"});
     const auto r_nokey = test.verify({keyed, "-o", "-"});
-    check(test, "28", name,
+    check(test, ++label, name,
           r_good.rc == 0 && tsubakit::field(r_good.out, "Changed") == "0" &&
               r_bad.rc == 0 && tsubakit::field(r_bad.out, "Changed") == "1" &&
               r_nokey.rc == 64 &&
@@ -153,14 +154,14 @@ void test_verify(tsubakit::test_instance &test)
               " bad_changed=" + tsubakit::field(r_bad.out, "Changed"));
 
     name = "paths containing #, a space and = can be verified";
-    const auto fx29 = root / "v29";
-    tsubakit::write(fx29 / "#hash.txt", "a\n");
-    tsubakit::write(fx29 / "a b.txt", "b\n");
-    tsubakit::write(fx29 / "a=b.txt", "c\n");
-    const auto manifest29 = root / "v29.txt";
-    test.sum({"sha256", fx29, "-o", manifest29});
-    result = test.verify({manifest29, "-o", "-"});
-    check(test, "29", name,
+    const auto fx_paths = root / "verify-paths";
+    tsubakit::write(fx_paths / "#hash.txt", "a\n");
+    tsubakit::write(fx_paths / "a b.txt", "b\n");
+    tsubakit::write(fx_paths / "a=b.txt", "c\n");
+    const auto verify_paths_manifest = root / "verify-paths.txt";
+    test.sum({"sha256", fx_paths, "-o", verify_paths_manifest});
+    result = test.verify({verify_paths_manifest, "-o", "-"});
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0" &&
               tsubakit::field(result.out, "Unsure") == "0" &&
               tsubakit::count_results(result.out) == 3,
@@ -172,26 +173,27 @@ void test_verify(tsubakit::test_instance &test)
            "<NONE> in the refreshed listing";
     if (is_windows)
     {
-        skip(test, "30", name, skip_reason("mode bits or /proc/self/mem"));
+        skip(test, ++label, name, skip_reason("mode bits or /proc/self/mem"));
         return;
     }
 #if !defined(_WIN32)
-    const auto fx30 = root / "v30";
-    const auto locked = tsubakit::write(fx30 / "locked.txt", "secret\n");
+    const auto fx_unreadable = root / "unreadable";
+    const auto locked =
+        tsubakit::write(fx_unreadable / "locked.txt", "secret\n");
     std::filesystem::permissions(locked, std::filesystem::perms::none);
     auto target = locked;
     if (::access(locked.c_str(), R_OK) == 0) // root ignores the mode bits
         target = "/proc/self/mem";
-    const auto manifest30 = root / "v30.txt";
-    tsubakit::write(manifest30, sha256_header + repeat("0", 64) + " " +
+    const auto unreadable_manifest = root / "unreadable.txt";
+    tsubakit::write(unreadable_manifest, sha256_header + repeat("0", 64) + " " +
                                     tsubakit::pstr(target) + "\n");
-    result = test.verify({manifest30, "-o", "-"});
+    result = test.verify({unreadable_manifest, "-o", "-"});
     std::filesystem::permissions(
         locked, std::filesystem::perms::owner_read |
                     std::filesystem::perms::owner_write |
                     std::filesystem::perms::group_read |
                     std::filesystem::perms::others_read);
-    check(test, "30", name,
+    check(test, ++label, name,
           result.rc == 1 && tsubakit::field(result.out, "Failed") == "1" &&
               tsubakit::field(result.out, "Unsure") == "1" &&
               tsubakit::contains(result.out,

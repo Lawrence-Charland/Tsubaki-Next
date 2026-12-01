@@ -18,12 +18,13 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 61-64
+// ------------------------------------------------ Completion
 
 void test_completion(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("61-64 Completion");
+    test_label label("COMPLETE");
+    tsubakit::section("Completion");
     std::string name = "-C needs no subcommand, wins over argument errors, "
                        "and every --option in --help is in its list";
     const auto result = test.run({"-C"});
@@ -54,7 +55,7 @@ void test_completion(tsubakit::test_instance &test)
     for (const auto &option : advertised)
         if (!word_set.count(option))
             missing.push_back(option);
-    check(test, "61", name,
+    check(test, ++label, name,
           result.rc == 0 && result.err.empty() && r_junk.rc == 0 &&
               sorted(tsubakit::split_ws(r_junk.out)) == sorted(words) &&
               word_set.count("--help") && word_set.count("-a") &&
@@ -66,12 +67,12 @@ void test_completion(tsubakit::test_instance &test)
               " missing=" + tsubakit::join(missing, ","));
 
     name = "--help announces -C and --completions";
-    check(test, "62", name,
+    check(test, ++label, name,
           r_help.rc == 0 && tsubakit::contains(r_help.out, "-C, --completions"),
           r_help);
 
     name = "-t/--thread, -e/--exclude and -l/--list take no plural alias";
-    const auto fx = root / "t63";
+    const auto fx = root / "completion";
     tsubakit::write(fx / "a.txt", "x\n");
     const auto empty = root / "empty.list";
     tsubakit::write(empty, "");
@@ -91,7 +92,7 @@ void test_completion(tsubakit::test_instance &test)
     bool plural_all_failed = true;
     for (const auto &plural_run : r_plural)
         plural_all_failed = plural_all_failed && plural_run.rc != 0;
-    check(test, "63", name,
+    check(test, ++label, name,
           gone && kept && r_singular.rc == 0 && plural_all_failed,
           "gone=" + std::string(gone ? "yes" : "no") +
               " kept=" + (kept ? "yes" : "no") +
@@ -104,7 +105,7 @@ void test_completion(tsubakit::test_instance &test)
     for (const char *command : {"sum", "verify", "cmp", "algo"})
         advertised_stable = advertised_stable && word_set.count(command) &&
                             tsubakit::contains(r_help.out, command);
-    check(test, "64", name,
+    check(test, ++label, name,
           advertised_stable && r_algo.rc == 0 &&
               tsubakit::contains(r_algo.out, "Source:"),
           r_algo, "out=" + r_algo.out.substr(0, 80));

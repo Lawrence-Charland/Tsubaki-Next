@@ -16,8 +16,7 @@ tsubaki 这一侧——加载器怎么遍历目录、解析符号、注册 provi
 视角见 [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
 
 这份契约里，一个运行中的进程能观察到的部分——哪些符号可以缺、加载器拒掉什么、失败
-怎么变成 `DPF Error:` 行而不改变退出码——由 `tsubaki-tests abi` 逐个现场编译模块来
-验证。
+怎么变成 `DPF Error:` 行而不改变退出码——由 `tsubaki-tests abi` 覆盖。
 
 ## 目录
 

@@ -18,12 +18,13 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 41-44
+// ------------------------------------------------ Verify -u
 
 void test_use_algo(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("41-44 Verify -u");
+    test_label label("USEALGO");
+    tsubakit::section("Verify -u");
     const auto fx = root / "u";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto file_b = tsubakit::write(fx / "b.txt", "world\n");
@@ -37,7 +38,7 @@ void test_use_algo(tsubakit::test_instance &test)
     const auto r_header = test.verify({stale, "-o", "-"});
     auto r_forced = test.verify({stale, "-u", "sha256", "-o", "-"});
     check(
-        test, "41", name,
+        test, ++label, name,
         r_header.rc == 0 && tsubakit::field(r_header.out, "Changed") == "1" &&
             r_forced.rc == 0 &&
             tsubakit::field(r_forced.out, "Changed") == "0" &&
@@ -58,7 +59,7 @@ void test_use_algo(tsubakit::test_instance &test)
                                     tsubakit::pstr(file_b) + "\n");
     const auto r_plain = test.verify({headerless, "-o", "-"});
     r_forced = test.verify({headerless, "-u", "sha256", "-o", "-"});
-    check(test, "42", name,
+    check(test, ++label, name,
           r_plain.rc == 64 &&
               tsubakit::contains(r_plain.err, "no \"Algorithm:\" header") &&
               r_forced.rc == 0 &&
@@ -73,7 +74,7 @@ void test_use_algo(tsubakit::test_instance &test)
     const auto manifest = root / "u.txt";
     test.sum({"sha256", file_a, file_b, "-o", manifest});
     auto result = test.verify({manifest, "-u", "bogus", "-o", "-"});
-    check(test, "43", name,
+    check(test, ++label, name,
           result.rc == 64 &&
               tsubakit::contains(result.err, "invalid algorithm: \"bogus\""),
           result);
@@ -81,7 +82,7 @@ void test_use_algo(tsubakit::test_instance &test)
     name = "-u none is accepted, hashes nothing, and leaves every path unsure";
     result = test.verify({manifest, "-u", "none", "-o", "-"});
     const auto none_lines = lines_starting_with(result.out, "<NONE> ");
-    check(test, "44", name,
+    check(test, ++label, name,
           result.rc == 0 && none_lines.size() == 2 &&
               tsubakit::field(result.out, "Algorithm") == "none" &&
               tsubakit::field(result.out, "Not hashed") == "2" &&
@@ -95,13 +96,14 @@ void test_use_algo(tsubakit::test_instance &test)
               " unsure=" + tsubakit::field(result.out, "Unsure"));
 }
 
-// ---------------------------------------------------------------- 45-48
+// ------------------------------------------------ Verify from a stream
 
 void test_verify_streams(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("45-48 Verify from a stream");
-    const auto fx = root / "v45";
+    test_label label("STREAM");
+    tsubakit::section("Verify from a stream");
+    const auto fx = root / "stream";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const std::string manifest_text = sha256_header + tsubakit::digest(file_a) +
                                       " " + tsubakit::pstr(file_a) + "\n";
@@ -113,7 +115,7 @@ void test_verify_streams(tsubakit::test_instance &test)
     std::string name =
         "a \"-\" manifest needs -u, because its header cannot be prefetched";
     auto result = test.verify({"-"}, from_stdin);
-    check(test, "45", name,
+    check(test, ++label, name,
           result.rc == 64 &&
               tsubakit::contains(result.err, "cannot prefetch") &&
               tsubakit::contains(result.err, "-u"),
@@ -126,7 +128,7 @@ void test_verify_streams(tsubakit::test_instance &test)
     in_cwd.stdin_data = manifest_text;
     in_cwd.cwd = cwd;
     result = test.verify({"-", "-u", "sha256"}, in_cwd);
-    check(test, "46", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0" &&
               tsubakit::field(result.out, "Unsure") == "0" &&
               tsubakit::contains(result.out, want) &&
@@ -135,7 +137,7 @@ void test_verify_streams(tsubakit::test_instance &test)
 
     name = "a directory is refused as a manifest, not read as one";
     result = test.verify({fx});
-    check(test, "47", name,
+    check(test, ++label, name,
           result.rc == 66 &&
               tsubakit::contains(result.err, "cannot read the input file"),
           result);
@@ -143,13 +145,13 @@ void test_verify_streams(tsubakit::test_instance &test)
     name = "a named pipe is read as a manifest instead of being refused";
     if (is_windows)
     {
-        skip(test, "48", name, skip_reason("FIFOs"));
+        skip(test, ++label, name, skip_reason("FIFOs"));
         return;
     }
 #if !defined(_WIN32)
-    const auto fx48 = root / "v48";
-    const auto fifo = fx48 / "pipe";
-    std::filesystem::create_directories(fx48);
+    const auto fx_fifo = root / "stream-fifo";
+    const auto fifo = fx_fifo / "pipe";
+    std::filesystem::create_directories(fx_fifo);
     ::mkfifo(fifo.c_str(), 0600);
     std::thread writer([fifo, manifest_text] {
         std::ofstream out(fifo, std::ios::binary);
@@ -160,20 +162,21 @@ void test_verify_streams(tsubakit::test_instance &test)
     result = test.verify({fifo, "-u", "sha256", "-o", "-"}, slow);
     writer.join();
     const auto got = tsubakit::result_lines(result.out);
-    check(test, "48", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::field(result.out, "Changed") == "0" &&
               got.size() == 1 && got.front() == want,
           result,
           " (124 means it hung) result=" + (got.empty() ? "" : got.front()));
 #endif
 }
-// ---------------------------------------------------------------- 49-52
+// ------------------------------------------------ Read a key file as text
 
 void test_text_key(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("49-52 Read a key file as text");
-    const auto fx = root / "t49";
+    test_label label("TEXTKEY");
+    tsubakit::section("Read a key file as text");
+    const auto fx = root / "text-key";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto key_crlf = root / "key-text-crlf";
     tsubakit::write(key_crlf, "a\r\nb\r\n");
@@ -201,7 +204,7 @@ void test_text_key(tsubakit::test_instance &test)
         test.sum({"hmac_sha256", file_a, "-K", tail_mix, "--text"});
     const auto r_tail_ref = test.sum({"hmac_sha256", file_a, "-k", "a"});
     check(
-        test, "49", name,
+        test, ++label, name,
         !want.empty() && tsubakit::result_lines(r_plain.out) != want &&
             tsubakit::result_lines(r_text.out) == want &&
             tsubakit::result_lines(r_lf.out) == want &&
@@ -226,7 +229,7 @@ void test_text_key(tsubakit::test_instance &test)
         test.sum({"hmac_sha256", file_a, "-k", "a\r\nb", "--text"});
     const auto r_plain_digest = test.sum({"sha256", file_a, "--text"});
     check(
-        test, "50", name,
+        test, ++label, name,
         tsubakit::result_lines(r_stdin.out) == want && r_stdin.rc == 0 &&
             r_literal.rc == 0 &&
             tsubakit::result_lines(r_literal.out) != want &&
@@ -249,7 +252,7 @@ void test_text_key(tsubakit::test_instance &test)
     const auto r_flag =
         test.verify({manifest, "-K", key_crlf, "--text", "-o", "-"});
     const auto r_no_flag = test.verify({manifest, "-K", key_crlf, "-o", "-"});
-    check(test, "51", name,
+    check(test, ++label, name,
           r_flag.rc == 0 && tsubakit::field(r_flag.out, "Changed") == "0" &&
               tsubakit::field(r_flag.out, "Errors") == "0" &&
               r_no_flag.rc == 0 &&
@@ -267,7 +270,7 @@ void test_text_key(tsubakit::test_instance &test)
         test.sum({"hmac_sha256", file_a, "-K", key_crlf, "-T"});
     const auto r_no_key = test.sum({"hmac_sha256", file_a, "--text"});
     const auto r_help = test.run({"--help"});
-    check(test, "52", name,
+    check(test, ++label, name,
           r_twice.rc == 64 &&
               tsubakit::contains(r_twice.err, "Too many repetitions") &&
               tsubakit::result_lines(r_short.out) == want &&

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 //
-// Black-box provider ABI tests: every case corresponds to one promise in
-// docs/PROVIDER-ABI.md, and each one builds a real module from
+// Black-box provider ABI tests: each case builds a real module from
 // include/dynamic_provider_header.hpp and loads it into a child process.
 //
 // What cannot live here: memory ownership, `noexcept` and cross-allocator free

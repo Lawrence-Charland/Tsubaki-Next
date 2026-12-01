@@ -21,8 +21,8 @@ of installing providers, see [USAGE.md](USAGE.md#dynamic-algorithms).
 
 The part of this contract a running process can observe — which symbols may be
 missing, what the loader rejects, how a failure becomes a `DPF Error:` line
-without changing an exit status — is checked by the `abi` suite of
-`tsubaki-tests`, which builds modules on the spot.
+without changing an exit status — is covered by the `abi` suite of
+`tsubaki-tests`.
 
 ## Contents
 

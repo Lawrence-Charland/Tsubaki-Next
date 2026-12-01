@@ -138,15 +138,15 @@ April_ — purely personal preference — and has nothing to do with checksummin
 ## Status
 
 A single-author project; there has been no security audit, and no CI or fuzzing
-has been added yet. Correctness rests on three black-box suites in one test
-binary, `tsubaki-tests`: the contract tests (`tsubaki-tests general`), the
-provider ABI tests (`tsubaki-tests abi`, which build real modules with a C++
-compiler) and the differential tests (`tsubaki-tests differential`) against
-coreutils and OpenSSL. `tsubaki-tests all` runs the three in one go, and `ctest`
-runs them too; configure with `-DBUILD_TESTING=ON` to build the binary.Two invariants stand behind them: manifest
-lines match coreutils, and the report keys are frozen. The built-in algorithms
-all go through OpenSSL; dynamic providers are third-party code, so read a
-module's `Source:` line and its script with `tsubaki algo` before trusting it.
+has been added yet. The tests cover basic behavior, the provider ABI contract,
+and differential checks of the built-in algorithms. The test program's own
+usage and output are not guaranteed to stay stable. Two invariants stand:
+manifest lines match coreutils, and the report keys are frozen. The built-in
+algorithms all go through OpenSSL; dynamic providers are third-party code, so
+read a module's `Source:` line and its script with `tsubaki algo` before
+trusting it.
+
+The test binary is built with `-DBUILD_TESTING=ON` and run with `ctest`.
 
 ## License
 

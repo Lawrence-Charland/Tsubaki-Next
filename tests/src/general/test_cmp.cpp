@@ -16,12 +16,13 @@
 
 namespace tsubakit::general
 {
-// ---------------------------------------------------------------- 31-37
+// ------------------------------------------------ Compare
 
 void test_cmp(tsubakit::test_instance &test)
 {
     const auto &root = test.root();
-    tsubakit::section("31-37 Compare");
+    test_label label("CMP");
+    tsubakit::section("Compare");
     const auto fx = root / "c";
     std::filesystem::create_directories(fx);
     const std::string same(64, 'a');
@@ -44,7 +45,7 @@ void test_cmp(tsubakit::test_instance &test)
     run_options in_fx;
     in_fx.cwd = fx;
     auto result = test.cmp({left, right}, in_fx);
-    check(test, "31", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::contains(result.out, "[=] /p/same") &&
               tsubakit::contains(result.out, "[!] /p/changed") &&
               !tsubakit::contains(result.out, "[!] /p/same") &&
@@ -54,7 +55,7 @@ void test_cmp(tsubakit::test_instance &test)
 
     name = "same checksum elsewhere: one group of L and R paths";
     result = test.cmp({left, right, "-o", "-"});
-    check(test, "32", name,
+    check(test, ++label, name,
           result.rc == 0 &&
               tsubakit::contains(result.out, "[D][1][L]/p/moved\n") &&
               tsubakit::contains(result.out, "[D][1][R]/p/moved-here\n") &&
@@ -73,7 +74,7 @@ void test_cmp(tsubakit::test_instance &test)
             std::toupper(static_cast<unsigned char>(character)));
     tsubakit::write(h_right, upper_same + " /u/one\n");
     result = test.cmp({h_left, h_right, "-o", "-"});
-    check(test, "33", name,
+    check(test, ++label, name,
           result.rc == 0 && tsubakit::contains(result.out, "[=] /u/one") &&
               !tsubakit::contains(result.out, "[!] /u/one"),
           result);
@@ -85,7 +86,7 @@ void test_cmp(tsubakit::test_instance &test)
     tsubakit::write(empty, "");
     result = test.cmp({bad, empty, "-o", "-"});
     const auto errors_at = result.out.find("[E] Error messages:");
-    check(test, "34", name,
+    check(test, ++label, name,
           result.rc == 1 && count_of(result.out, "[E] Value:") == 2 &&
               errors_at != std::string::npos &&
               tsubakit::contains(result.out, "[=] Matched:") &&
@@ -98,7 +99,7 @@ void test_cmp(tsubakit::test_instance &test)
     tsubakit::write(dup_left, same + " /u/same\n" + same + " /u/same\n");
     tsubakit::write(dup_right, same + " /u/same\n");
     result = test.cmp({dup_left, dup_right, "-o", "-"});
-    check(test, "35", name,
+    check(test, ++label, name,
           result.rc == 0 && count_of(result.out, "[=] /u/same") == 1 &&
               !tsubakit::contains(result.out, "[U][L]/u/same"),
           result);
@@ -109,7 +110,7 @@ void test_cmp(tsubakit::test_instance &test)
     tsubakit::write(clash_left, same + " /u/clash\n" + changed + " /u/clash\n");
     tsubakit::write(clash_right, "");
     result = test.cmp({clash_left, clash_right, "-o", "-"});
-    check(test, "36", name,
+    check(test, ++label, name,
           result.rc == 64 && tsubakit::contains(result.err, "more than once"),
           result);
 
@@ -118,7 +119,7 @@ void test_cmp(tsubakit::test_instance &test)
     tsubakit::write(kept, same + " /u/kept\n");
     const auto r_left = test.cmp({kept, right, "-o", kept});
     const auto r_right = test.cmp({left, kept, "-o", kept});
-    check(test, "37", name,
+    check(test, ++label, name,
           r_left.rc == 64 && r_right.rc == 64 &&
               tsubakit::contains(r_left.err, "input files") &&
               read_text(kept) == same + " /u/kept\n",
