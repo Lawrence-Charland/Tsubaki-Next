@@ -245,7 +245,7 @@ void test_manifest_lines(tsubakit::test_instance &test)
             r_report.out, "# Changed files:\n# new\\nline.txt\n");
         const bool stray = tsubakit::contains(r_report.out, "\nline.txt\n");
         check(test, ++label, name,
-              r_report.rc == 0 && name_ok && !stray, r_report,
+              r_report.rc == 2 && name_ok && !stray, r_report,
               std::string(stray ? "stray=yes" : "stray=no") +
                   " report=" + r_report.out);
     }

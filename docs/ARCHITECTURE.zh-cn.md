@@ -377,6 +377,7 @@ iostream。有两处仍然落在真实文件描述符上：进度行用 `termina
 | --- | --- | --- |
 | `TSUBAKI_SUCCESS` | 0 | — |
 | `TSUBAKI_HASH_ERROR` | 1 | — |
+| `TSUBAKI_VERIFY` | 2 | — |
 | `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
 | `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
 | `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
@@ -385,7 +386,8 @@ iostream。有两处仍然落在真实文件描述符上：进度行用 `termina
 | `TSUBAKI_TERMINATED` | 250 | — |
 | `TSUBAKI_UNEXPECTED` | 255 | — |
 
-`interrupted` 优先于 `errors`；写失败之前，管道读端消失会先让 `SIGPIPE` 杀掉进程。
+`interrupted` 优先于 `errors`，`errors` 又优先于校验结果的 `2`；写失败之前，
+管道读端消失会先让 `SIGPIPE` 杀掉进程。
 
 ## 数据流示例
 

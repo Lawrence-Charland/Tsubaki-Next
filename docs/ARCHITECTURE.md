@@ -454,6 +454,7 @@ and to the `sysexits` name where there is one.
 | --- | --- | --- |
 | `TSUBAKI_SUCCESS` | 0 | — |
 | `TSUBAKI_HASH_ERROR` | 1 | — |
+| `TSUBAKI_VERIFY` | 2 | — |
 | `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
 | `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
 | `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
@@ -462,8 +463,8 @@ and to the `sysexits` name where there is one.
 | `TSUBAKI_TERMINATED` | 250 | — |
 | `TSUBAKI_UNEXPECTED` | 255 | — |
 
-`interrupted` wins over `errors`; `SIGPIPE` kills the process before a write
-failure is reported.
+`interrupted` wins over `errors`, which wins over the `verify` result of `2`;
+`SIGPIPE` kills the process before a write failure is reported.
 
 ## Data flow example
 

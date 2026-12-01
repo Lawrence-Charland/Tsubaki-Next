@@ -48,8 +48,8 @@ void test_verify(tsubakit::test_instance &test)
               " default_created=" +
               (std::filesystem::exists(produced) ? "yes" : "no"));
 
-    name = "a modified file: Changed 1, exit still 0, the output holds the new "
-           "checksums";
+    name = "a modified file: Changed 1, exit 2, and the refreshed listing "
+           "then verifies as 0";
     tsubakit::write(file_a, "changed\n");
     const auto out = root / "checked.txt";
     result = test.verify({manifest, "-o", out});
@@ -58,18 +58,19 @@ void test_verify(tsubakit::test_instance &test)
     const auto new_digest = tsubakit::digest(file_a);
     const auto r_again = test.verify({out, "-o", "-"});
     check(test, ++label, name,
-          result.rc == 0 && tsubakit::field(report, "Changed") == "1" &&
+          result.rc == 2 && tsubakit::field(report, "Changed") == "1" &&
               tsubakit::field(report, "Unsure") == "0" &&
               tsubakit::contains(report, "# " + tsubakit::pstr(file_a)) &&
               tsubakit::contains(report,
                                  new_digest + "  " + tsubakit::pstr(file_a)) &&
-              tsubakit::field(r_again.out, "Changed") == "0",
+              tsubakit::field(r_again.out, "Changed") == "0" &&
+              r_again.rc == 0,
           result,
           " changed=" + tsubakit::field(report, "Changed") +
               " on_second_run=" + tsubakit::field(r_again.out, "Changed"));
 
     name = "<NONE> lines count as unsure and still get hashed; a line without "
-           "a checksum is an error";
+           "a checksum is an error, which outranks the verify code";
     const auto unsure_manifest = root / "unsure.txt";
     tsubakit::write(unsure_manifest, sha256_header + "<NONE> " +
                                          tsubakit::pstr(file_b) + "\n" +
@@ -145,7 +146,7 @@ void test_verify(tsubakit::test_instance &test)
     const auto r_nokey = test.verify({keyed, "-o", "-"});
     check(test, ++label, name,
           r_good.rc == 0 && tsubakit::field(r_good.out, "Changed") == "0" &&
-              r_bad.rc == 0 && tsubakit::field(r_bad.out, "Changed") == "1" &&
+              r_bad.rc == 2 && tsubakit::field(r_bad.out, "Changed") == "1" &&
               r_nokey.rc == 64 &&
               tsubakit::contains(r_nokey.err, "needs a key"),
           "rc: good=" + std::to_string(r_good.rc) +
@@ -169,8 +170,8 @@ void test_verify(tsubakit::test_instance &test)
           " changed=" + tsubakit::field(result.out, "Changed") +
               " lines=" + std::to_string(tsubakit::count_results(result.out)));
 
-    name = "a path that cannot be hashed: Failed 1, unsure 1, exit 1, and "
-           "<NONE> in the refreshed listing";
+    name = "a path that cannot be hashed: Failed 1, unsure 1, exit 1 rather "
+           "than 2, and <NONE> in the refreshed listing";
     if (is_windows)
     {
         skip(test, ++label, name, skip_reason("mode bits or /proc/self/mem"));

@@ -324,6 +324,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INTERRUPTED;
     if (!result.errors.empty())
         return TSUBAKI_HASH_ERROR;
+    if (verify && (!result.changed.empty() || !result.unsure.empty()))
+        return TSUBAKI_VERIFY;
     return TSUBAKI_SUCCESS;
 }
 } // namespace tsubaki

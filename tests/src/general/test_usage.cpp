@@ -39,7 +39,7 @@ void test_use_algo(tsubakit::test_instance &test)
     auto r_forced = test.verify({stale, "-u", "sha256", "-o", "-"});
     check(
         test, ++label, name,
-        r_header.rc == 0 && tsubakit::field(r_header.out, "Changed") == "1" &&
+        r_header.rc == 2 && tsubakit::field(r_header.out, "Changed") == "1" &&
             r_forced.rc == 0 &&
             tsubakit::field(r_forced.out, "Changed") == "0" &&
             tsubakit::field(r_forced.out, "Unsure") == "0" &&
@@ -83,7 +83,7 @@ void test_use_algo(tsubakit::test_instance &test)
     result = test.verify({manifest, "-u", "none", "-o", "-"});
     const auto none_lines = lines_starting_with(result.out, "<NONE> ");
     check(test, ++label, name,
-          result.rc == 0 && none_lines.size() == 2 &&
+          result.rc == 2 && none_lines.size() == 2 &&
               tsubakit::field(result.out, "Algorithm") == "none" &&
               tsubakit::field(result.out, "Not hashed") == "2" &&
               tsubakit::field(result.out, "Hashed") == "0" &&
@@ -255,7 +255,7 @@ void test_text_key(tsubakit::test_instance &test)
     check(test, ++label, name,
           r_flag.rc == 0 && tsubakit::field(r_flag.out, "Changed") == "0" &&
               tsubakit::field(r_flag.out, "Errors") == "0" &&
-              r_no_flag.rc == 0 &&
+              r_no_flag.rc == 2 &&
               tsubakit::field(r_no_flag.out, "Changed") == "1",
           "rc: flag=" + std::to_string(r_flag.rc) +
               " plain=" + std::to_string(r_no_flag.rc) +
