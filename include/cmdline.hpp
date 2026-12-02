@@ -33,6 +33,7 @@ namespace tsubaki
     X(version)                                                                 \
     X(list_alg)                                                                \
     X(help)                                                                    \
+    X(no_dpf)                                                                  \
     X(comp)                                                                    \
     X(key)                                                                     \
     X(key_file)                                                                \
@@ -173,6 +174,14 @@ static inline ap_instance def_args()
                     {ap_defkey::explanations,"-C or --completions"},
                     {ap_defkey::long_name,"completions"},
                     {ap_defkey::short_name,"C"},
+                }
+            ),ap_entry(
+                cmdline_entry::no_dpf,
+                ap_type::flag,
+                {
+                    {ap_defkey::group, cmdline_group::general},
+                    {ap_defkey::explanations,"--no-dpf"},
+                    {ap_defkey::long_name,"no-dpf"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp

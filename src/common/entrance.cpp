@@ -9,6 +9,7 @@
 #include "inquirements.hpp"
 #include "utilities.hpp"
 
+#include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -57,15 +58,26 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         return TSUBAKI_INVALID_OPERATION;
     }
 #endif
-    auto dpf_errors = dpf_instance::ins().show_errors();
-    if (!dpf_errors.empty())
-        for (auto error : dpf_errors)
-            es << "DPF Error: " << error << std::endl;
     argparser::ap_instance cmdline = def_args();
     cmdline.pre_parse(args);
     cmdline.evaluate(cmdline_group::general);
     const std::string program =
         from_fs_path(to_fs_path(std::string(cmdline.argv_zero())).filename());
+
+    dpf_instance::allow =
+        !static_cast<bool>(cmdline.entry(cmdline_entry::no_dpf).repetition);
+    try
+    {
+        auto dpf_errors = dpf_instance::ins().show_errors();
+        if (!dpf_errors.empty())
+            for (auto error : dpf_errors)
+                es << "DPF Error: " << error << std::endl;
+    }
+    catch (const std::exception &e)
+    {
+        es << "DPF Error: what(): " << e.what() << std::endl;
+        dpf_instance::allow = false;
+    }
 
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)

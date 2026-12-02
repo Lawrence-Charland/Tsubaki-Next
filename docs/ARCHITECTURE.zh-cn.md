@@ -73,8 +73,10 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 `std::clog`）交给它；核心代码不读写全局 iostream。`tsubaki_entrance()`
 （`src/common/entrance.cpp`）用
 `include/cmdline.hpp` 里 `def_args()` 的定义解析 `general` 组——`subcmd`
-位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`。四个
-标志在校验之前处理。`fine()` 校验完 `general` 后，`subcmd` 选择 `sum_main()`、
+位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`、`--no-dpf`。
+四个标志在校验之前处理；给了 `--no-dpf` 时，在扫描发生之前把
+`dpf_instance::allow` 置为 false。`fine()` 校验完 `general` 后，`subcmd` 选择
+`sum_main()`、
 `verify_main()`、`cmp_main()` 或 `algo_info()`；其它值退出 64。`sum` 模式下，
 `-r`/`--record` 的取值会变成 `# Argument:` 行交给 `sum_main()` 写在清单末尾，同时
 用 `add_token()`、`reparse()` 塞回命令行，让本次运行也生效；其它子命令一律拒绝这个
@@ -139,7 +141,7 @@ Tsubaki-Next 只用 `ap_instance`、`ap_entry`、`ap_defkey`；
   落到谁手里；`evaluate(group)` 只处理一个组。
 
 `include/cmdline.hpp` 里的条目可以同时属于多个组：`general` 放 `subcmd`、
-`--help`、`--version`、`--algorithm`、`--completions`；`key-file`、`key`、`text`、
+`--help`、`--version`、`--algorithm`、`--completions`、`--no-dpf`；`key-file`、`key`、`text`、
 `threads`、`verbose` 属于 `sum` 和 `verify`；`output` 属于 `sum`、`verify` 和
 `cmp`；`sum` 还有 excludes、lists、follow-symlinks、force-rescan、algorithm、files；`sum_int` 放
 内部的 `verify_sumint` 标志；`verify` 加 `to_verify` 和 `use_algo`；`cmp` 加
@@ -236,7 +238,9 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把�
 （`include/dpframework.hpp`）里，构造函数是私有的：唯一的入口是
 `dpf_instance::ins()`，它在首次调用时构造对象，之后一直交出同一个。
 
-- 构造函数按 `:`（Windows 上是 `;`）切分 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，
+- `dpf_instance::allow` 为 false 时构造函数直接返回，`--no-dpf` 设的就是它：
+  不读环境变量、不加载模块，`errors` 保持为空。
+- 否则按 `:`（Windows 上是 `;`）切分 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，
   丢掉空段，然后用 `dirscanner` 逐个遍历，所以扫描是递归的，且不跟随指向目录的
   软链接。路径不存在或不是目录时 `dirscanner` 抛 `std::invalid_argument`，
   构造函数按路径接住、记成一条 `error_entry` 放进 `errors`，然后继续。
@@ -285,7 +289,8 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把�
 每个调用者都复用那张表：`sum` 与 `verify` 共用一次扫描，尽管 `verify` 会构造两个
 `checksum_api`（自己那个加上内部 `sum` 的那个）；`-a` 和 `-C` 也复用它，不再各自造
 一个。加载失败因此每个模块只记一次，而不是每次查找一次。但入口在越过空参数与双击
-检查之后、解析任何参数之前就调了 `ins()`，所以扫描不再只属于需要 provider 的命令：`--help`、`--version`、
+检查之后先解析 `general` 组（扫描之前就得知道 `--no-dpf`），然后才调 `ins()`，所以
+扫描不再只属于需要 provider 的命令：`--help`、`--version`、
 `cmp` 和只用内建算法的运行同样会走这些目录，也照样打印那些 `DPF Error:` 行——一行是
 `DPF Error:` 加上 `error_entry` 的
 `Value: <码>, Message: <文本>, Operation: <失败在哪>`，码是按失败类型选的
@@ -465,7 +470,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `tsubaki::work_result` | class | — | `run()` 返回的值快照，带 `print()`；不引用 manager |
 | `tsubaki::checksum_api` | class | — | 解析字面算法名、持有密钥，回答 `hashing()` / `keyed()` / `name()`，把 `calc()` 分到摘要路径、MAC 路径或 provider |
 | `tsubaki::checksum_error` | enum class | — | `checksum_api` 不可用的原因：`none`、`unknown_algorithm`、`missing_key`、`invalid_key` |
-| `tsubaki::dpf_instance` | class | — | `ins()` 首次调用时构造唯一实例，在那里扫描 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，把 provider 名字映射到已加载模块；加载失败记进 `errors`，由入口打印 |
+| `tsubaki::dpf_instance` | class | — | `ins()` 首次调用时构造唯一实例；`allow` 控制是否扫描，扫描把 provider 名字映射到已加载模块，加载失败记进 `errors`，由入口打印 |
 | `tsubaki::provider` | struct | — | 一个已经 `dlopen` 的模块：句柄、已经解析到的符号，以及停在哪个 `provider_msg` |
 | `tsubaki::provider_msg` | enum class | — | `success`、`not_a_provider`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步 |
 | `tsubaki::task_token` | struct | — | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空） |

@@ -52,6 +52,10 @@ checked before validation, so they also win over every argument error: running
 are given, `--help` wins over `--version`, both win over `--algorithm`, and
 that one wins over `--completions`.
 
+`--no-dpf` is read from the same group: it turns the dynamic provider scan off
+for this run (see [Dynamic algorithms](#dynamic-algorithms)), may sit beside
+those four flags or a subcommand, and on its own still needs a subcommand.
+
 A command line with no arguments at all is special: on Windows the exe writes a
 two-line hint to stderr, waits for a key, and exits `64` — a double-clicked exe
 would otherwise close its console before anyone could read an error. On other
@@ -61,7 +65,7 @@ the same `64`.
 Everything up to [Verifying](#verifying) describes `sum`; `verify` reuses the
 checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-T`, `-o` and `-u`
 options. `cmp` reuses the same format, but takes two files and only the `-o` and
-`-c` options. `algo` takes no options and no file, only an
+`-c` options. `algo` takes no options of its own and no file, only an
 algorithm name.
 
 `algorithm` is a positional, and so is every input that follows it. An input is
@@ -135,6 +139,11 @@ POSIX, `.dll` on Windows. List the directories in
 walked recursively and every file whose extension matches is tried as a
 provider (`libx.so.1` is skipped). Empty segments are ignored.
 
+`--no-dpf` skips the scan for this run: the variable is not read, no module is
+loaded and no `DPF Error:` line is printed. `-a` then lists only the built-ins,
+`-C` leaves out provider names and their options, and a provider name no longer
+resolves in `sum`, `verify` or `algo`.
+
 Release tarballs carry the providers already built for the target, in a
 `providers/` directory next to the binary, so pointing that variable at it is
 enough to get every one of them.
@@ -190,9 +199,10 @@ module unless you know where the file came from.
   status and never interrupts a run: the command finishes with the same results
   it would have produced without the module. What it does do is announce itself
   on every run, so the user cannot miss it. Once
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set, every invocation scans those
-  directories at startup — `--help`, `--version`, `-a`, `-C` and runs that stay
-  on a built-in algorithm included — and each problem is one `DPF Error:` line
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--no-dpf` is absent, every
+  invocation scans those directories at startup — `--help`, `--version`, `-a`,
+  `-C` and runs that stay on a built-in algorithm included — and each problem
+  is one `DPF Error:` line
   on stderr, printed before any other output, shaped
   `Value: <code>, Message: <standard text>, Operation: <what failed>`. The code
   is a `std::errc` value chosen for the failure: `invalid_argument` for a path
@@ -238,6 +248,7 @@ the modules that take no arguments come first.
 | `-V`, `--version`               | print the version and exit, in the form described under [Version output](#version-output)                                                                             |
 | `-a`, `--algorithm`             | print the algorithms, whether each one is keyed, whether a provider takes extra arguments, and for a provider the module it came from, then exit; needs no subcommand |
 | `-C`, `--completions`           | print words for shell completion, then exit; needs no subcommand                                                                                                      |
+| `--no-dpf`                      | skip the dynamic provider scan for this run; accepted by every subcommand and beside the four general flags (see [Dynamic algorithms](#dynamic-algorithms))            |
 | `-v`, `--verbose`               | live progress indicator on stderr                                                                                                                                     |
 | `-t<n>`, `--thread=<n>`         | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown)                                                                                   |
 | `-k<key>`, `--key=<key>`        | secret key for the keyed algorithms; ignored with a warning by the others                                                                                             |
@@ -262,8 +273,8 @@ rescan all come from the checksum file. That file may be `-` for stdin or a
 FIFO, but the `Algorithm:` header cannot then be prefetched, so an input that
 is not a regular file requires `-u`.
 
-`cmp` accepts only `-o` and `-c`. It never hashes anything, so it takes no
-algorithm, key, thread or scan option; `-v`, `-t`, `-k`, `-K`, `-T`,
+`cmp` accepts only `-o` and `-c`, plus the global `--no-dpf`. It never hashes
+anything, so it takes no algorithm, key or thread option; `-v`, `-t`, `-k`, `-K`, `-T`,
 `-e`, `-l`, `-s` and `-f` are rejected with exit status 64. Its two positionals
 are the result files to compare, not paths to hash.
 
@@ -546,7 +557,8 @@ kills the process.
 `-C` (or `--completions`) prints one line and exits: every option name — the
 built-in ones and the ones a provider declares — plus every built-in algorithm
 and every loaded provider, separated by spaces. Like `-a` it needs no
-subcommand.
+subcommand. With `--no-dpf` the option names are all still there; the provider
+names and their argument switches are not.
 
 ```sh
 tsubaki -C                        # the line, space separated

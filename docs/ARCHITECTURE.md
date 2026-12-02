@@ -77,9 +77,10 @@ maps an escaped exception to 255, and hands it the four standard streams
 (`std::cin`, `std::cout`, `std::cerr`, `std::clog`); the core reads or writes
 no global iostream. `tsubaki_entrance()` (`src/common/entrance.cpp`)
 parses the `general` group — the `subcmd` positional plus `--help`,
-`--version`, `--algorithm` and `--completions` — from `def_args()` in
-`include/cmdline.hpp`. The four flags are handled before validation. After
-`fine()` validates `general`, `subcmd` selects one of `sum_main()`,
+`--version`, `--algorithm`, `--completions` and `--no-dpf` — from `def_args()`
+in `include/cmdline.hpp`. The four flags are handled before validation;
+`--no-dpf`, when given, sets `dpf_instance::allow` to false before the scan
+runs. After `fine()` validates `general`, `subcmd` selects one of `sum_main()`,
 `verify_main()`, `cmp_main()` or `algo_info()`; anything else exits 64. In
 `sum` mode the `-r`/`--record` values become `# Argument:` lines that
 `sum_main()` appends to the manifest, and are pushed back onto the command line
@@ -160,7 +161,8 @@ command line.
   `evaluate(group)` restricts this to one group.
 
 Entries in `include/cmdline.hpp` may join several groups: `general` holds
-`subcmd`, `--help`, `--version`, `--algorithm`, `--completions`; `key-file`,
+`subcmd`, `--help`, `--version`, `--algorithm`, `--completions`, `--no-dpf`;
+`key-file`,
 `key`, `text`,
 `threads` and `verbose` belong to `sum` and `verify`; `output` joins `sum`,
 `verify` and `cmp`; `sum` also has excludes, lists, follow-symlinks,
@@ -275,7 +277,10 @@ the loading, and its constructor is private: `dpf_instance::ins()` is the only
 way in, and it builds the object on first use and hands out the same one after
 that.
 
-- The constructor splits `TSUBAKI_DYNAMIC_PROVIDER_PATHS` on `:` (`;` on
+- The constructor returns at once when `dpf_instance::allow` is false, which
+  is what `--no-dpf` sets: the variable is not read, no module is loaded and
+  `errors` stays empty.
+- Otherwise it splits `TSUBAKI_DYNAMIC_PROVIDER_PATHS` on `:` (`;` on
   Windows), drops empty segments, and walks each one with `dirscanner`, so the
   scan is recursive and does not follow symlinked directories. `dirscanner` rejects a path that does
   not exist or is not a directory with `std::invalid_argument`; the constructor
@@ -337,9 +342,10 @@ the first caller and every later one reuses the same map: `sum` and `verify`
 share a single scan even though `verify` builds two `checksum_api` objects (its
 own and the one inside the internal `sum`), and `-a` and `-C` reuse it too
 instead of building one of their own. That is also why a loader failure is
-recorded once per module and not once per lookup. The entrance calls `ins()`
-once past the empty-argument and double-click checks, before it parses
-anything, so the scan is no longer limited to the commands
+recorded once per module and not once per lookup. The entrance parses the
+`general` group right after the empty-argument and double-click checks — it
+needs `--no-dpf` before the scan — and then calls `ins()`, so the scan is no
+longer limited to the commands
 that resolve a provider: `--help`, `--version`, `cmp` and runs that stay on
 built-in algorithms walk the same directories and print the same `DPF Error:`
 lines. Each line is `DPF Error:` followed by the `error_entry` form
@@ -559,7 +565,7 @@ with the clock.
 | `tsubaki::work_result` | class | — | value snapshot returned by `run()`, with `print()`; it holds no reference to the manager |
 | `tsubaki::checksum_api` | class | — | resolves a literal algorithm name, holds the key, answers `hashing()` / `keyed()` / `name()`, declares a provider's extra arguments through `check_args()`, and routes `calc()` to the digest path, the MAC path or a provider |
 | `tsubaki::checksum_error` | enum class | — | why a `checksum_api` is unusable: `none`, `unknown_algorithm`, `missing_key`, `invalid_key` |
-| `tsubaki::dpf_instance` | class | — | `ins()` builds the one instance on first use; scanning `TSUBAKI_DYNAMIC_PROVIDER_PATHS` there maps provider names to loaded modules, and load failures land in `errors`, which the entrance prints |
+| `tsubaki::dpf_instance` | class | — | `ins()` builds the one instance on first use; `allow` gates the scan, which maps provider names to loaded modules and lands load failures in `errors`, which the entrance prints |
 | `tsubaki::provider` | struct | — | one `dlopen`ed module: its handle, the symbols resolved so far, and the `provider_msg` of the step that stopped it |
 | `tsubaki::provider_msg` | enum class | — | `success`, `not_a_provider`, `dlsym_fail`, `refused` or `unknown`: how far a module got |
 | `tsubaki::task_token` | struct | — | the path a worker processes plus the checksum read from the listing, empty outside rescan mode |

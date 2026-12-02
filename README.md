@@ -40,6 +40,9 @@ lists what it contains.
 module accepts; to write one yourself, see the
 [provider contract](docs/PROVIDER-ABI.md).
 
+`--no-dpf` turns the provider scan off for one run; the details are under
+[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms).
+
 ## Quick start
 
 Prebuilt binaries are on the

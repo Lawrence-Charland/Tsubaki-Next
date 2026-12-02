@@ -66,7 +66,8 @@ std::vector<std::string> sorted(std::vector<std::string> items);
     X(verify_streams)                                                          \
     X(text_key)                                                                \
     X(completion)                                                              \
-    X(crlf)
+    X(crlf)                                                                    \
+    X(dpf)
 
 #define GENERAL_TESTER_DECLARE(name) void test_##name(test_instance &test);
 GENERAL_TESTER_LIST(GENERAL_TESTER_DECLARE)

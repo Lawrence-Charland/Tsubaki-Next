@@ -46,6 +46,7 @@ General:
   -V, --version               print the version
   -a, --algorithm             list algorithms and exit
   -C, --completions           print words for shell completion and exit
+  --no-dpf                    skip the dynamic provider scan for this run
 
 Options (sum, verify):
   -v, --verbose               progress on stderr

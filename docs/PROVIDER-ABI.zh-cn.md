@@ -285,7 +285,8 @@ provider 条目又先于文件列表认领 token。
 ## 加载器怎么对待模块
 
 可观察的那一侧——非目录路径、内建名字或必需符号缺失都会在每次运行打一行
-`DPF Error:`（退出码不变），加载不了或缺 `tsubaki_provider_name` 的文件被静默跳过，
+`DPF Error:`（退出码不变；`--no-dpf` 跳过扫描，这些行都不会出现），加载不了或缺
+`tsubaki_provider_name` 的文件被静默跳过，
 两个重名模块先加载者胜，进了表的模块永不被卸载——见
 [动态算法](USAGE.zh-cn.md#动态算法)。加载器那一侧见
 [ARCHITECTURE.zh-cn.md](ARCHITECTURE.zh-cn.md#动态-provider)。

@@ -30,6 +30,9 @@
 `tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
 [provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
 
+`--no-dpf` 在单次运行里关掉 provider 扫描，细节见
+[动态算法](docs/USAGE.zh-cn.md#动态算法)。
+
 ## 快速开始
 
 预编译二进制在[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)：

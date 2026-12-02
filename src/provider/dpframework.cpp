@@ -176,6 +176,8 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
 
 dpf_instance::dpf_instance()
 {
+    if (!allow)
+        return;
     search_paths =
         get_env_arr(TSUBAKI_PROVIDERS_ENV_NAME, search_path_separator);
     for (auto &path : search_paths)

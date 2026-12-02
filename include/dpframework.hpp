@@ -71,6 +71,7 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     dpf_instance();
 
   public:
+    inline static bool allow = true;
     const provider not_found;
     inline static const dpf_instance &ins()
     {

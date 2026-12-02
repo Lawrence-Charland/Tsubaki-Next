@@ -345,7 +345,8 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 The observable side — a non-directory path, a built-in name or a missing
 required symbol producing a `DPF Error:` line on every run (exit status
-unchanged), a file that cannot be loaded or lacks `tsubaki_provider_name` being
+unchanged; `--no-dpf` skips the scan and silences them), a file that cannot be
+loaded or lacks `tsubaki_provider_name` being
 skipped silently, the first of two duplicate names winning, and loaded modules
 never being unloaded — is in
 [Dynamic algorithms](USAGE.md#dynamic-algorithms). The loader's side is in
