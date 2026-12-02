@@ -62,25 +62,29 @@ FetchContent_MakeAvailable(LC-ArgParser)
 
 # ---- provenance for `tsubaki -V` --------------------------------------------
 
-set(TSUBAKI_GIT_COMMIT "unknown")
-find_package(Git QUIET)
-if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-        OUTPUT_VARIABLE _tsubaki_sha
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET)
-    execute_process(
-        COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
-        WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-        OUTPUT_VARIABLE _tsubaki_dirty
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET)
-    if(NOT "${_tsubaki_sha}" STREQUAL "")
-        set(TSUBAKI_GIT_COMMIT "${_tsubaki_sha}")
-        if(NOT "${_tsubaki_dirty}" STREQUAL "")
-            string(APPEND TSUBAKI_GIT_COMMIT "-dirty")
+# A staged source tree has no .git, and the machine that builds the release
+# may have no git at all, so the build scripts pass the hash in.
+set(TSUBAKI_GIT_COMMIT "unknown" CACHE STRING "commit reported by `tsubaki -V`")
+if(TSUBAKI_GIT_COMMIT STREQUAL "unknown")
+    find_package(Git QUIET)
+    if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE _tsubaki_sha
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE _tsubaki_dirty
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET)
+        if(NOT "${_tsubaki_sha}" STREQUAL "")
+            set(TSUBAKI_GIT_COMMIT "${_tsubaki_sha}")
+            if(NOT "${_tsubaki_dirty}" STREQUAL "")
+                string(APPEND TSUBAKI_GIT_COMMIT "-dirty")
+            endif()
         endif()
     endif()
 endif()
