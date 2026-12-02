@@ -78,7 +78,7 @@ what a separated value does.
 
 | System                                      | Presets                                   | Notes                                                                                    |
 | ------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Linux, glibc or musl                        | `linux-gcc-debug`, `linux-gcc-release`    | prebuilt for all five architectures                                                      |
+| Linux, glibc or musl                        | `linux-gcc-debug`, `linux-gcc-release`    | prebuilt for all six architectures                                                       |
 | macOS 12+                                   | `macos-debug`, `macos-release`            | Xcode 16+, Apple toolchain, Homebrew's `openssl@3` found automatically                   |
 | FreeBSD 13+                                 | `freebsd-debug`, `freebsd-release`        | base clang; `pkg install openssl3`                                                       |
 | other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`            | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC`                                            |
