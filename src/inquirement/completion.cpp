@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "inquirements.hpp"
 #include "ap_script.hpp"
 #include "argparser.hpp"
 #include "checksum.hpp"
 #include "cmdline.hpp"
 #include "dpframework.hpp"
+#include "inquirements.hpp"
 
 #include <iostream>
 #include <string>
@@ -21,7 +21,12 @@ std::unordered_set<std::string> option_words()
     auto result = def_args().ls_options();
     // Must exist, or it is unexpected error.
     result.erase(result.find("--verify"));
+#if defined(_GLIBCXX_RELEASE) && _GLIBCXX_RELEASE < 16
+    for (const auto &word : mapper)
+        result.emplace(word.data(), word.size());
+#else
     result.insert(mapper.begin(), mapper.end());
+#endif
     auto dynamic_mapper = dpf_instance::ins().show_mapper();
     for (auto &look : dynamic_mapper)
     {
