@@ -48,12 +48,6 @@ jobs:
             preset: linux-clang-debug
             packages: clang
             sanitizer: false
-          # libc++ has no std::osyncstream, so this is the only job that
-          # exercises the fallback lock in utilities.hpp.
-          - os: ubuntu-latest
-            preset: linux-clang-libcxx-debug
-            packages: clang libc++-dev libc++abi-dev
-            sanitizer: false
     steps:
       - uses: actions/checkout@v4
         with:

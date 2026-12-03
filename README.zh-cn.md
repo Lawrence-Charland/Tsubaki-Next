@@ -69,14 +69,16 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 正式支持——每次 push 都会在 GitHub Actions 上跑：
 
-| 系统         | 预设                                                                                                     | 说明                                                       |
-| ------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Linux，glibc | `linux-gcc-debug`、`linux-gcc-release`、`linux-gcc-san`、`linux-clang-debug`、`linux-clang-libcxx-debug` | x86_64 和 aarch64；预编译包覆盖六个架构                    |
-| macOS 12+    | `macos-debug`、`macos-release`                                                                           | arm64 和 x86_64；Xcode 16+，自动找 Homebrew 的 `openssl@3` |
-| Windows 10+  | MSYS2 mingw64 原生构建；`windows-x86_64-debug` 从 POSIX 宿主交叉编译                                     | x86_64；推荐直接用预编译包                                 |
+| 系统         | 预设                                                                         | 说明                                                       |
+| ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Linux，glibc | `linux-gcc-debug`、`linux-gcc-release`、`linux-gcc-san`、`linux-clang-debug` | x86_64 和 aarch64；预编译包覆盖六个架构                    |
+| macOS 12+    | `macos-debug`、`macos-release`                                               | arm64 和 x86_64；Xcode 16+，自动找 Homebrew 的 `openssl@3` |
+| Windows 10+  | MSYS2 mingw64 原生构建；`windows-x86_64-debug` 从 POSIX 宿主交叉编译         | x86_64；推荐直接用预编译包                                 |
 
-标准库只支持 libstdc++ 和 libc++。Linux 上的 Clang 需要 20 或更新：clang 18 和
-19 把 `__cpp_concepts` 报成 201907L，libstdc++ 因而不提供 `std::expected`。
+标准库只支持 libstdc++ 和 libc++。libc++ 主要是为了适配 macOS；Linux + libc++
+也能编译、能跑，只是没有 CI——用 `linux-clang-libcxx-debug` 在本机验证。Linux
+上的 Clang 需要 20 或更新：clang 18 和 19 把 `__cpp_concepts` 报成 201907L，
+libstdc++ 因而不提供 `std::expected`。
 
 理论上支持——预设和代码路径都在，但由于作者对这些小众平台不熟悉，故 CI 不覆盖：
 
@@ -87,9 +89,9 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 | 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release`     | 要 OpenSSL 3.0+，LibreSSL 不行     |
 | Windows，MSVC                             | 无                                 | 没有预设，也没有 CI                |
 
-`linux-clang-debug` 和 `linux-clang-libcxx-debug` 是两个 Clang 预设，后者用
-libc++ 而不是 libstdc++。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，
-只用于本机跑。
+`linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
+代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
+本机跑。
 
 `windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
 直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建
