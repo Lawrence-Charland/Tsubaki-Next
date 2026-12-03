@@ -1,0 +1,3 @@
+[submodule "external/LC-ArgParser"]
+	path = external/LC-ArgParser
+	url = https://github.com/Lawrence-Charland/LC-ArgParser.git

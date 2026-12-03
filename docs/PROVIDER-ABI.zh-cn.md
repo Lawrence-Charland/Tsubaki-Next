@@ -180,8 +180,8 @@ tsubaki 自己打印，位于模块文本之上，永远写着模块的加载路
   [LC-ArgParser](https://github.com/Lawrence-Charland/LC-ArgParser) 的脚本语言，
   见它 `docs/USAGE.md` 的 “Script language”。`entry_name` 与 `entry_type`
   （positional、option 或 flag）是必需项，其余键都是 `ap_entry` 的字段名。
-  `CMakeLists.txt` 把该库固定在一个提交上，所以以那个提交里的文档为准，而不是仓库
-  最新版；从 2.1.3 起，推进这个锁定不会改变现有脚本的含义（见
+  `external/LC-ArgParser` 把该库固定在一个提交上，所以以那个提交里的文档为准，而
+  不是仓库最新版；从 2.1.3 起，推进这个锁定不会改变现有脚本的含义（见
   [参数脚本](#参数脚本)）。直接返回字面量即可；返回空指针是致命错误，状态码 70。
 - `tsubaki_take_args` 接收解析好的取值。数组保证与脚本声明的条目一一对应：条目数量
   恰好等于脚本定义的条目数，顺序也与定义顺序完全一致——下标 _i_ 永远是脚本里第 _i_
@@ -314,10 +314,10 @@ tsubaki 更新的头文件编译。
 `tsubaki_arg_definition` 里的脚本由 LC-ArgParser 解析，那是另一个项目，本身没有
 语义化版本管理。所以 Tsubaki-Next 锁定一个提交，而不是无条件追上游的最新版：跟着
 浮动引用走，provider 参数的含义可能在无人察觉的情况下变掉。锁定到哪个提交由
-`CMakeLists.txt` 决定，脚本语法以**那个提交**的 `docs/USAGE.md` 为准，而不是仓库
-的最新文档。
+`external/LC-ArgParser` 子仓库的 gitlink 决定，脚本语法以**那个提交**的
+`docs/USAGE.md` 为准，而不是仓库的最新文档。
 
-锁定的提交不是一成不变的：`CMakeLists.txt` 指向更新的提交时，锁就随之推进。从
+锁定的提交不是一成不变的：子仓库移到更新的提交时，锁就随之推进。从
 2.1.3 起保证的是**每一次推进**：新的锁定不会改变解析器读取 provider 脚本的方式。
 条目可用的语法与键名、取值如何切分成参数并按 `min_value_count`、
 `max_value_count`、`max_repetition` 计数、`--` 在哪里截断命令行，这些行为保持

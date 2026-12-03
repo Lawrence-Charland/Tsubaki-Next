@@ -59,10 +59,10 @@ cmake --build --preset linux-gcc-release
 ```
 
 The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
-it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default). The first configure
-fetches LC-ArgParser from GitHub and reuses that copy afterwards; without
-network access, point CMake at a local checkout with
-`-DFETCHCONTENT_SOURCE_DIR_LC-ARGPARSER=/path/to/LC-ArgParser`.
+it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default). LC-ArgParser comes
+from the `external/LC-ArgParser` submodule, so clone with `git clone
+--recursive`, or run `git submodule update --init` in an existing checkout;
+configure itself needs no network access.
 
 A first run:
 

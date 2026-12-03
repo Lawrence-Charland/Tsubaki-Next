@@ -46,9 +46,9 @@ cmake --build --preset linux-gcc-release
 ```
 
 二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
-`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`）。第一次 configure 会从 GitHub
-拉取 LC-ArgParser，之后复用；没有网络时用
-`-DFETCHCONTENT_SOURCE_DIR_LC-ARGPARSER=/path/to/LC-ArgParser` 指向本地副本。
+`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`）。LC-ArgParser 来自
+`external/LC-ArgParser` 子仓库：克隆时带 `--recursive`，已有检出里跑一次
+`git submodule update --init`；configure 本身不需要网络。
 
 跑一遍：
 

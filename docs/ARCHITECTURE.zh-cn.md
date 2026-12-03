@@ -127,7 +127,8 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 
 ## 命令行层
 
-解析交给 `LC-ArgParser`：一个独立的 C++17 库，由 CMake 拉取并作为源文件编入。
+解析交给 `LC-ArgParser`：一个独立的 C++17 库，放在 `external/LC-ArgParser`
+子仓库里，作为源文件编入。
 Tsubaki-Next 只用 `ap_instance`、`ap_entry`、`ap_defkey`；
 `include/cmdline.hpp` 只描述本程序的命令行。
 
@@ -266,7 +267,7 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把�
   才会去查 `tsubaki_arg_definition()` 与 `tsubaki_take_args()`，而这两个此时必须
   都在；只声明一半就会像缺任何必需符号一样加载失败。`checksum_api::check_args()` 用
   `argparser::parse_script()` 解析参数表（说明在 LC-ArgParser 的 `docs/USAGE.md`
-  的“Script language”；`CMakeLists.txt` 的 `GIT_TAG` 指着哪个提交，就以哪份
+  的“Script language”；`external/LC-ArgParser` 固定在哪个提交，就以哪份
   为准），把每个条目以 `<名字>@dynamic` 注册进 `#dynamic` 组——后缀既避免和
   tsubaki 自己的条目撞名，也让报错能看出这是内部要求还是外部要求——再调
   `reparse()` 让命令行认得这些新名字，然后求值该组，再按解析出的条目向量逐个
@@ -440,9 +441,9 @@ tsubaki sum sha256 . -e build -l old.txt
 报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 16 及以上，因为 libc++
 从那一版起才提供 `std::expected`。
 
-`LC-ArgParser` 在配置时拉取，作为两个源文件编进目标，而不是链接成库；副本留在
-`build/<预设名>/_deps` 里复用。它的 `GIT_TAG` 固定在一个提交上：上游没有语义化
-版本管理。为什么要锁定、以哪份脚本文档为准、推进锁定保证什么，见
+`LC-ArgParser` 放在 `external/LC-ArgParser` 子仓库里，作为两个源文件编进目标，而
+不是链接成库。子仓库的 gitlink 固定在一个提交上：上游没有语义化版本管理。为什么
+要锁定、以哪份脚本文档为准、推进锁定保证什么，见
 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#参数脚本)。
 
 Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留的 `CC` 无法悄悄换掉
@@ -514,4 +515,4 @@ provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本�
 | `src/inquirement/help.cpp` | 帮助文本与 `--algorithm` 表格 |
 | `src/inquirement/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
 | `src/inquirement/completion.cpp` | `-C` 词表 |
-| `LC-ArgParser`（拉取） | 独立的参数解析库，作为源文件编入 |
+| `LC-ArgParser`（子仓库） | 独立的参数解析库，作为源文件编入 |

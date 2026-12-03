@@ -143,8 +143,8 @@ binary; it stays in the same target only to avoid a second thing to maintain.
 
 ## Command line layer
 
-Parsing is done by `LC-ArgParser`, a standalone C++17 library fetched by CMake
-and compiled in as a source file. Tsubaki-Next only uses `ap_instance`,
+Parsing is done by `LC-ArgParser`, a standalone C++17 library kept in the
+`external/LC-ArgParser` submodule and compiled in as a source file. Tsubaki-Next only uses `ap_instance`,
 `ap_entry` and `ap_defkey`; `include/cmdline.hpp` only describes this program's
 command line.
 
@@ -314,8 +314,9 @@ that.
   fails the load like any missing required symbol.
   `checksum_api::check_args()` parses the definition with
   `argparser::parse_script()`, whose script language is documented in
-  LC-ArgParser's `docs/USAGE.md` under "Script language" (`CMakeLists.txt` pins
-  the library to one commit, so that copy is the authority), registers
+  LC-ArgParser's `docs/USAGE.md` under "Script language"
+  (`external/LC-ArgParser` is pinned to one commit, so that copy is the
+  authority), registers
   every entry in
   the `#dynamic` group under `<name>@dynamic` — the suffix keeps a provider from
   colliding with, or being confused for, one of tsubaki's own entries — calls
@@ -528,12 +529,11 @@ slashes on every platform. OpenSSL 3.0 is the floor because
 include. macOS needs Xcode 16 or newer, because libc++ provides `std::expected`
 only from that version.
 
-`LC-ArgParser` is fetched at configure time and compiled into the target as two
-source files rather than linked as a library; the copy stays under
-`build/<preset>/_deps` and is reused. Its `GIT_TAG` pins one commit: upstream
-carries no semantic versioning. Why the pin exists, which copy of the script
-document is authoritative, and what a bump guarantees are in
-[PROVIDER-ABI.md](PROVIDER-ABI.md#the-argument-script).
+`LC-ArgParser` lives in the `external/LC-ArgParser` submodule and is compiled
+into the target as two source files rather than linked as a library. The
+submodule's gitlink pins one commit: upstream carries no semantic versioning.
+Why the pin exists, which copy of the script document is authoritative, and what
+a bump guarantees are in [PROVIDER-ABI.md](PROVIDER-ABI.md#the-argument-script).
 
 The Linux presets pin GCC by absolute path (`/usr/bin/g++`) so a stray `CC` in
 the environment cannot silently change the toolchain; the preset list and its
@@ -611,4 +611,4 @@ path is part of the ABI.
 | `src/inquirement/help.cpp` | the help text and the `--algorithm` table |
 | `src/inquirement/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
 | `src/inquirement/completion.cpp` | the `-C` word list |
-| `LC-ArgParser` (fetched) | standalone argument parser, compiled in as a source file |
+| `LC-ArgParser` (submodule) | standalone argument parser, compiled in as a source file |

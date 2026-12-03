@@ -49,16 +49,13 @@ message(STATUS "Tsubaki-Next: building for ${CMAKE_SYSTEM_NAME} "
 
 # ---- LC-ArgParser -----------------------------------------------------------
 
-# Fetched at configure time. SOURCE_SUBDIR names a directory that does not
-# exist, so the library is populated but not added as a subproject; its source
-# is compiled into tsubaki directly.
-include(FetchContent)
-FetchContent_Declare(
-    LC-ArgParser
-    GIT_REPOSITORY https://github.com/Lawrence-Charland/LC-ArgParser.git
-    GIT_TAG 3352db32865892bc6f2ed13ac33888952c0c5aa7
-    SOURCE_SUBDIR _build-from-source)
-FetchContent_MakeAvailable(LC-ArgParser)
+# A submodule, so a recursive clone is the only setup step. Its source is
+# compiled into tsubaki directly rather than linked as a library.
+set(LC_ARGPARSER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/LC-ArgParser")
+if(NOT EXISTS "${LC_ARGPARSER_DIR}/src/argparser.cpp")
+    message(FATAL_ERROR
+        "external/LC-ArgParser is not populated; run `git submodule update --init`.")
+endif()
 
 # ---- provenance for `tsubaki -V` --------------------------------------------
 
@@ -119,8 +116,8 @@ add_library(tsubaki_core OBJECT
     src/controller/cmp.cpp
     src/controller/algo_info.cpp
 
-    ${lc-argparser_SOURCE_DIR}/src/argparser.cpp
-    ${lc-argparser_SOURCE_DIR}/src/ap_script.cpp)
+    ${LC_ARGPARSER_DIR}/src/argparser.cpp
+    ${LC_ARGPARSER_DIR}/src/ap_script.cpp)
 
 set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -133,7 +130,7 @@ set_source_files_properties(src/inquirement/version.cpp PROPERTIES
 
 target_include_directories(tsubaki_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
-    ${lc-argparser_SOURCE_DIR}/include)
+    ${LC_ARGPARSER_DIR}/include)
 
 # ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).

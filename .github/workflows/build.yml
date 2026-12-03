@@ -30,6 +30,8 @@ jobs:
             sanitizer: true
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Install clang
         if: matrix.compiler
@@ -64,6 +66,8 @@ jobs:
         preset: [macos-debug, macos-release]
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       # The differential suite runs `openssl mac`, which the system LibreSSL
       # does not have; put the Homebrew OpenSSL 3 in front of it.
@@ -90,6 +94,8 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       # The cross preset needs res/, which is not in the repository; a native
       # MSYS2 build gets OpenSSL from pacman instead.

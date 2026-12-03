@@ -213,7 +213,7 @@ the trio described above.
   [LC-ArgParser](https://github.com/Lawrence-Charland/LC-ArgParser)'s
   `docs/USAGE.md` under "Script language". `entry_name` and `entry_type`
   (positional, option or flag) are required; every other key names an `ap_entry`
-  field. `CMakeLists.txt` pins the library to one commit, so that commit's copy
+  field. `external/LC-ArgParser` is pinned to one commit, so that commit's copy
   of the document is the authority, not the repository's tip; from 2.1.3, a bump
   of that pin does not change what an existing script means (see [The argument
   script](#the-argument-script)). Return a literal; a null return is fatal, with
@@ -383,12 +383,12 @@ The script in `tsubaki_arg_definition` is parsed by LC-ArgParser, a separate
 project that carries no semantic versioning. Tsubaki-Next therefore pins one
 commit instead of tracking upstream's tip: a floating reference would let the
 meaning of a provider's arguments change with nothing to notice it by. The pin
-is whatever `CMakeLists.txt` names, and the `docs/USAGE.md` of that exact commit
-is the authority on the grammar a provider may use — not the repository's
-latest.
+is whatever commit the `external/LC-ArgParser` submodule records, and the
+`docs/USAGE.md` of that exact commit is the authority on the grammar a provider
+may use — not the repository's latest.
 
-The pin is not frozen: it advances when `CMakeLists.txt` points at a newer
-commit. What is guaranteed, from 2.1.3 onwards, is per advance: a new pin does
+The pin is not frozen: it advances when the submodule moves to a newer commit.
+What is guaranteed, from 2.1.3 onwards, is per advance: a new pin does
 not change how the parser reads a provider's script. The grammar and the keys an
 entry may use, how a value is split into arguments and counted against
 `min_value_count`, `max_value_count` and `max_repetition`, and where `--` cuts
