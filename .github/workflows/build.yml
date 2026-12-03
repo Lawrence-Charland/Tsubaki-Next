@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The slow jobs (FreeBSD VM, every release target) run weekly and on demand.
+  # A weekly run catches runner-image and toolchain drift.
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:
@@ -21,30 +21,46 @@ env:
 
 jobs:
   linux:
-    name: linux / ${{ matrix.preset }}
-    runs-on: ubuntu-24.04
+    name: ${{ matrix.os }} / ${{ matrix.preset }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - preset: linux-gcc-debug
-          - preset: linux-gcc-release
-          - preset: linux-clang-debug
+          - os: ubuntu-24.04
+            preset: linux-gcc-debug
+            packages: ""
+            sanitizer: false
+          - os: ubuntu-24.04
+            preset: linux-gcc-release
+            packages: ""
+            sanitizer: false
+          - os: ubuntu-24.04
+            preset: linux-gcc-san
+            packages: ""
+            sanitizer: true
+          # Not 24.04: its clang 18 reports __cpp_concepts as 201907L, below
+          # what libstdc++ 13 demands before it defines std::expected, and it
+          # rejects __builtin_cpu_supports("sha"). Ubuntu 26.04 ships a newer
+          # clang and builds the project.
+          - os: ubuntu-latest
+            preset: linux-clang-debug
             packages: clang
+            sanitizer: false
           # libc++ has no std::osyncstream, so this is the only job that
           # exercises the fallback lock in utilities.hpp.
-          - preset: linux-clang-libcxx-debug
+          - os: ubuntu-latest
+            preset: linux-clang-libcxx-debug
             packages: clang libc++-dev libc++abi-dev
-          - preset: linux-gcc-san
-            sanitizer: true
+            sanitizer: false
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
       - name: Install packages
-        if: matrix.packages
+        if: matrix.packages != ''
         run: |
           sudo apt-get update
           sudo apt-get install -y ${{ matrix.packages }}
@@ -66,25 +82,18 @@ jobs:
 
   linux-arm64:
     name: linux arm64 / ${{ matrix.preset }}
-    runs-on: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - preset: linux-gcc-release
-          - preset: linux-clang-debug
-            packages: clang
+          - os: ubuntu-24.04-arm
+            preset: linux-gcc-release
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-
-      - name: Install packages
-        if: matrix.packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ${{ matrix.packages }}
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }}
@@ -117,34 +126,6 @@ jobs:
           "$RUNNER_TEMP/prefix/bin/tsubaki" --version
           echo hello > "$RUNNER_TEMP/hello.txt"
           "$RUNNER_TEMP/prefix/bin/tsubaki" sum sha256 "$RUNNER_TEMP/hello.txt"
-
-  musl:
-    name: linux musl / alpine
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container: alpine:3
-    steps:
-      # actions/checkout is a Node action and Alpine has no glibc, so the
-      # repository is fetched with git directly.
-      - name: Install build dependencies
-        run: apk add --no-cache build-base cmake ninja git openssl openssl-dev coreutils
-
-      - name: Check out
-        run: |
-          git init -q .
-          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q --depth 1 origin "${GITHUB_REF}"
-          git checkout -q FETCH_HEAD
-          git submodule update --init
-
-      - name: Configure
-        run: cmake -B build/musl -G Ninja -DCMAKE_BUILD_TYPE=Release
-
-      - name: Build
-        run: cmake --build build/musl -j"$(nproc)"
-
-      - name: Test
-        run: ctest --test-dir build/musl --output-on-failure
 
   macos:
     name: ${{ matrix.os }} / ${{ matrix.preset }}
@@ -240,13 +221,22 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y g++-mingw-w64-x86-64 wine
 
-      # The preset links the static libcrypto scripts/build-static-openssl.py
-      # produces; res/ is not in the repository.
+      # The preset links the static libcrypto that the release scripts build;
+      # res/ and scripts/ are not in the repository, so build it here.
       - name: Static libcrypto for MinGW
         run: |
-          git clone --depth 1 --branch "openssl-${OPENSSL_VERSION}" \
-            https://github.com/openssl/openssl.git res/openssl
-          python3 scripts/build-static-openssl.py "$OPENSSL_VERSION" windows-x86_64
+          prefix="$GITHUB_WORKSPACE/res/openssl-static-for-tsubaki-windows-x86_64"
+          curl -fsSL -o "$RUNNER_TEMP/openssl.tar.gz" \
+            "https://github.com/openssl/openssl/releases/download/openssl-${OPENSSL_VERSION}/openssl-${OPENSSL_VERSION}.tar.gz"
+          mkdir -p build/openssl-src res
+          tar -xzf "$RUNNER_TEMP/openssl.tar.gz" -C build/openssl-src --strip-components=1
+          cd build/openssl-src
+          ./Configure mingw64 --cross-compile-prefix=x86_64-w64-mingw32- \
+            --prefix="$prefix" --openssldir="$prefix/ssl" --libdir=lib \
+            no-shared no-module no-dso no-tests no-apps no-docs \
+            no-zlib no-zstd no-brotli no-legacy no-comp no-ssl-trace -Os
+          make -j"$(nproc)" build_libs
+          make install_sw
 
       - name: Configure
         run: cmake --preset windows-x86_64-debug
@@ -262,76 +252,5 @@ jobs:
             cp "$(find /usr -name "$dll" | head -n 1)" build/windows-x86_64-debug/
           done
           wine build/windows-x86_64-debug/tsubaki-tests.exe general
-
-  freebsd:
-    name: freebsd
-    # A VM job plus a full build; keep it off pull requests.
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Build and test in FreeBSD
-        uses: vmactions/freebsd-vm@v1
-        with:
-          usesh: true
-          prepare: pkg install -y cmake ninja openssl3 coreutils
-          run: |
-            cmake --preset freebsd-release
-            cmake --build --preset freebsd-release -j"$(sysctl -n hw.ncpu)"
-            ctest --test-dir build/freebsd-release --output-on-failure
-
-  dist:
-    name: release dry run / every shipped target
-    # Eight cross builds under qemu, dozens of minutes; weekly and on demand.
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Install cross toolchains and qemu
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            g++-aarch64-linux-gnu g++-arm-linux-gnueabihf \
-            g++-riscv64-linux-gnu g++-powerpc64le-linux-gnu \
-            g++-mingw-w64-x86-64 qemu-user-static binfmt-support
-          # Not in every Ubuntu release; the script skips the target when the
-          # toolchain is missing.
-          sudo apt-get install -y g++-loongarch64-linux-gnu || true
-
-      - name: Static libcrypto for every target
-        run: |
-          git clone --depth 1 --branch "openssl-${OPENSSL_VERSION}" \
-            https://github.com/openssl/openssl.git res/openssl
-          python3 scripts/build-static-openssl.py "$OPENSSL_VERSION" --all
-
-      # The tarballs ship the sample providers; that repository is not a
-      # submodule, so the release script looks for it under res/.
-      - name: Providers
-        run: |
-          git clone --depth 1 \
-            https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers.git \
-            res/providers
-
-      - name: Build every tarball
-        run: python3 scripts/build-release-dist-all.py
-
-      - name: Run the shipped binaries
-        run: |
-          python3 scripts/run-dist-tests.py -s general
-          python3 scripts/run-dist-tests.py -s abi
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: distributions
-          path: res/distributions/*.tar.*
-          if-no-files-found: error
 
 # This config was helped by DeepSeek

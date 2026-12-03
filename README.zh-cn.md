@@ -67,16 +67,29 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 ## 支持的平台
 
-| 系统                                      | 预设                                    | 说明                                                            |
-| ----------------------------------------- | --------------------------------------- | --------------------------------------------------------------- |
-| Linux（glibc 或 musl）                    | `linux-gcc-debug`、`linux-gcc-release`  | 预编译包覆盖六个架构                                            |
-| macOS 12+                                 | `macos-debug`、`macos-release`          | Xcode 16+，Apple 工具链，自动找 Homebrew 的 `openssl@3`         |
-| FreeBSD 13+                               | `freebsd-debug`、`freebsd-release`      | 系统 clang；`pkg install openssl3`                              |
-| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release`          | 要 OpenSSL 3.0+，LibreSSL 不行                                  |
-| Windows 10+                               | `windows-x86_64-debug`（仅 POSIX 宿主） | 推荐直接用预编译的 x86_64 压缩包；在 Windows 本机上则从源码构建 |
+正式支持——每次 push 都会在 GitHub Actions 上跑：
 
-另有 `linux-clang-debug`，唯一的非 GCC Linux 预设，用来看编译器警告。
-`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于本机跑。
+| 系统         | 预设                                                                                                     | 说明                                                       |
+| ------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Linux，glibc | `linux-gcc-debug`、`linux-gcc-release`、`linux-gcc-san`、`linux-clang-debug`、`linux-clang-libcxx-debug` | x86_64 和 aarch64；预编译包覆盖六个架构                    |
+| macOS 12+    | `macos-debug`、`macos-release`                                                                           | arm64 和 x86_64；Xcode 16+，自动找 Homebrew 的 `openssl@3` |
+| Windows 10+  | MSYS2 mingw64 原生构建；`windows-x86_64-debug` 从 POSIX 宿主交叉编译                                     | x86_64；推荐直接用预编译包                                 |
+
+标准库只支持 libstdc++ 和 libc++。Linux 上的 Clang 需要 20 或更新：clang 18 和
+19 把 `__cpp_concepts` 报成 201907L，libstdc++ 因而不提供 `std::expected`。
+
+理论上支持——预设和代码路径都在，但由于作者对这些小众平台不熟悉，故 CI 不覆盖：
+
+| 系统                                      | 预设                               | 说明                               |
+| ----------------------------------------- | ---------------------------------- | ---------------------------------- |
+| Linux，musl                               | 上面那组 Linux 预设                | 未测过                             |
+| FreeBSD 13+                               | `freebsd-debug`、`freebsd-release` | 系统 clang；`pkg install openssl3` |
+| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release`     | 要 OpenSSL 3.0+，LibreSSL 不行     |
+| Windows，MSVC                             | 无                                 | 没有预设，也没有 CI                |
+
+`linux-clang-debug` 和 `linux-clang-libcxx-debug` 是两个 Clang 预设，后者用
+libc++ 而不是 libstdc++。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，
+只用于本机跑。
 
 `windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
 直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建

@@ -80,17 +80,34 @@ what a separated value does.
 
 ## Supported platforms
 
-| System                                      | Presets                                   | Notes                                                                                    |
-| ------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Linux, glibc or musl                        | `linux-gcc-debug`, `linux-gcc-release`    | prebuilt for all six architectures                                                       |
-| macOS 12+                                   | `macos-debug`, `macos-release`            | Xcode 16+, Apple toolchain, Homebrew's `openssl@3` found automatically                   |
-| FreeBSD 13+                                 | `freebsd-debug`, `freebsd-release`        | base clang; `pkg install openssl3`                                                       |
-| other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`            | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC`                                            |
-| Windows 10+                                 | `windows-x86_64-debug` (POSIX hosts only) | the prebuilt x86_64 tarball is the recommended way; on Windows itself, build from source |
+Formally supported — every push runs these in GitHub Actions:
 
-`linux-clang-debug` is the single non-GCC Linux preset, kept as a second opinion
-on compiler warnings. `linux-gcc-san` adds AddressSanitizer and
-UndefinedBehaviorSanitizer to the Debug build for local runs.
+| System       | Presets                                                                                                  | Notes                                                                   |
+| ------------ | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Linux, glibc | `linux-gcc-debug`, `linux-gcc-release`, `linux-gcc-san`, `linux-clang-debug`, `linux-clang-libcxx-debug` | x86_64 and aarch64; release tarballs cover six architectures            |
+| macOS 12+    | `macos-debug`, `macos-release`                                                                           | arm64 and x86_64; Xcode 16+, Homebrew's `openssl@3` found automatically |
+| Windows 10+  | MSYS2 mingw64 build; `windows-x86_64-debug` cross-compiles from POSIX                                    | x86_64; the prebuilt tarball is the recommended way                     |
+
+Only libstdc++ and libc++ are supported standard libraries. Clang on Linux has
+to be 20 or newer: clang 18 and 19 report `__cpp_concepts` as 201907L, and
+libstdc++ then hides `std::expected`.
+
+Theoretically supported — the presets and code paths exist, but CI does not run
+them, the author is not familiar enough with these systems to promise anything,
+and there is no way to test them here:
+
+| System                                      | Presets                            | Notes                                         |
+| ------------------------------------------- | ---------------------------------- | --------------------------------------------- |
+| Linux, musl                                 | the Linux presets above            | untested                                      |
+| FreeBSD 13+                                 | `freebsd-debug`, `freebsd-release` | base clang; `pkg install openssl3`            |
+| other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`     | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC` |
+| Windows, MSVC                               | none                               | no preset, no CI job                          |
+
+
+`linux-clang-debug` and `linux-clang-libcxx-debug` are the Clang presets; the
+second builds against libc++ instead of libstdc++. `linux-gcc-san` adds
+AddressSanitizer and UndefinedBehaviorSanitizer to the Debug build for local
+runs.
 
 `windows-x86_64-debug` cross-compiles from a POSIX host, which is not how a
 Windows user gets a binary: take the prebuilt x86_64 tarball from the releases
