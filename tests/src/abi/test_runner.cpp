@@ -31,6 +31,9 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
     mods["plain"] = build(
         "plain", module("plain", {abi::block_digest("0000abc1")}));
 
+    mods["alt"] =
+        build("alt", module("alt", {abi::block_digest("0000abcd")}));
+
     mods["unkeyed_false"] = build(
         "unkeyed_false",
         module("unkeyed_false",
@@ -210,8 +213,8 @@ int run_abi(const char *argv0, const std::string &compiler)
     abi::test_keyed_module(test, mods.at("keyed"),
                            mods.at("keyed_no_check"));
     abi::test_builtin_shadow(test, mods.at("shadow"));
-    abi::test_scan(test, mods.at("plain"), mods.at("dupe_a"),
-                   mods.at("dupe_b"));
+    abi::test_scan(test, mods.at("plain"), mods.at("alt"),
+                   mods.at("dupe_a"), mods.at("dupe_b"));
     abi::test_argument_trio(test, mods.at("args_false"),
                             mods.at("args_no_script"),
                             mods.at("args_no_take"));

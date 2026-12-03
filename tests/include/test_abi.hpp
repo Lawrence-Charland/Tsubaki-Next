@@ -102,6 +102,7 @@ void test_builtin_shadow(test_instance &test,
                          const std::filesystem::path &shadow);
 void test_scan(test_instance &test,
                const std::filesystem::path &plain,
+               const std::filesystem::path &alt,
                const std::filesystem::path &dupe_a,
                const std::filesystem::path &dupe_b);
 void test_argument_trio(test_instance &test,

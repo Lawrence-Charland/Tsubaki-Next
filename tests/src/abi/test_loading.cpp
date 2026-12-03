@@ -172,6 +172,7 @@ void test_builtin_shadow(test_instance &test,
 }
 
 void test_scan(test_instance &test, const std::filesystem::path &plain,
+               const std::filesystem::path &alt,
                const std::filesystem::path &dupe_a,
                const std::filesystem::path &dupe_b)
 {
@@ -197,9 +198,9 @@ void test_scan(test_instance &test, const std::filesystem::path &plain,
     std::filesystem::create_directories(staged);
     const auto keep = std::filesystem::copy_options::overwrite_existing;
     std::filesystem::copy_file(plain, staged / module_file("plain"), keep);
-    std::filesystem::copy_file(
-        plain, staged / ("libx" + std::string(ext) + ".1"), keep);
-    std::filesystem::copy_file(plain, staged / ("x" + upper(ext)), keep);
+    // The listing is keyed by provider name, so the uppercase copy has to be a
+    // module with a name of its own to stay visible.
+    std::filesystem::copy_file(alt, staged / ("x" + upper(ext)), keep);
     with_env.env = env_of(staged);
     result = test.run({"-a"}, with_env);
     const int want_count = windows ? 2 : 1;
@@ -211,6 +212,19 @@ void test_scan(test_instance &test, const std::filesystem::path &plain,
           result.rc == 0 && count && *count == want_count &&
               upper_seen == windows,
           result, " count=" + std::to_string(count.value_or(-1)));
+
+    const auto dotted = root / "load" / "dotted";
+    std::filesystem::create_directories(dotted);
+    std::filesystem::copy_file(
+        plain, dotted / ("libx" + std::string(ext) + ".1"), keep);
+    with_env.env = env_of(dotted);
+    result = test.run({"-a"}, with_env);
+    check(test, ++label,
+          std::string("a ") + ext + " that is not the last component is not "
+                      "a provider",
+          result.rc == 0 &&
+              !tsubakit::contains(result.out, "Dynamic providers"),
+          result);
 
     const auto garbage = root / "load" / "garbage";
     std::filesystem::create_directories(garbage);
