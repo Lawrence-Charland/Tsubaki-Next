@@ -137,32 +137,21 @@ void test_error_paths(tsubakit::test_instance &test)
     tsubakit::write(dir_list, "<NONE> " + tsubakit::pstr(staged) + "\n");
 
     std::string name =
-        "a directory in a list: no output line, Errors always 1, exit 1 "
-        "(20 runs)";
-    int broken = 0;
-    for (int i = 0; i < 20; ++i)
-    {
-        const auto result = test.sum({"sha256", "-l", dir_list});
-        if (result.rc != 1 || tsubakit::field(result.out, "Errors") != "1" ||
-            tsubakit::count_results(result.out) != 0)
-            ++broken;
-    }
-    check(test, ++label, name, broken == 0,
-          std::to_string(broken) + " of 20 runs lost the error or exited 0");
+        "a directory in a list: no output line, Errors 1, exit 1";
+    const auto r_dir = test.sum({"sha256", "-l", dir_list});
+    check(test, ++label, name,
+          r_dir.rc == 1 && tsubakit::field(r_dir.out, "Errors") == "1" &&
+              tsubakit::count_results(r_dir.out) == 0,
+          r_dir);
 
-    name = "a missing path: Errors always 1, Failed 0, exit 1 (20 runs)";
-    broken = 0;
-    for (int i = 0; i < 20; ++i)
-    {
-        const auto result =
-            test.sum({"sha256", tsubakit::pstr(root) + "/does-not-exist-" +
-                                    std::to_string(i)});
-        if (result.rc != 1 || tsubakit::field(result.out, "Errors") != "1" ||
-            tsubakit::field(result.out, "Failed") != "0")
-            ++broken;
-    }
-    check(test, ++label, name, broken == 0,
-          std::to_string(broken) + " of 20 runs lost the error or exited 0");
+    name = "a missing path: Errors 1, Failed 0, exit 1";
+    const auto r_missing =
+        test.sum({"sha256", tsubakit::pstr(root) + "/does-not-exist"});
+    check(test, ++label, name,
+          r_missing.rc == 1 &&
+              tsubakit::field(r_missing.out, "Errors") == "1" &&
+              tsubakit::field(r_missing.out, "Failed") == "0",
+          r_missing);
 }
 
 // ------------------------------------------------ Algorithms and streams

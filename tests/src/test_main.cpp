@@ -68,8 +68,7 @@ void report_errors(argparser::ap_instance &cmdline)
             std::cerr << "Error: invalid argument: " << name << std::endl;
         else
             std::cerr << "Error: " << argparser::describe(result) << ": "
-                      << cmdline.entry(name).explanations.front()
-                      << std::endl;
+                      << cmdline.entry(name).explanations.front() << std::endl;
     }
 }
 } // namespace
@@ -82,20 +81,21 @@ int main(int argc, char **argv)
 {
     const std::vector<std::string> args = tsubakit::command_line(argc, argv);
 
+    argparser::ap_instance cmdline = tsubakit::def_args();
+    cmdline.pre_parse(args);
+    cmdline.evaluate();
+
     // `--run` is the boundary between the two roles: everything after it is
     // the program's own command line and has to reach tsubaki_entrance()
     // untouched, so it is split off before the driver parses anything.
     if (args.size() >= 2 && args[1] == "--run")
     {
-        std::vector<std::string> program_args{"tsubaki"};
+        std::vector<std::string> program_args{std::string(cmdline.argv_zero()) +
+                                              " --run"};
         program_args.insert(program_args.end(), args.begin() + 2, args.end());
         return tsubaki::tsubaki_entrance(program_args, std::cin, std::cout,
                                          std::cerr, std::clog);
     }
-
-    argparser::ap_instance cmdline = tsubakit::def_args();
-    cmdline.pre_parse(args);
-    cmdline.evaluate();
 
     if (cmdline.entry(tsubakit::cmdline_entry::help).repetition)
     {

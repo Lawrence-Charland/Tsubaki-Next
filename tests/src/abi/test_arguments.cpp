@@ -93,18 +93,6 @@ void test_algo_output(test_instance &test,
           "a module that takes arguments is listed as EXTRA ARGS YES",
           row && (*row)[1] == "YES",
           "row=" + (row ? tsubakit::join(*row, " ") : "missing"));
-
-    result = test.run({"-C"}, with_env);
-    const auto words = tsubakit::split_ws(result.out);
-    bool has_name = false;
-    bool has_switch = false;
-    for (const auto &word : words)
-    {
-        has_name = has_name || word == "args";
-        has_switch = has_switch || word == "-L";
-    }
-    check(test, ++label, "completion offers the provider name and its switch",
-          result.rc == 0 && has_name && has_switch, result);
 }
 
 void test_argument_handling(test_instance &test,

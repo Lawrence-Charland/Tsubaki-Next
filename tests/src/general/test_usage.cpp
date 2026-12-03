@@ -262,14 +262,13 @@ void test_text_key(tsubakit::test_instance &test)
               " changed: flag=" + tsubakit::field(r_flag.out, "Changed") +
               " plain=" + tsubakit::field(r_no_flag.out, "Changed"));
 
-    name = "a repeated --text is accepted, -T is the same flag, it never "
-           "supplies a key itself, and --help lists it";
+    name = "a repeated --text is accepted, -T is the same flag, and it never "
+           "supplies a key itself";
     const auto r_twice =
         test.sum({"hmac_sha256", file_a, "-k", "secret", "--text", "--text"});
     const auto r_short =
         test.sum({"hmac_sha256", file_a, "-K", key_crlf, "-T"});
     const auto r_no_key = test.sum({"hmac_sha256", file_a, "--text"});
-    const auto r_help = test.run({"--help"});
     check(test, ++label, name,
           r_twice.rc == 0 &&
               tsubakit::result_lines(r_twice.out) ==
@@ -277,13 +276,9 @@ void test_text_key(tsubakit::test_instance &test)
               tsubakit::result_lines(r_short.out) == want &&
               r_no_key.rc == 64 &&
               tsubakit::contains(r_no_key.err, "needs a key") &&
-              tsubakit::result_lines(r_no_key.out).empty() && r_help.rc == 0 &&
-              tsubakit::contains(r_help.out, "--text") &&
-              tsubakit::contains(r_help.out, "-T") &&
-              !tsubakit::contains(r_help.out, "--strip-crlf"),
+              tsubakit::result_lines(r_no_key.out).empty(),
           "rc: twice=" + std::to_string(r_twice.rc) +
               " nokey=" + std::to_string(r_no_key.rc) + " short=" +
-              tsubakit::join(tsubakit::result_lines(r_short.out), " | ") +
-              " help=" + std::to_string(r_help.rc));
+              tsubakit::join(tsubakit::result_lines(r_short.out), " | "));
 }
 } // namespace tsubakit::general

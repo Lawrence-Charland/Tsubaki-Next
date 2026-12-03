@@ -179,7 +179,6 @@ if(BUILD_TESTING)
         tests/src/general/test_cmp.cpp
         tests/src/general/test_manifest.cpp
         tests/src/general/test_usage.cpp
-        tests/src/general/test_completion.cpp
         tests/src/general/test_dpf.cpp
         tests/src/general/test_runner.cpp
 

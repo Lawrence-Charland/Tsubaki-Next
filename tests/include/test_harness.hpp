@@ -162,7 +162,7 @@ void skip(test_instance &test, const std::string &id, const std::string &name,
 // A label stands in for the id. The call site advances it with ++, so the
 // number is visible where the case is written.
 void check(test_instance &test, const test_label &label,
-           const std::string &name, bool ok, const std::string &detail = {});
+           const std::string &name, bool assertion, const std::string &detail = {});
 void check(test_instance &test, const test_label &label,
            const std::string &name, bool assertion, const run_result &seen,
            const std::string &extra = {});

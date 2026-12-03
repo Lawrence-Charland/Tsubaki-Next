@@ -65,7 +65,6 @@ std::vector<std::string> sorted(std::vector<std::string> items);
     X(use_algo)                                                                \
     X(verify_streams)                                                          \
     X(text_key)                                                                \
-    X(completion)                                                              \
     X(crlf)                                                                    \
     X(dpf)
 

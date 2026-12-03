@@ -471,9 +471,9 @@ void skip(test_instance &test, const std::string &id, const std::string &name,
 }
 
 void check(test_instance &test, const test_label &label,
-           const std::string &name, bool ok, const std::string &detail)
+           const std::string &name, bool assertion, const std::string &detail)
 {
-    check(test, label.string(), name, ok, detail);
+    check(test, label.string(), name, assertion, detail);
 }
 
 void check(test_instance &test, const test_label &label,
