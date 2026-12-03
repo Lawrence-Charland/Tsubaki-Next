@@ -206,6 +206,8 @@ if(BUILD_TESTING)
     add_test(NAME general COMMAND tsubaki-tests general)
     add_test(NAME abi COMMAND tsubaki-tests abi)
     add_test(NAME differential COMMAND tsubaki-tests differential)
+    # 2 means nothing could be compared, not that a comparison failed.
+    set_tests_properties(differential PROPERTIES SKIP_RETURN_CODE 2)
 endif()
 
 # ---- install ----------------------------------------------------------------

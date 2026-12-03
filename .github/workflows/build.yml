@@ -1,0 +1,80 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux / ${{ matrix.preset }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - preset: linux-gcc-debug
+          - preset: linux-gcc-release
+          - preset: linux-clang-debug
+            compiler: clang++
+          - preset: linux-gcc-san
+            sanitizer: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang
+        if: matrix.compiler
+        run: sudo apt-get update && sudo apt-get install -y clang
+
+      # ASan cannot place its shadow memory when the kernel uses more than 28
+      # random address bits; Ubuntu 24.04 defaults to 32.
+      - name: Lower ASLR entropy for ASan
+        if: matrix.sanitizer
+        run: sudo sysctl -w vm.mmap_rnd_bits=28
+
+      - name: Configure
+        env:
+          COMPILER_FLAG: ${{ matrix.compiler && format('-DCMAKE_CXX_COMPILER={0}', matrix.compiler) || '' }}
+        run: cmake --preset ${{ matrix.preset }} $COMPILER_FLAG
+
+      - name: Build
+        run: cmake --build build/${{ matrix.preset }} -j"$(nproc)"
+
+      - name: Test
+        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
+
+  macos:
+    name: macos / ${{ matrix.preset }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [macos-debug, macos-release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install ninja openssl@3
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build build/${{ matrix.preset }} -j"$(sysctl -n hw.ncpu)"
+
+      - name: Test
+        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
+
+# This config was helped by DeepSeek
