@@ -22,9 +22,11 @@
 ## 更多的算法支持
 
 程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
-[算法](docs/USAGE.zh-cn.md#算法)。不够用时不必改代码，交给动态 provider：附属工程
+[算法](docs/USAGE.zh-cn.md#算法)。不够用时不必改代码，
+交给动态 provider：附属工程
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-提供一整套现成的，构建、安装和使用方法见[动态算法](docs/USAGE.zh-cn.md#动态算法)，
+提供一整套现成的，构建、安装和使用方法见
+[动态算法](docs/USAGE.zh-cn.md#动态算法)，
 具体支持哪些以那个仓库的 README 为准。
 
 `tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
@@ -35,7 +37,8 @@
 
 ## 快速开始
 
-预编译二进制在[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)：
+考虑到编译要求较高，作者提供了部分平台的预编译二进制，
+从[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
 3.28+、C++23 编译器、OpenSSL 3.0+ 和 Ninja：
@@ -75,11 +78,11 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 另有 `linux-clang-debug`，唯一的非 GCC Linux 预设，用来看编译器警告。
 `linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于本机跑。
 
-`windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：直接在发布页下载
-x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（Windows 宿主不对应任何
-预设）。预编译包和交叉构建的 exe 都静态链接运行时，只依赖系统 DLL。exe 是控制台
-程序：不带参数启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口
-不会一闪而过。
+`windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
+直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建
+（Windows 宿主不对应任何预设）。预编译包和交叉构建的 exe 都静态链接运行时，
+只依赖系统 DLL。exe 是控制台程序：考虑到 Windows 用户的操作习惯，不带参数
+启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口不会一闪而过。
 
 ## 文档
 
@@ -87,8 +90,8 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
 - [架构](docs/ARCHITECTURE.zh-cn.md)：模块划分、线程模型、数据流
 
-每条规则在这些文档里只有一个归属——面向用户的行为在用法，模块契约在 provider 契约，
-实现细节在架构——其它文档只做链接。
+每条规则在这些文档里只有一个归属——面向用户的行为在用法，模块契约在 provider
+契约，实现细节在架构——其它文档只做链接。
 
 文档与程序实际行为不一致时，以文档的解释为准，而不是程序的实际行为；作者保留
 修改文档的权利。
@@ -99,14 +102,20 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 比较两份结果，仓库现已归档。重写后模式变成子命令，清单变成能回喂的中间产物，
 算法从编译期列表变成可加载的模块。
 
-旧版仅声明支持 `Linux` 平台，该重写版支持主流的 `POSIX` 平台及 `Windows 10+`。
+- 旧版仅支持 `Linux` 平台，该重写版支持主流的 `POSIX` 平台及 `Windows 10+`。
 
-也有取舍：去重模式不再单列，重复文件从 `cmp` 的 `[D]` 分组看；按大小过滤、
-`--test` 预演、`--balance` 排序没有保留；纯路径列表要写成 `<NONE> <路径>` 或
-走 `-l`。旧版 `sum` 的命令行多半不用改：`sum <算法> <路径>` 的顺序没变，
-`--exclude`、`-v`、`--force-rescan` 原样有效；`--allow-symlinks` 与
-`--thd-amount` 分别改叫 `--follow-symlinks`、`--thread`，读列表的 `stdin` 换成
-`-`。清单两边可以互读，只有报告块的字段换了名字。
+- 旧版对清单格式没有契约，新版的清单的非注释行对齐 GNU coreutils 的识别格式。
+
+- 旧版的算法支持列表是固定的，新版具有动态扩展能力。
+
+- 去重模式不再单列；按大小过滤、`--test` 预演、`--balance` 排序和
+  `stdin-plain-list` 没有保留；纯路径列表要写成 `<NONE> <路径>` 或走 `-l`。
+
+- 旧版 `sum` 的命令行多半不用改：`sum <算法> <路径>` 的顺序没变，`--exclude`、
+  `-v`、`--force-rescan` 与 `--allow-symlinks` 原样有效；`--thd-amount`
+  改叫 `--thread`，读列表的 `stdin` 换成 `-`。
+
+- 大部分情况下，清单两边可以互读，只有报告块的字段换了名字。
 
 名字是旧版就定下的，取自《四月是你的谎言》里的泽部椿（Sawabe Tsubaki），
 纯纯个人喜好，和校验和没有关系。
@@ -114,9 +123,10 @@ x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建（W
 ## 状态
 
 个人项目，单作者维护；暂时没有添加安全审计，也没有模糊测试。
-测试一定覆盖基础行为、provider ABI 契约和内建算法的差分；测试程序自身的用法和输出
-不做稳定性保证。两个不变量：清单行与 coreutils 一致，报告键名冻结。内建算法全部走
-OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的来源和脚本。
+测试一定覆盖基础行为、provider ABI 契约和内建算法的差分；测试程序自身的用法和
+输出不做稳定性保证。两个不变量：清单行与 coreutils 一致，报告键名冻结。内建算法
+全部走 OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的
+来源和脚本。
 
 测试二进制用 `-DBUILD_TESTING=ON` 构建，用 `ctest` 运行。
 

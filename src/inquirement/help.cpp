@@ -61,6 +61,7 @@ Options (sum only):
   -e<path>, --exclude=<path>  exclude a path (repeatable)
   -l<file>, --list=<file>     read a "<checksum> <path>" listing (repeatable)
   -s, --follow-symlinks       follow directory symlinks
+      --allow-symlinks        the same as -s and --follow-symlinks
   -f, --force-rescan          recompute listed checksums
 )HELP"
 #if defined(_WIN32)

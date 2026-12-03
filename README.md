@@ -45,13 +45,14 @@ module accepts; to write one yourself, see the
 
 ## Quick start
 
-Prebuilt binaries are on the
+Because the build requirements are substantial, prebuilt binaries are provided
+for some platforms — get them from the
 [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
-statically linked with OpenSSL compiled in, so you unpack and run. Each
-tarball also carries the dynamic providers under `providers/` (see
+statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
+also carries the dynamic providers under `providers/` (see
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source; that needs CMake 3.28+, a C++23
-compiler, OpenSSL 3.0+ and Ninja:
+builds from source, needing CMake 3.28+, a C++23 compiler, OpenSSL 3.0+ and
+Ninja:
 
 ```sh
 cmake --preset linux-gcc-release
@@ -91,13 +92,14 @@ what a separated value does.
 on compiler warnings. `linux-gcc-san` adds AddressSanitizer and
 UndefinedBehaviorSanitizer to the Debug build for local runs.
 
-`windows-x86_64-debug` cross-compiles from a POSIX host, which is not as the way a Windows
-user gets a binary: take the prebuilt x86_64 tarball from the releases page, or
-build from source on Windows with your own toolchain (no preset applies on a
-Windows host). Both the prebuilt and the cross-built exe link the runtime
-statically, so they need only the system DLLs. The exe is a console program:
-started with no arguments it prints a hint, waits for a key and exits `64`, so
-a double-clicked exe does not vanish without a word.
+`windows-x86_64-debug` cross-compiles from a POSIX host, which is not how a
+Windows user gets a binary: take the prebuilt x86_64 tarball from the releases
+page, or build from source on Windows with your own toolchain (no preset
+applies on a Windows host). Both the prebuilt and the cross-built exe link the
+runtime statically, so they need only the system DLLs. The exe is a console
+program: with Windows users' habits in mind, started with no arguments it
+prints a hint, waits for a key and exits `64`, so a double-clicked exe does not
+vanish without a word.
 
 ## Documentation
 
@@ -105,7 +107,8 @@ a double-clicked exe does not vanish without a word.
   exit status, interrupts
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
-- [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data flow
+- [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data
+  flow
 
 Each rule has one home across these documents — user-visible behaviour in
 Usage, the module contract in Provider contract, and the implementation in
@@ -122,21 +125,28 @@ files; that repository is now archived. The rewrite turned modes into
 subcommands, the manifest into an intermediate that can be fed back, and
 algorithms from a compile-time list into loadable modules.
 
-The original supported only `Linux`, while the rewrite supports the mainstream
-`POSIX` platforms and `Windows 10+`.
+- The original supported only `Linux`; the rewrite supports the mainstream
+  `POSIX` platforms and `Windows 10+`.
 
-Some things were dropped: there is no separate deduplication mode — duplicates
-surface through `cmp`'s `[D]` groups; size filtering, `--test` dry runs and
-`--balance` are gone; a plain path list must be written as `<NONE> <path>` or
-passed with `-l`. Most old `sum` command lines still work: the order of
-`sum <algorithm> <paths>` is unchanged, and `--exclude`, `-v` and
-`--force-rescan` keep their names; `--allow-symlinks` became
-`--follow-symlinks`, `--thd-amount` became `--thread`, and the `stdin`
-positional became `-`. The manifests are readable by either version; only the
-report fields were renamed.
+- The original had no manifest format contract; in the rewrite, non-comment
+  manifest lines match the format GNU coreutils recognizes.
+
+- The original's algorithm list was fixed; the rewrite extends it dynamically.
+
+- There is no separate deduplication mode; size filtering, `--test` dry runs,
+  `--balance` sorting and `stdin-plain-list` are gone; a plain path list must
+  be written as `<NONE> <path>` or passed with `-l`.
+
+- Most old `sum` command lines still work: the order of
+  `sum <algorithm> <paths>` is unchanged, and `--exclude`, `-v`,
+  `--force-rescan` and `--allow-symlinks` keep their names; `--thd-amount`
+  became `--thread`, and the `stdin` positional became `-`.
+
+- In most cases, the manifests are readable by either version; only the report
+  fields were renamed.
 
 The name predates the rewrite: it comes from Tsubaki Sawabe in _Your Lie in
-April_ — purely personal preference — and has nothing to do with checksumming.
+April_ — purely personal preference — which has nothing to do with checksumming.
 
 ## Status
 

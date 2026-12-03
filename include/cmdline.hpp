@@ -291,8 +291,8 @@ static inline ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
-                    {ap_defkey::explanations,"-s or --follow-symlinks"},
-                    {ap_defkey::long_name,"follow-symlinks"},
+                    {ap_defkey::explanations,"-s, --allow-symlinks or --follow-symlinks"},
+                    {ap_defkey::long_name,"follow-symlinks,allow-symlinks"},
                     {ap_defkey::short_name,"s"},
                 }
             ),
