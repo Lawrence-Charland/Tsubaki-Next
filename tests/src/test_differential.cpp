@@ -342,11 +342,13 @@ int run_differential(const char *argv0, const std::string &)
         for (const auto &[size, path] : samples)
             cases.push_back({"size " + std::to_string(size), path,
                              tsubakit::pstr(path), std::nullopt});
+#if !defined(_WIN32)
         // A device is read as a stream, so /dev/stdin hashes what arrives on
         // stdin; `-` would be a listing instead.
         const auto stream = test.root() / "input-4096.bin";
         cases.push_back(
             {"stream", stream, "/dev/stdin", tsubakit::read_file(stream)});
+#endif
 
         std::vector<std::string> bad;
         for (const auto &item : cases)

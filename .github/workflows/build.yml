@@ -52,31 +52,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
 
-  macos:
-    name: macos / ${{ matrix.preset }}
-    runs-on: macos-latest
-    timeout-minutes: 30
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-    strategy:
-      fail-fast: false
-      matrix:
-        preset: [macos-debug, macos-release]
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: brew install ninja openssl@3
-
-      - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
-
-      - name: Build
-        run: cmake --build build/${{ matrix.preset }} -j"$(sysctl -n hw.ncpu)"
-
-      - name: Test
-        run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
-
   windows:
     name: windows / mingw64
     runs-on: windows-latest

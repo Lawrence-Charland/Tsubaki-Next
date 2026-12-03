@@ -14,20 +14,10 @@ include(GNUInstallDirs)
 # The few POSIX dependencies sit behind `_WIN32` branches: dlfcn.h becomes
 # LoadLibrary/GetProcAddress, unistd.h and fcntl.h become _open/_read/_close,
 # pthread.h is only used by std::thread, and sys/ioctl.h becomes
-# GetConsoleScreenBufferInfo. Linux, macOS, the BSDs, illumos, Solaris and
-# Cygwin take the POSIX path; native Windows takes the other one.
+# GetConsoleScreenBufferInfo. Linux, the BSDs, illumos, Solaris and Cygwin
+# take the POSIX path; native Windows takes the other one.
 
 # ---- OpenSSL ----------------------------------------------------------------
-
-# Homebrew keeps OpenSSL outside the default search path on macOS.
-if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
-    foreach(_keg "/opt/homebrew/opt/openssl@3" "/usr/local/opt/openssl@3")
-        if(EXISTS "${_keg}/include/openssl/evp.h")
-            set(OPENSSL_ROOT_DIR "${_keg}")
-            break()
-        endif()
-    endforeach()
-endif()
 
 # <openssl/core_names.h> and EVP_MAC are used unconditionally, so headers and
 # library must both be 3.0 or newer.
@@ -135,7 +125,7 @@ target_include_directories(tsubaki_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include
     ${lc-argparser_SOURCE_DIR}/include)
 
-# ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
+# ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).
 target_link_libraries(tsubaki_core PUBLIC
     OpenSSL::Crypto

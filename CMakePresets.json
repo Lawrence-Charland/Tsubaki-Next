@@ -57,26 +57,6 @@
     },
 
     {
-      "name": "macos-debug",
-      "displayName": "macOS Debug",
-      "description": "Uses the default Apple toolchain: GCC cannot target Darwin.",
-      "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "macos-release",
-      "displayName": "macOS Release",
-      "description": "Uses the default Apple toolchain: GCC cannot target Darwin.",
-      "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-    {
       "name": "freebsd-debug",
       "displayName": "FreeBSD Debug",
       "inherits": "base",
@@ -163,16 +143,6 @@
       "name": "linux-clang-debug",
       "configurePreset": "linux-clang-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
-    },
-    {
-      "name": "macos-debug",
-      "configurePreset": "macos-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
-    },
-    {
-      "name": "macos-release",
-      "configurePreset": "macos-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
     },
     {
       "name": "freebsd-debug",
