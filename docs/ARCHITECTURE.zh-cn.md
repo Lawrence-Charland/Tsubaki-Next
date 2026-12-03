@@ -437,7 +437,8 @@ tsubaki sum sha256 . -e build -l old.txt
 一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，清单里的路径在所有平台上都写成
 正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
 `<openssl/core_names.h>` 是无条件使用的；`FindOpenSSL` 找到 LibreSSL 时会直接
-报错，而不是拖到第一个 include 才失败。
+报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 16 及以上，因为 libc++
+从那一版起才提供 `std::expected`。
 
 `LC-ArgParser` 在配置时拉取，作为两个源文件编进目标，而不是链接成库；副本留在
 `build/<预设名>/_deps` 里复用。它的 `GIT_TAG` 固定在一个提交上：上游没有语义化

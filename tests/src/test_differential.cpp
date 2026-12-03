@@ -10,9 +10,9 @@
 // general suite.
 //
 // coreutils (`*sum`, `b2sum`) and `openssl` are the references. A tool that is
-// not installed turns its algorithms into skips rather than failures, so a
-// bare machine still runs the rest, and the summary says how many algorithms
-// were left out.
+// not installed turns its algorithms into skips rather than failures, and so
+// does an `openssl` without `EVP_MAC` (LibreSSL, 1.x); a bare machine still
+// runs the rest, and the summary says how many algorithms were left out.
 //
 // Exit status: 0 = every comparison matched, 1 = a mismatch, 2 = nothing could
 // be compared.
@@ -271,6 +271,16 @@ std::string version_of(tsubakit::test_instance &test, const std::string &tool)
         line = line.substr(0, at);
     return line;
 }
+
+// `openssl mac` needs EVP_MAC, which LibreSSL and OpenSSL 1.x do not have.
+bool openssl_has_evp_mac(tsubakit::test_instance &test)
+{
+    const run_result result =
+        test.process(std::vector<tsubakit::arg>{"openssl", "version"});
+    return result.rc == 0 &&
+           !tsubakit::starts_with(result.out, "LibreSSL") &&
+           !tsubakit::starts_with(result.out, "OpenSSL 1.");
+}
 } // namespace
 
 int run_differential(const char *argv0, const std::string &)
@@ -312,13 +322,20 @@ int run_differential(const char *argv0, const std::string &)
         mac_key.push_back(static_cast<char>(byte));
     tsubakit::write(key_file, mac_key);
 
+    const bool openssl_usable =
+        !on_path("openssl") || openssl_has_evp_mac(test);
     for (const auto &algo : algorithms)
     {
-        if (!on_path(algo.tool))
+        const bool openssl_problem =
+            std::string(algo.tool) == "openssl" && !openssl_usable;
+        if (!on_path(algo.tool) || openssl_problem)
         {
             std::cout << "  " << yellow << "SKIP" << reset << "  " << std::left
-                      << std::setw(16) << algo.name << algo.tool
-                      << " not found" << std::endl;
+                      << std::setw(16) << algo.name
+                      << (openssl_problem
+                              ? std::string("openssl has no EVP_MAC")
+                              : std::string(algo.tool) + " not found")
+                      << std::endl;
             ++skipped;
             continue;
         }

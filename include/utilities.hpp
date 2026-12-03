@@ -4,18 +4,22 @@
 #ifndef LCPROJECTS_TSUBAKI_UTILITIES_HPP
 #define LCPROJECTS_TSUBAKI_UTILITIES_HPP
 
+#include "inquirements.hpp"
+
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
-#include <mutex>
 #include <optional>
 #include <ostream>
-#include <sstream>
 #include <string>
 #include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+#if TSUBAKI_HAS_SYNCSTREAM ==0
+#include <mutex>
+#include <sstream>
+#endif
 
 // The key column of the report block, without the leading "# ".
 #define TSUBAKI_COMMENT_KEYW 19

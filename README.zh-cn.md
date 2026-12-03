@@ -67,6 +67,7 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 | 系统                                      | 预设                                    | 说明                                                            |
 | ----------------------------------------- | --------------------------------------- | --------------------------------------------------------------- |
 | Linux（glibc 或 musl）                    | `linux-gcc-debug`、`linux-gcc-release`  | 预编译包覆盖六个架构                                            |
+| macOS 12+                                 | `macos-debug`、`macos-release`          | Xcode 16+，Apple 工具链，自动找 Homebrew 的 `openssl@3`         |
 | FreeBSD 13+                               | `freebsd-debug`、`freebsd-release`      | 系统 clang；`pkg install openssl3`                              |
 | 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release`          | 要 OpenSSL 3.0+，LibreSSL 不行                                  |
 | Windows 10+                               | `windows-x86_64-debug`（仅 POSIX 宿主） | 推荐直接用预编译的 x86_64 压缩包；在 Windows 本机上则从源码构建 |

@@ -525,7 +525,8 @@ only at the filesystem boundary, and a manifest path is written with forward
 slashes on every platform. OpenSSL 3.0 is the floor because
 `EVP_MAC` and `<openssl/core_names.h>` are used unconditionally, and a LibreSSL
 `FindOpenSSL` result is rejected with a message instead of failing at the first
-include.
+include. macOS needs Xcode 16 or newer, because libc++ provides `std::expected`
+only from that version.
 
 `LC-ArgParser` is fetched at configure time and compiled into the target as two
 source files rather than linked as a library; the copy stays under

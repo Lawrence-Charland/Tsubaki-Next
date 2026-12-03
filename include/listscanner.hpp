@@ -5,14 +5,11 @@
 #define LCPROJECTS_TSUBAKI_LISTSCANNER_HPP
 
 #include "basic_taskstream.hpp"
-#include "inquirements.hpp"
 
 #include <istream>
 #include <optional>
 #include <ostream>
 #include <string>
-#if TSUBAKI_HAS_SYNCSTREAM == 0
-#endif
 
 namespace tsubaki
 {
