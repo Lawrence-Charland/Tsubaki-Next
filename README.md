@@ -139,7 +139,7 @@ April_ — purely personal preference — and has nothing to do with checksummin
 
 ## Status
 
-A single-author project; there has been no security audit, and no CI or fuzzing
+A single-author project; there has been no security audit, and no fuzzing
 has been added yet. The tests cover basic behavior, the provider ABI contract,
 and differential checks of the built-in algorithms. The test program's own
 usage and output are not guaranteed to stay stable. Two invariants stand:
