@@ -77,45 +77,39 @@ jobs:
       - name: Test
         run: ctest --test-dir build/${{ matrix.preset }} --output-on-failure
 
-  windows-cross:
-    name: windows / cross-compile
-    runs-on: ubuntu-latest
+  windows:
+    name: windows / mingw64
+    runs-on: windows-latest
     timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install MinGW-w64
-        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+      # The cross preset needs res/, which is not in the repository; a native
+      # MSYS2 build gets OpenSSL from pacman instead.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          path-type: inherit
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-openssl
 
-      # The same linker flags build-release-dist-all.py passes: without them
-      # the exe imports libstdc++-6.dll and is not the artifact that ships.
       - name: Configure
         run: >
-          cmake --preset windows-x86_64-debug
-          -DCMAKE_EXE_LINKER_FLAGS="-static -Wl,--gc-sections"
+          cmake -B build/windows-x86_64 -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=g++
+          -DOPENSSL_ROOT_DIR="$MINGW_PREFIX"
 
       - name: Build
-        run: cmake --build build/windows-x86_64-debug -j"$(nproc)"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-x86_64
-          path: |
-            build/windows-x86_64-debug/tsubaki.exe
-            build/windows-x86_64-debug/tsubaki-tests.exe
-          if-no-files-found: error
-
-  windows-test:
-    name: windows / native run
-    needs: windows-cross
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: windows-x86_64
+        run: cmake --build build/windows-x86_64 -j"$(nproc)"
 
       - name: Test
-        run: .\tsubaki-tests.exe general
+        run: ctest --test-dir build/windows-x86_64 --output-on-failure
 
 # This config was helped by DeepSeek

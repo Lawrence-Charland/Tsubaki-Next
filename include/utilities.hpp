@@ -7,8 +7,8 @@
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
-#include <iosfwd>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <system_error>
 #include <unordered_map>
