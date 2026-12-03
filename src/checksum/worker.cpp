@@ -6,6 +6,7 @@
 #include "checksum.hpp"
 #include "checksum_api.hpp"
 #include "exit_codes.hpp"
+#include "inquirements.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
@@ -21,7 +22,9 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#if TSUBAKI_HAS_SYNCSTREAM != 0
 #include <syncstream>
+#endif
 #include <thread>
 #if defined(_WIN32)
 #include <io.h>
@@ -143,8 +146,15 @@ void work_manager::worker(bool verify)
     {
         if (interrupted.load(std::memory_order_relaxed))
         {
-            std::osyncstream out(os);
-            write_line(none_sum, target->p, out);
+            {
+#if TSUBAKI_HAS_SYNCSTREAM != 0
+                std::osyncstream out(os);
+                write_line(none_sum, target->p, out);
+#else
+                tsubaki_osyncstream out(os);
+                write_line(none_sum, target->p, out.buffer);
+#endif
+            }
             unprocessed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
                 _unsure.push_back(target.value());
@@ -157,16 +167,30 @@ void work_manager::worker(bool verify)
             tasks.report_error(
                 error_entry(checksum.error(), "calculating the checksum of " +
                                                   from_fs_path(target->p)));
-            std::osyncstream out(os);
-            write_line(none_sum, target->p, out);
+            {
+#if TSUBAKI_HAS_SYNCSTREAM != 0
+                std::osyncstream out(os);
+                write_line(none_sum, target->p, out);
+#else
+                tsubaki_osyncstream out(os);
+                write_line(none_sum, target->p, out.buffer);
+#endif
+            }
             failed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
                 _unsure.push_back(target.value());
         }
         else
         {
-            std::osyncstream out(os);
-            write_line(checksum.value(), target->p, out);
+            {
+#if TSUBAKI_HAS_SYNCSTREAM != 0
+                std::osyncstream out(os);
+                write_line(checksum.value(), target->p, out);
+#else
+                tsubaki_osyncstream out(os);
+                write_line(checksum.value(), target->p, out.buffer);
+#endif
+            }
             if (api.hashing())
             {
                 success.fetch_add(1, std::memory_order_relaxed);
@@ -238,15 +262,23 @@ void work_manager::printer()
         else
             width = 0;
         {
-            std::osyncstream out(es);
+#if TSUBAKI_HAS_SYNCSTREAM != 0
+            std::osyncstream(es) << '\r' << render();
+#else
+            tsubaki_osyncstream out(es);
             out << '\r' << render();
+#endif
         }
         ++tick;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     {
-        std::osyncstream out(es);
+#if TSUBAKI_HAS_SYNCSTREAM != 0
+        std::osyncstream(es) << '\r' << render() << '\n';
+#else
+        tsubaki_osyncstream out(es);
         out << '\r' << render() << '\n';
+#endif
     }
 }
 
@@ -262,8 +294,8 @@ void work_manager::wait()
 work_result work_manager::run(unsigned thread_count)
 {
     if (thread_count == 0)
-        throw std::invalid_argument(
-            "tsubaki::work_manager::run: thread_count must be greater than 0");
+        throw std::invalid_argument("tsubaki::work_manager::run: "
+                                    "thread_count must be greater than 0");
     static_assert(std::atomic<bool>::is_always_lock_free);
     using sig_handler = void (*)(int);
     sig_handler previous = SIG_DFL;

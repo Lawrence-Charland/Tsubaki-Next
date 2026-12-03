@@ -286,14 +286,25 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 tasks.add_task(std::make_unique<listscanner>(
                     "stdin", is, *out, force_rescan, verify));
             }
+            else if (std::error_code ec; is_directory(to_fs_path(it), ec))
+            {
+                tasks.report_error(
+                    error_entry(std::make_error_code(std::errc::is_a_directory),
+                                "opening " + it + " as a file list"));
+            }
+            else if (ec)
+            {
+                tasks.report_error(error_entry(
+                    std::make_error_code(std::errc::no_such_file_or_directory),
+                    "opening " + it + " as a file list"));
+            }
             else
             {
                 lists.emplace_back(std::make_unique<std::ifstream>(it));
                 if (!lists.back()->good())
-                    tasks.report_error(
-                        error_entry(std::make_error_code(
-                                        std::errc::no_such_file_or_directory),
-                                    "opening file list " + it));
+                    tasks.report_error(error_entry(
+                        std::make_error_code(std::errc::permission_denied),
+                        "opening file list " + it));
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(
                         it, *lists.back(), *out, force_rescan, verify));

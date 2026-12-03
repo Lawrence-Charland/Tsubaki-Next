@@ -110,11 +110,11 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
         return {};
     if (!pro.need_args()) // need_args()==true <=> arg_def!=nullptr
         return {};
-    if (pro.arg_def == nullptr)
+    if (pro.arg_def == nullptr || pro.arg_def() == NULL)
     {
         os << "Fatal: the provider needs more args but didn't define "
-                     "the ArgParser script."
-                  << std::endl;
+              "the ArgParser script."
+           << std::endl;
         _Exit(TSUBAKI_FATAL);
     }
     auto get_argdef = argparser::parse_script(std::string(pro.arg_def()));

@@ -7,6 +7,7 @@
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
 
+#include <cstddef>
 #include <iostream>
 #include <istream>
 #include <ostream>
@@ -215,7 +216,7 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     if (!find_pro.need_args())
         return TSUBAKI_SUCCESS;
     const char *defined = find_pro.arg_def();
-    if (defined == nullptr)
+    if (defined == nullptr || find_pro.arg_def() == NULL)
     {
         es << "Fatal: the provider needs more args but didn't define "
               "the ArgParser script."

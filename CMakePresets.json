@@ -55,6 +55,17 @@
         "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
       }
     },
+    {
+      "name": "linux-clang-libcxx-debug",
+      "displayName": "Linux Clang Debug (libc++)",
+      "description": "Clang against libc++ instead of libstdc++: libc++ ships std::osyncstream only as an experimental feature, so this preset exercises the code that has to work without it.",
+      "inherits": "linux-clang-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS": "-stdlib=libc++",
+        "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++"
+      }
+    },
 
     {
       "name": "freebsd-debug",
@@ -142,6 +153,11 @@
     {
       "name": "linux-clang-debug",
       "configurePreset": "linux-clang-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-clang-libcxx-debug",
+      "configurePreset": "linux-clang-libcxx-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {

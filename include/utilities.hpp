@@ -7,8 +7,10 @@
 #include <cstddef>
 #include <cstdio>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <unordered_map>
@@ -20,6 +22,32 @@
 
 namespace tsubaki
 {
+#if TSUBAKI_HAS_SYNCSTREAM == 0
+class tsubaki_osyncstream
+{
+  private:
+    inline static std::mutex mtx;
+
+  public:
+    std::ostream &os;
+    std::ostringstream buffer;
+    tsubaki_osyncstream(std::ostream &_os) : os(_os)
+    {
+    }
+    ~tsubaki_osyncstream()
+    {
+        std::lock_guard<std::mutex> lg(mtx);
+        os << buffer.str();
+    }
+};
+
+inline tsubaki_osyncstream &operator<<(tsubaki_osyncstream &tos, auto obj)
+{
+    tos.buffer << obj;
+    return tos;
+}
+#endif
+
 std::string shown_name(const std::string &name);
 
 struct error_entry
