@@ -328,7 +328,7 @@ errno 风格的错误码，模块无论成败都必须填好。
 工作线程和进度线程，然后等待。
 
 - 工作线程取一条路径；已中断就打印 `<NONE>` 并计入未计算（校验模式下同时计为
-  unsure）；否则调用 `api.calc()`，经 `std::osyncstream` 写一行，并更新计数器、
+  unsure）；否则调用 `api.calc()`，经 `tsubaki::osyncstream` 写一行，并更新计数器、
   `changed` 或 `unsure`。
 - 进度线程每 100 ms 往 stderr 重画一行——只在 `-v` 时启动，但所有算法都画，`none`
   也不例外——直到运行结束。行内给出已处理的文件数，指示器在终端宽度 80% 的范围里
@@ -348,8 +348,15 @@ errno 风格的错误码，模块无论成败都必须填好。
 ## 输出流
 
 `sum_main` 只选定一个输出端（stdout 或 `--output` 打开的文件），由工作线程、列表
-扫描器和报告共用；并发写入走 `std::osyncstream`，C++17 构建下换成
-`tsubaki_osyncstream`：每行一个 `ostringstream`，析构时在静态互斥锁下刷出。
+扫描器和报告共用；并发写入走 `tsubaki::osyncstream`——C++17 以上就是
+`std::osyncstream` 的别名。C++17 的回退实现 `tsubaki_osyncstream` 继承
+`std::ostream`，底下每行一个 `ostringstream`，所以调用点写同样的 `<<`；析构时先拿
+静态互斥锁，再拿目标流自己的那把（每个目标一把，记在静态 map 里，最后一个包装对象
+销毁时删掉），然后写入并刷出这一行。回退实现是手写的，Debug 构建因此对它这套记账
+做了防御性检查：退出时 map 里还有残留条目，或计数要减到 0 以下，就
+`_Exit(TSUBAKI_UNEXPECTED)`。别名、`<syncstream>` 的 include 和回退实现的声明都在
+`include/utilities.hpp`，回退的成员函数定义在 `src/common/utilities.cpp`，所以
+使用方不必再自己带条件编译的 include。
 `work_manager::run()` 先写
 `# tsubaki checksum result` 头。`cmp_main` 直接往自己的输出端写，开头是
 `# tsubaki comparison result`。
@@ -435,16 +442,16 @@ tsubaki sum sha256 . -e build -l old.txt
 `CMakeLists.txt` 接受 CMake 3.13，`CMakePresets.json` 要求 3.28；README 里写的是
 预设那条路，3.13 这个下限只在手工配置时才用得上。POSIX 调用都收在 `_WIN32` 分支
 后面：`dlfcn.h` 换成 `LoadLibraryW`/`GetProcAddress`，`unistd.h` 和 `fcntl.h`
-换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`sys/ioctl.h` 换成
-`GetConsoleScreenBufferInfo`。`wmain` 拿到 UTF-16 命令行后转成 UTF-8，程序内部
-一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，清单里的路径在所有平台上都写成
-正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
+换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`write` 经 `tsubaki::write` 落到
+Windows 上，`sys/ioctl.h` 换成 `GetConsoleScreenBufferInfo`。`wmain` 拿到 UTF-16
+命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，
+清单里的路径在所有平台上都写成正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
 `<openssl/core_names.h>` 是无条件使用的；`FindOpenSSL` 找到 LibreSSL 时会直接
 报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 15 及以上。
 
 语言下限是 C++17，默认是 C++20。`CMAKE_CXX_STANDARD` 可以取 17、20、23 或 26，
-更低的直接让 configure 报错。C++20 才提供 `std::osyncstream`；C++17 下走
-[输出流](#输出流)一节描述的回退实现。
+更低的直接让 configure 报错。`tsubaki::osyncstream` 在 C++20 以上就是
+`std::osyncstream`；C++17 下走 [输出流](#输出流)一节描述的回退实现。
 
 `LC-ArgParser` 放在 `external/LC-ArgParser` 子仓库里，作为两个源文件编进目标，而
 不是链接成库。子仓库的 gitlink 固定在一个提交上：上游没有语义化版本管理。为什么
@@ -512,16 +519,16 @@ provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本�
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | 列表文件与 stdin 解析 |
 | `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | 固定路径回放 |
 | `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | 多源汇流 |
-| `include/checksum.hpp` | `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`str_to_alg()` / `alg_to_str()`、密钥策略，以及 `checksum_file()` / `checksum_file_key()` 的声明 |
+| `include/checksum.hpp` | `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`str_to_alg()` / `alg_to_str()`、`none_checksum`、密钥策略（`is_keyed()`、`max_key_length()`、`check_key_validity()`），以及 `checksum_file()` / `checksum_file_key()` 的声明 |
 | `src/checksum/checksum.cpp` | OpenSSL 那一侧：`digest_for()`、`mac_for()`、`stream_file()`、`checksum_file()`、`checksum_file_key()` |
 | `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` 与 `checksum_api`：名字解析、密钥处理、经 `check_args()` 声明 provider 参数、`calc()` 分派 |
-| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）与 `dpf_instance`（环境变量扫描） |
+| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）、`dpf_instance`（环境变量扫描），以及顶替可选 provider 符号的空实现 |
 | `include/dynamic_provider_header.hpp` | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) |
-| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` 与 `work_manager` |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`error_entry`、`task_token`）、字符串工具、密钥读取、注释查找、终端宽度、fd 守卫 |
-| `include/cmdline.hpp` | 参数条目定义 |
-| `include/inquirements.hpp` | `print_help()`、`list_algorithm()`、`show_version()` 与 `print_completion()` 的声明 |
+| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`、`work_manager`、它的工作线程与进度线程，以及 SIGINT 处理函数 |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`checksum_result`、`error_entry`、`task_token`）、清单行的解析与写入（`parse_line()` / `write_line()`）、名字加引号、UTF-8 与路径之间的转换、密钥文件读取、注释查找、终端宽度、`fd_guard`、Windows 需要的 `write()` 包装，以及 `osyncstream`：库里有就是 `std::osyncstream`，否则是手写回退，在这里声明、在 `utilities.cpp` 里定义 |
+| `include/cmdline.hpp` | 参数条目表（`CMDGROUP_LIST`、`CMDENTRY_LIST`、`SUBCOMMAND_LIST`）、共用的 `def_args()` 实例与 `error_prompt()` |
+| `include/inquirements.hpp` | `TSUBAKI_VERSION` 及其回退、`TSUBAKI_HAS_SYNCSTREAM`、`version` 常量，以及 `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` 的声明 |
 | `src/inquirement/help.cpp` | 帮助文本与 `--algorithm` 表格 |
 | `src/inquirement/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
-| `src/inquirement/completion.cpp` | `-C` 词表 |
+| `src/inquirement/completion.cpp` | `-C` 词表：选项名、内建算法、provider 及其参数脚本的选项、子命令 |
 | `LC-ArgParser`（子仓库） | 独立的参数解析库，作为源文件编入 |

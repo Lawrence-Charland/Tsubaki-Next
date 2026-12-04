@@ -8,17 +8,26 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <optional>
 #include <ostream>
 #include <string>
 #include <system_error>
+#include <unistd.h>
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
 #if TSUBAKI_HAS_SYNCSTREAM == 0
+#include "exit_codes.hpp"
+
+#include <map>
+#include <memory>
 #include <mutex>
 #include <sstream>
+#else
+#include <syncstream>
 #endif
 
 // The key column of the report block, without the leading "# ".
@@ -26,33 +35,55 @@
 
 namespace tsubaki
 {
-#if TSUBAKI_HAS_SYNCSTREAM == 0
-class tsubaki_osyncstream
+#if defined(_WIN32)
+inline int write(int fd, const void *buf, size_t count)
 {
-  private:
-    // Actually this is not the best solution.
-    // But in Tsubaki, there is only one stream that output frequently.
-    inline static std::mutex mtx;
+    return ::_write(fd, buf, static_cast<unsigned int>(count));
+}
+#else
+using ::write;
+#endif
 
+#if TSUBAKI_HAS_SYNCSTREAM == 0
+inline constexpr const char *mpguard_fail =
+    "tsubaki_oss_mapper_gurad assertion failed: size() != 0.";
+inline constexpr const char *destruct_fail =
+    "~tsubaki_osyncstream assertion failed: find->second.second != 0.";
+
+class tsubaki_oss_mapper_guard
+{
   public:
-    std::ostream &os;
-    std::ostringstream buffer;
-    tsubaki_osyncstream(std::ostream &_os) : os(_os)
+    std::map<std::ostream *, std::pair<std::unique_ptr<std::mutex>, unsigned>>
+        mapper;
+    // Defensive inspection
+#if !defined(NDEBUG)
+    ~tsubaki_oss_mapper_guard()
     {
+        if (!mapper.empty())
+        {
+            tsubaki::write(2, mpguard_fail, strlen(mpguard_fail));
+            _Exit(TSUBAKI_UNEXPECTED);
+        }
     }
-    ~tsubaki_osyncstream()
-    {
-        std::lock_guard<std::mutex> lg(mtx);
-        os << buffer.str();
-    }
+#endif
 };
 
-template <typename T>
-inline tsubaki_osyncstream &operator<<(tsubaki_osyncstream &tos, T &&obj)
+class tsubaki_osyncstream : public std::ostream
 {
-    tos.buffer << std::forward<T>(obj);
-    return tos;
-}
+  private:
+    inline static tsubaki_oss_mapper_guard mtx_mapper;
+    inline static std::mutex global_mtx;
+
+  public:
+    std::ostringstream buffer;
+    std::ostream *ptr;
+    tsubaki_osyncstream(std::ostream &_os);
+    ~tsubaki_osyncstream();
+};
+
+using osyncstream = tsubaki_osyncstream;
+#else
+using osyncstream = std::osyncstream;
 #endif
 
 class checksum_result

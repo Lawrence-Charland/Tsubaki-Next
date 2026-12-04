@@ -321,10 +321,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         result.print(ls, false);
 
     // Append
-    *out << append;
+    *out << append << std::flush;
 
     // Return
-    out->flush();
     if (out->fail())
     {
         es << "Error: failed to write output; it may be incomplete."

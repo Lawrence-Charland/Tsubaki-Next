@@ -394,7 +394,7 @@ waits.
 
 - A worker pops a path; when interrupted it prints `<NONE>` and counts the file
   as not hashed (and unsure in a verify run); otherwise it calls `api.calc()`,
-  writes one line through `std::osyncstream` and updates the counters,
+  writes one line through `tsubaki::osyncstream` and updates the counters,
   `changed` or `unsure`.
 - The printer repaints one stderr line every 100 ms — only under `-v`, but for
   every algorithm, `none` included — until the run finishes. The line counts the
@@ -420,8 +420,17 @@ finishes, the silent first `Ctrl-C` without `-v`, the fifth `Ctrl-C` — is in
 
 `sum_main` picks one sink (stdout or the `--output` file) shared by the workers,
 the list scanners and the report; concurrent lines go through
-`std::osyncstream`, or through `tsubaki_osyncstream` when the build is C++17:
-a per-line `ostringstream` flushed under a static mutex on destruction.
+`tsubaki::osyncstream`, an alias for `std::osyncstream` unless the build is
+C++17. The C++17 fallback, `tsubaki_osyncstream`, derives from `std::ostream`
+over a per-line `ostringstream`, so call sites spell the same `<<`; on
+destruction it takes a static mutex and the target stream's own mutex — one per
+target, refcounted in a static map — then writes and flushes the buffered line.
+The fallback is hand-written, so debug builds carry defensive checks on that
+bookkeeping: a map still holding entries at exit, or a count that would
+underflow, ends the process through `_Exit(TSUBAKI_UNEXPECTED)`. The alias,
+the `<syncstream>` include and the fallback's declaration sit in
+`include/utilities.hpp`, the fallback's members in `src/common/utilities.cpp`,
+so no consumer needs a conditional include of its own.
 `work_manager::run()` writes the
 `# tsubaki checksum result` header first. `cmp_main` writes its own stream
 directly and starts with `# tsubaki comparison result`.
@@ -521,19 +530,20 @@ sorts it twice and writes the sections; no task stream or worker is involved.
 presets are what the README documents, and the older floor only matters when
 configuring by hand. The POSIX calls sit behind `_WIN32` branches: `dlfcn.h`
 becomes `LoadLibraryW`/`GetProcAddress`, `unistd.h` and `fcntl.h` become
-`_wopen`/`_read`/`_close` with `_O_BINARY`, and `sys/ioctl.h` becomes
-`GetConsoleScreenBufferInfo`. `wmain` takes the UTF-16 command line and converts
-it to UTF-8, the encoding used everywhere inside; a path crosses back to UTF-16
-only at the filesystem boundary, and a manifest path is written with forward
-slashes on every platform. OpenSSL 3.0 is the floor because
+`_wopen`/`_read`/`_close` with `_O_BINARY`, `write` reaches Windows through
+`tsubaki::write`, and `sys/ioctl.h` becomes `GetConsoleScreenBufferInfo`.
+`wmain` takes the UTF-16 command line and converts it to UTF-8, the encoding
+used everywhere inside; a path crosses back to UTF-16 only at the filesystem
+boundary, and a manifest path is written with forward slashes on every
+platform. OpenSSL 3.0 is the floor because
 `EVP_MAC` and `<openssl/core_names.h>` are used unconditionally, and a LibreSSL
 `FindOpenSSL` result is rejected with a message instead of failing at the first
 include. macOS needs Xcode 15 or newer.
 
 The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may
 be 17, 20, 23 or 26; anything older stops configure with an error. C++20 is what
-provides `std::osyncstream`; under C++17 the fallback described in
-[Output streams](#output-streams) takes over.
+provides `std::osyncstream` behind `tsubaki::osyncstream`; under C++17 the
+fallback described in [Output streams](#output-streams) takes over.
 
 `LC-ArgParser` lives in the `external/LC-ArgParser` submodule and is compiled
 into the target as two source files rather than linked as a library. The
@@ -610,16 +620,16 @@ path is part of the ABI.
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | list-file and stdin parsing |
 | `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | fixed path replay |
 | `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | multi-source merge |
-| `include/checksum.hpp` | `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `str_to_alg()` / `alg_to_str()`, the key policy, and the `checksum_file()` / `checksum_file_key()` declarations |
+| `include/checksum.hpp` | `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `str_to_alg()` / `alg_to_str()`, `none_checksum`, the key policy (`is_keyed()`, `max_key_length()`, `check_key_validity()`), and the `checksum_file()` / `checksum_file_key()` declarations |
 | `src/checksum/checksum.cpp` | the OpenSSL side: `digest_for()`, `mac_for()`, `stream_file()`, `checksum_file()` and `checksum_file_key()` |
 | `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` and `checksum_api`: name resolution, key handling, provider argument declaration through `check_args()`, `calc()` routing |
-| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load) and `dpf_instance` (the environment scan) |
+| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load), `dpf_instance` (the environment scan), and the no-op stubs that stand in for the optional provider symbols |
 | `include/dynamic_provider_header.hpp` | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional |
-| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result` and `work_manager` |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`error_entry`, `task_token`), string helpers, key reading, comment lookup, terminal width, fd guard |
-| `include/cmdline.hpp` | argument entry definitions |
-| `include/inquirements.hpp` | `print_help()`, `list_algorithm()`, `show_version()` and `print_completion()` declarations |
+| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`, `work_manager`, its worker and printer threads, and the SIGINT handler |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`checksum_result`, `error_entry`, `task_token`), manifest line parsing and writing (`parse_line()` / `write_line()`), name quoting, the UTF-8/path bridge, key-file reading, comment lookup, terminal width, `fd_guard`, the `write()` shim Windows needs, and `osyncstream`: `std::osyncstream` when the library has it, otherwise a hand-written fallback declared here and defined in `utilities.cpp` |
+| `include/cmdline.hpp` | the argument entry tables (`CMDGROUP_LIST`, `CMDENTRY_LIST`, `SUBCOMMAND_LIST`), the shared `def_args()` instance and `error_prompt()` |
+| `include/inquirements.hpp` | `TSUBAKI_VERSION` and its fallback, `TSUBAKI_HAS_SYNCSTREAM`, the `version` constant, and the `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` declarations |
 | `src/inquirement/help.cpp` | the help text and the `--algorithm` table |
 | `src/inquirement/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
-| `src/inquirement/completion.cpp` | the `-C` word list |
+| `src/inquirement/completion.cpp` | the `-C` word list: option names, built-in algorithms, providers and their argument scripts' options, subcommands |
 | `LC-ArgParser` (submodule) | standalone argument parser, compiled in as a source file |

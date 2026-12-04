@@ -6,7 +6,6 @@
 #include "checksum.hpp"
 #include "checksum_api.hpp"
 #include "exit_codes.hpp"
-#include "inquirements.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
@@ -21,9 +20,6 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-#include <syncstream>
-#endif
 #include <thread>
 #if defined(_WIN32)
 #include <io.h>
@@ -126,11 +122,7 @@ void on_interrupt(int)
         g_interrupt->store(true, std::memory_order_relaxed);
     if (int_count == 5)
     {
-#if defined(_WIN32)
-        _write(2, term_msg, strlen(term_msg));
-#else
-        write(2, term_msg, strlen(term_msg));
-#endif
+        tsubaki::write(2, term_msg, strlen(term_msg));
         _Exit(TSUBAKI_TERMINATED);
     }
 }
@@ -146,13 +138,8 @@ void work_manager::worker(bool verify)
         if (interrupted.load(std::memory_order_relaxed))
         {
             {
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-                std::osyncstream out(os);
+                tsubaki::osyncstream out(os);
                 write_line(none_sum, target->p, out);
-#else
-                tsubaki_osyncstream out(os);
-                write_line(none_sum, target->p, out.buffer);
-#endif
             }
             unprocessed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
@@ -167,13 +154,8 @@ void work_manager::worker(bool verify)
                 error_entry(checksum.error(), "calculating the checksum of " +
                                                   from_fs_path(target->p)));
             {
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-                std::osyncstream out(os);
+                tsubaki::osyncstream out(os);
                 write_line(none_sum, target->p, out);
-#else
-                tsubaki_osyncstream out(os);
-                write_line(none_sum, target->p, out.buffer);
-#endif
             }
             failed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
@@ -182,13 +164,8 @@ void work_manager::worker(bool verify)
         else
         {
             {
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-                std::osyncstream out(os);
+                tsubaki::osyncstream out(os);
                 write_line(checksum.value(), target->p, out);
-#else
-                tsubaki_osyncstream out(os);
-                write_line(checksum.value(), target->p, out.buffer);
-#endif
             }
             if (api.hashing())
             {
@@ -261,23 +238,15 @@ void work_manager::printer()
         else
             width = 0;
         {
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-            std::osyncstream(es) << '\r' << render();
-#else
-            tsubaki_osyncstream out(es);
+            tsubaki::osyncstream out(es);
             out << '\r' << render();
-#endif
         }
         ++tick;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     {
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-        std::osyncstream(es) << '\r' << render() << '\n';
-#else
-        tsubaki_osyncstream out(es);
+        tsubaki::osyncstream out(es);
         out << '\r' << render() << '\n';
-#endif
     }
 }
 

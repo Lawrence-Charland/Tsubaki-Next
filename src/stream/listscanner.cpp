@@ -3,15 +3,11 @@
 
 #include "listscanner.hpp"
 #include "utilities.hpp"
-#include "inquirements.hpp"
 
 #include <filesystem>
 #include <mutex>
 #include <optional>
 #include <string>
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-#include <syncstream>
-#endif
 
 namespace tsubaki
 {
@@ -40,18 +36,12 @@ std::optional<task_token> listscanner::pop_raw()
         // rescan.
         if (rescan || parsed->sum.empty())
             return parsed.value();
-#if TSUBAKI_HAS_SYNCSTREAM != 0
-        std::osyncstream(os)
-            << "# Kept: " << shown_name(from_fs_path(parsed->p)) << std::endl
-            << line << std::endl;
-#else
         {
-            tsubaki_osyncstream out(os);
-            out << "# Kept: " << shown_name(from_fs_path(parsed->p)) << "\n"
-                << line << "\n";
-            out.buffer.flush();
+            tsubaki::osyncstream(os)
+                << "# Kept: " << shown_name(from_fs_path(parsed->p))
+                << std::endl
+                << line << std::endl;
         }
-#endif
     }
     if (is.fail() && !is.eof())
         errors.emplace_back(std::make_error_code(std::errc::io_error),
