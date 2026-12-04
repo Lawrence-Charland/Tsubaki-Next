@@ -179,7 +179,7 @@ The test binary is built with `-DBUILD_TESTING=ON` and run with `ctest`.
 
 `dev` is where the work happens: commits land as they are, sometimes untested,
 and a push to it starts no CI. `main` moves only when a version is tagged, by
-fast-forward from `dev`, so anything built from `main` always matches a release. Follow
+fast-forward from `dev`, so anything built from `main` usually matches a release. Follow
 the work on `dev`; build a release from `main`.
 
 ## License
