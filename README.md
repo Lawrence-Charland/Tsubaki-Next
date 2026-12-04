@@ -51,7 +51,7 @@ for some platforms — get them from the
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source, needing CMake 3.28+, a C++23 compiler, OpenSSL 3.0+ and
+builds from source, needing CMake 3.28+, a C++20 compiler, OpenSSL 3.0+ and
 Ninja:
 
 ```sh
@@ -85,14 +85,13 @@ Formally supported — every push runs these in GitHub Actions:
 | System       | Presets                                                                      | Notes                                                                   |
 | ------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Linux, glibc | `linux-gcc-debug`, `linux-gcc-release`, `linux-gcc-san`, `linux-clang-debug` | x86_64 and aarch64; release tarballs cover six architectures            |
-| macOS 12+    | `macos-debug`, `macos-release`                                               | arm64 and x86_64; Xcode 16+, Homebrew's `openssl@3` found automatically |
+| macOS 12+    | `macos-debug`, `macos-release`                                               | arm64 and x86_64; Xcode 15+, Homebrew's `openssl@3` found automatically |
 | Windows 10+  | MSYS2 mingw64 build; `windows-x86_64-debug` cross-compiles from POSIX        | x86_64; the prebuilt tarball is the recommended way                     |
 
 Only libstdc++ and libc++ are supported standard libraries. libc++ is there
 mainly for macOS; Linux + libc++ builds and works too, it just has no CI job —
-`linux-clang-libcxx-debug` is how to check it locally. Clang on Linux has to be
-20 or newer: clang 18 and 19 report `__cpp_concepts` as 201907L, and libstdc++
-then hides `std::expected`.
+`linux-clang-libcxx-debug` is how to check it locally. The floors are GCC 11 and
+Clang 18 (the versions in Ubuntu 22.04 and 24.04); on macOS, Xcode 15.
 
 Theoretically supported — the presets and code paths exist, but CI does not run
 them, the author is not familiar enough with these systems to promise anything,

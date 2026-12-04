@@ -40,10 +40,8 @@ jobs:
             preset: linux-gcc-san
             packages: ""
             sanitizer: true
-          # Not 24.04: its clang 18 reports __cpp_concepts as 201907L, below
-          # what libstdc++ 13 demands before it defines std::expected, and it
-          # rejects __builtin_cpu_supports("sha"). Ubuntu 26.04 ships a newer
-          # clang and builds the project.
+          # ubuntu-latest keeps this job on a recent Clang; the documented
+          # floor is Clang 18.
           - os: ubuntu-latest
             preset: linux-clang-debug
             packages: clang

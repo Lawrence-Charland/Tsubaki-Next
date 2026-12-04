@@ -8,7 +8,6 @@
 #include "checksum.hpp"
 #include "dpframework.hpp"
 
-#include <expected>
 #include <filesystem>
 #include <optional>
 #include <ostream>
@@ -50,8 +49,7 @@ class checksum_api
     std::optional<std::string> check_args(argparser::ap_instance &cmdline,
                                           std::ostream &os);
 
-    std::expected<std::string, std::error_code>
-    calc(const std::filesystem::path &target) const;
+    checksum_result calc(const std::filesystem::path &target) const;
 };
 } // namespace tsubaki
 

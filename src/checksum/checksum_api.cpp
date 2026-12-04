@@ -11,7 +11,6 @@
 #include "exit_codes.hpp"
 #include "utilities.hpp"
 
-#include <expected>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -152,12 +151,10 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
     return check;
 }
 
-std::expected<std::string, std::error_code>
-checksum_api::calc(const std::filesystem::path &target) const
+checksum_result checksum_api::calc(const std::filesystem::path &target) const
 {
     if (algo == algorithm::error)
-        return std::unexpected(
-            std::make_error_code(std::errc::invalid_argument));
+        return std::make_error_code(std::errc::invalid_argument);
     if (algo != algorithm::dynamic)
     {
         if (!keyed())
@@ -165,13 +162,12 @@ checksum_api::calc(const std::filesystem::path &target) const
         return checksum_file_key(target, key, algo);
     }
     if (pro.implement == nullptr)
-        return std::unexpected(
-            std::make_error_code(std::errc::operation_not_supported));
+        return std::make_error_code(std::errc::operation_not_supported);
     auto result =
         pro.implement(from_fs_path(target).c_str(), key.c_str(), key.size());
     auto ec = std::make_error_code(static_cast<std::errc>(result.errcode));
     if (ec)
-        return std::unexpected(ec);
+        return ec;
     return std::string(result.result);
 }
 } // namespace tsubaki

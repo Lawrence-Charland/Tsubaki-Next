@@ -324,7 +324,7 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 ## Building a module
 
-- C++23, compiled as a position-independent (`-fPIC`) shared object for the same
+- C++20, compiled as a position-independent (`-fPIC`) shared object for the same
   architecture and calling convention as tsubaki, against
   `dynamic_provider_header.hpp`. On Windows the same sources build as a `.dll`
   with `-shared -static`, so the module carries its own runtime. Without
@@ -466,6 +466,6 @@ extern "C"
 } // namespace tsubaki
 ```
 
-Build it with `-std=c++23 -fPIC -shared`, put the result in a directory named in
+Build it with `-std=c++20 -fPIC -shared`, put the result in a directory named in
 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, and it appears in `tsubaki -a`, in
 `tsubaki algo fnv32`, and as `tsubaki sum fnv32 <path>`.

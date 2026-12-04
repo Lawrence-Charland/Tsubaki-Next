@@ -270,7 +270,7 @@ provider 条目又先于文件列表认领 token。
 
 ## 构建模块
 
-- C++23，按位置无关（`-fPIC`）编成共享对象，架构与调用约定要和 tsubaki 一致，对着
+- C++20，按位置无关（`-fPIC`）编成共享对象，架构与调用约定要和 tsubaki 一致，对着
   `dynamic_provider_header.hpp` 编译。Windows 上同样的源码用 `-shared -static`
   编成 `.dll`，模块自带运行时。不加 `-static` 就会导入 `libstdc++-6.dll` 和
   `libwinpthread-1.dll`，只有在 DLL 搜索路径上有这两个文件的地方才加载得起来。
@@ -393,6 +393,6 @@ extern "C"
 } // namespace tsubaki
 ```
 
-用 `-std=c++23 -fPIC -shared` 编译，把产物放进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`
+用 `-std=c++20 -fPIC -shared` 编译，把产物放进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`
 列出的目录，它就会出现在 `tsubaki -a`、`tsubaki algo fnv32` 里，也能用
 `tsubaki sum fnv32 <路径>` 直接算。

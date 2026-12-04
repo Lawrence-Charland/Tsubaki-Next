@@ -222,7 +222,7 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把�
 一个哨兵；`set_key()` 是提供密钥的唯一入口，失败时记下 `missing_key` 或
 `invalid_key`；`hashing()`、`keyed()`、`name()`、`calc(path)` 回答各 driver 需要的
 问题。调用方因此完全不碰 `algorithm` 枚举，provider 才能加入 `ALGORITHM_LIST` 里
-没有的算法。失败一律以 `std::unexpected(std::error_code)` 返回，不抛异常；
+没有的算法。失败一律以携带 `std::error_code` 的 `checksum_result` 返回，不抛异常；
 `algorithm::none` 不打开文件，直接返回 `<NONE>`。
 
 文件用普通 `read()` 按逻辑长度读取，只经过一块 64 KiB 缓冲；这对稀疏文件、FIFO
@@ -311,7 +311,7 @@ errno 风格的错误码，模块无论成败都必须填好。
 
 这条边界上走的是纯数据：`calc()` 把结果留在自己的栈上，交给模块的只有路径和密钥两个
 只读的 `const char *`（密钥带着自己的长度，因为它是字节串），模块把摘要写进随结构体
-一起回来的缓冲，用 `int` 报错。返回的 `expected` 里那个 `std::error_code` 由
+一起回来的缓冲，用 `int` 报错。返回的 `checksum_result` 里那个 `std::error_code` 由
 `checksum_api` 用 `std::make_error_code()` 从那个 `int` 造出来，category 和它产生的
 消息都留在 tsubaki 自己那份标准库里。分配与生命周期规则见
 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md#内存与生命周期)。
@@ -430,16 +430,15 @@ tsubaki sum sha256 . -e build -l old.txt
 
 ## 构建系统
 
-`CMakeLists.txt` 接受 CMake 3.10，`CMakePresets.json` 要求 3.28；README 里写的是
-预设那条路，3.10 这个下限只在手工配置时才用得上。POSIX 调用都收在 `_WIN32` 分支
+`CMakeLists.txt` 接受 CMake 3.13，`CMakePresets.json` 要求 3.28；README 里写的是
+预设那条路，3.13 这个下限只在手工配置时才用得上。POSIX 调用都收在 `_WIN32` 分支
 后面：`dlfcn.h` 换成 `LoadLibraryW`/`GetProcAddress`，`unistd.h` 和 `fcntl.h`
 换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`sys/ioctl.h` 换成
 `GetConsoleScreenBufferInfo`。`wmain` 拿到 UTF-16 命令行后转成 UTF-8，程序内部
 一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，清单里的路径在所有平台上都写成
 正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
 `<openssl/core_names.h>` 是无条件使用的；`FindOpenSSL` 找到 LibreSSL 时会直接
-报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 16 及以上，因为 libc++
-从那一版起才提供 `std::expected`。
+报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 15 及以上。
 
 `LC-ArgParser` 放在 `external/LC-ArgParser` 子仓库里，作为两个源文件编进目标，而
 不是链接成库。子仓库的 gitlink 固定在一个提交上：上游没有语义化版本管理。为什么

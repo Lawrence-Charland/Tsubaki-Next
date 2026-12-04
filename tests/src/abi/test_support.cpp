@@ -152,7 +152,7 @@ std::filesystem::path builder::build(test_instance &test,
     const auto src = outdir_ / (filename + ".cpp");
     tsubakit::write(src, source);
     const auto so = outdir_ / module_file(filename);
-    std::vector<arg> command{compiler_, "-std=c++23", "-fPIC", "-shared", "-O0",
+    std::vector<arg> command{compiler_, "-std=c++20", "-fPIC", "-shared", "-O0",
                              "-I",      include_,     src,     "-o",      so};
 #if defined(_WIN32)
     // Without -static the module imports libstdc++-6.dll and fails to load

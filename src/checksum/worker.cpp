@@ -16,7 +16,6 @@
 #include <csignal>
 #include <cstdio>
 #include <cstring>
-#include <expected>
 #include <iostream>
 #include <mutex>
 #include <optional>

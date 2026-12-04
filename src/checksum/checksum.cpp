@@ -7,6 +7,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <fcntl.h>
+#include <system_error>
 #if defined(_WIN32)
 #include <io.h>
 #else
@@ -86,15 +87,14 @@ mac_spec mac_for(tsubaki::algorithm algo)
     }
 }
 
-std::unexpected<std::error_code> crypto_failure()
+std::error_code crypto_failure()
 {
-    return std::unexpected(
-        std::make_error_code(std::errc::operation_not_supported));
+    return std::make_error_code(std::errc::operation_not_supported);
 }
 
-std::unexpected<std::error_code> bad_algorithm()
+std::error_code bad_algorithm()
 {
-    return std::unexpected(std::make_error_code(std::errc::invalid_argument));
+    return std::make_error_code(std::errc::invalid_argument);
 }
 
 constexpr std::size_t buffer_size = 64 * 1024;
@@ -102,21 +102,20 @@ constexpr std::size_t buffer_size = 64 * 1024;
 // Streams the whole file through `update`, which reports false when the crypto
 // context rejects a chunk. Shared by the digest and the MAC paths.
 template <typename Update>
-std::expected<void, std::error_code>
-stream_file(const std::filesystem::path &path, Update &&update)
+std::error_code stream_file(const std::filesystem::path &path, Update &&update)
 {
 
 #if defined(_WIN32)
     // _O_BINARY keeps CRLF translation and the 0x1A EOF rule out of the read,
     // which would otherwise change the digest of any binary file.
-    tsubaki::fd_guard fd(_wopen(path.wstring().c_str(),
-                                _O_RDONLY | _O_NOINHERIT | _O_BINARY));
+    tsubaki::fd_guard fd(
+        _wopen(path.wstring().c_str(), _O_RDONLY | _O_NOINHERIT | _O_BINARY));
 #else
     tsubaki::fd_guard fd(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
 #endif
 
     if (fd.get() < 0)
-        return std::unexpected(std::error_code(errno, std::system_category()));
+        return std::error_code(errno, std::system_category());
 
     thread_local static std::vector<unsigned char> buffer(buffer_size);
 
@@ -134,18 +133,17 @@ stream_file(const std::filesystem::path &path, Update &&update)
         {
             if (errno == EINTR)
                 continue;
-            return std::unexpected(
-                std::error_code(errno, std::system_category()));
+            return std::error_code(errno, std::system_category());
         }
         if (read_size == 0)
-            return {};
+            return std::error_code();
         if (!update(buffer.data(), static_cast<std::size_t>(read_size)))
             return crypto_failure();
     }
 }
 } // namespace
 
-std::expected<std::string, std::error_code>
+tsubaki::checksum_result
 tsubaki::checksum_file(const std::filesystem::path &path, algorithm algo)
 {
     if (algo == algorithm::none)
@@ -158,17 +156,16 @@ tsubaki::checksum_file(const std::filesystem::path &path, algorithm algo)
     using ctx_ptr = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
     ctx_ptr ctx(EVP_MD_CTX_new(), &EVP_MD_CTX_free);
     if (!ctx)
-        return std::unexpected(
-            std::make_error_code(std::errc::not_enough_memory));
+        return std::make_error_code(std::errc::not_enough_memory);
 
     if (EVP_DigestInit_ex(ctx.get(), md, nullptr) != 1)
         return crypto_failure();
 
-    const auto pumped =
+    const std::error_code pumped =
         stream_file(path, [&ctx](const unsigned char *data, std::size_t len)
                     { return EVP_DigestUpdate(ctx.get(), data, len) == 1; });
-    if (!pumped)
-        return std::unexpected(pumped.error());
+    if (pumped)
+        return pumped;
 
     unsigned char digest[EVP_MAX_MD_SIZE];
     unsigned int digest_len = 0;
@@ -178,7 +175,7 @@ tsubaki::checksum_file(const std::filesystem::path &path, algorithm algo)
     return to_hex(digest, digest_len);
 }
 
-std::expected<std::string, std::error_code>
+tsubaki::checksum_result
 tsubaki::checksum_file_key(const std::filesystem::path &path,
                            const std::string &key, algorithm algo)
 {
@@ -198,8 +195,7 @@ tsubaki::checksum_file_key(const std::filesystem::path &path,
         std::unique_ptr<EVP_MAC_CTX, decltype(&EVP_MAC_CTX_free)>;
     mac_ctx_ptr ctx(EVP_MAC_CTX_new(mac.get()), &EVP_MAC_CTX_free);
     if (!ctx)
-        return std::unexpected(
-            std::make_error_code(std::errc::not_enough_memory));
+        return std::make_error_code(std::errc::not_enough_memory);
 
     OSSL_PARAM params[2];
     std::size_t param_count = 0;
@@ -216,11 +212,11 @@ tsubaki::checksum_file_key(const std::filesystem::path &path,
                      key.size(), params) != 1)
         return crypto_failure();
 
-    const auto pumped =
+    const std::error_code pumped =
         stream_file(path, [&ctx](const unsigned char *data, std::size_t len)
                     { return EVP_MAC_update(ctx.get(), data, len) == 1; });
-    if (!pumped)
-        return std::unexpected(pumped.error());
+    if (pumped)
+        return pumped;
 
     unsigned char out[EVP_MAX_MD_SIZE];
     std::size_t out_len = 0;

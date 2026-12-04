@@ -41,7 +41,7 @@
 从[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
-3.28+、C++23 编译器、OpenSSL 3.0+ 和 Ninja：
+3.28+、C++20 编译器、OpenSSL 3.0+ 和 Ninja：
 
 ```sh
 cmake --preset linux-gcc-release
@@ -72,13 +72,12 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 | 系统         | 预设                                                                         | 说明                                                       |
 | ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Linux，glibc | `linux-gcc-debug`、`linux-gcc-release`、`linux-gcc-san`、`linux-clang-debug` | x86_64 和 aarch64；预编译包覆盖六个架构                    |
-| macOS 12+    | `macos-debug`、`macos-release`                                               | arm64 和 x86_64；Xcode 16+，自动找 Homebrew 的 `openssl@3` |
+| macOS 12+    | `macos-debug`、`macos-release`                                               | arm64 和 x86_64；Xcode 15+，自动找 Homebrew 的 `openssl@3` |
 | Windows 10+  | MSYS2 mingw64 原生构建；`windows-x86_64-debug` 从 POSIX 宿主交叉编译         | x86_64；推荐直接用预编译包                                 |
 
 标准库只支持 libstdc++ 和 libc++。libc++ 主要是为了适配 macOS；Linux + libc++
-也能编译、能跑，只是没有 CI——用 `linux-clang-libcxx-debug` 在本机验证。Linux
-上的 Clang 需要 20 或更新：clang 18 和 19 把 `__cpp_concepts` 报成 201907L，
-libstdc++ 因而不提供 `std::expected`。
+也能编译、能跑，只是没有 CI——用 `linux-clang-libcxx-debug` 在本机验证。下限是
+GCC 11、Clang 18（Ubuntu 22.04 / 24.04 的版本），macOS 是 Xcode 15。
 
 理论上支持——预设和代码路径都在，但由于作者对这些小众平台不熟悉，故 CI 不覆盖：
 

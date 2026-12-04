@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Lawrence Charland
 
-cmake_minimum_required(VERSION 3.10...3.28)
+cmake_minimum_required(VERSION 3.13...3.28)
 
 project(Tsubaki-Next VERSION 2.3.5 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -210,3 +210,5 @@ endif()
 # ---- install ----------------------------------------------------------------
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
+# This CMake script is partially assisted by DeepSeek.

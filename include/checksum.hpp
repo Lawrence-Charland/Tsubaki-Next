@@ -4,15 +4,14 @@
 #ifndef LCPROJECTS_TSUBAKI_CHECKSUM_HPP
 #define LCPROJECTS_TSUBAKI_CHECKSUM_HPP
 
+#include "utilities.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <expected>
 #include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 namespace tsubaki
 {
@@ -72,12 +71,11 @@ inline std::string_view alg_to_str(const algorithm &alg)
 
 inline constexpr std::string_view none_checksum = "<NONE>";
 
-std::expected<std::string, std::error_code>
-checksum_file(const std::filesystem::path &path, algorithm algo);
+checksum_result checksum_file(const std::filesystem::path &path,
+                              algorithm algo);
 
-std::expected<std::string, std::error_code>
-checksum_file_key(const std::filesystem::path &path, const std::string &key,
-                  algorithm algo);
+checksum_result checksum_file_key(const std::filesystem::path &path,
+                                  const std::string &key, algorithm algo);
 
 inline bool is_keyed(const algorithm &alg)
 {

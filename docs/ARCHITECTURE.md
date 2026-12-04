@@ -257,8 +257,8 @@ name and records `unknown_algorithm` instead of handing back a sentinel;
 `invalid_key`; `hashing()`, `keyed()`, `name()` and `calc(path)` answer the
 questions the drivers ask. Callers never touch the `algorithm` enum, which is
 what lets a provider add an algorithm `ALGORITHM_LIST` does not name. Failures
-come back as `std::unexpected(std::error_code)`, never as exceptions, and
-`algorithm::none` returns `<NONE>` without opening the file.
+come back as a `checksum_result` carrying a `std::error_code`, never as
+exceptions, and `algorithm::none` returns `<NONE>` without opening the file.
 
 Files are read with plain `read()` calls over their logical length, through one
 64 KiB buffer; what that means for sparse files, FIFOs and devices is in
@@ -373,10 +373,10 @@ The boundary carries plain data only: `calc()` keeps the result on its own
 stack, hands the module the path and the key as read-only `const char *` (the
 key with its own length because it is a byte string), receives the digest in
 the buffer that came back with the struct, and reads failure as an `int`. The
-`std::error_code` in the returned `expected` is built by `checksum_api` from
-that `int` with `std::make_error_code()`, so its category and message stay in
-tsubaki's own standard library. The allocation and lifetime rules are in
-[PROVIDER-ABI.md](PROVIDER-ABI.md#memory-and-lifetime).
+`std::error_code` in the returned `checksum_result` is built by `checksum_api`
+from that `int` with `std::make_error_code()`, so its category and message
+stay in tsubaki's own standard library. The allocation and lifetime rules are
+in [PROVIDER-ABI.md](PROVIDER-ABI.md#memory-and-lifetime).
 
 The rules a module must keep are in [PROVIDER-ABI.md](PROVIDER-ABI.md); the ones
 whose violation is undefined behaviour are repeated at the top of
@@ -515,7 +515,7 @@ sorts it twice and writes the sections; no task stream or worker is involved.
 
 ## Build system
 
-`CMakeLists.txt` accepts CMake 3.10 and `CMakePresets.json` requires 3.28; the
+`CMakeLists.txt` accepts CMake 3.13 and `CMakePresets.json` requires 3.28; the
 presets are what the README documents, and the older floor only matters when
 configuring by hand. The POSIX calls sit behind `_WIN32` branches: `dlfcn.h`
 becomes `LoadLibraryW`/`GetProcAddress`, `unistd.h` and `fcntl.h` become
@@ -526,8 +526,7 @@ only at the filesystem boundary, and a manifest path is written with forward
 slashes on every platform. OpenSSL 3.0 is the floor because
 `EVP_MAC` and `<openssl/core_names.h>` are used unconditionally, and a LibreSSL
 `FindOpenSSL` result is rejected with a message instead of failing at the first
-include. macOS needs Xcode 16 or newer, because libc++ provides `std::expected`
-only from that version.
+include. macOS needs Xcode 15 or newer.
 
 `LC-ArgParser` lives in the `external/LC-ArgParser` submodule and is compiled
 into the target as two source files rather than linked as a library. The

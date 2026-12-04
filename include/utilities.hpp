@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
-#if TSUBAKI_HAS_SYNCSTREAM ==0
+#if TSUBAKI_HAS_SYNCSTREAM == 0
 #include <mutex>
 #include <sstream>
 #endif
@@ -52,7 +52,32 @@ inline tsubaki_osyncstream &operator<<(tsubaki_osyncstream &tos, auto obj)
 }
 #endif
 
-std::string shown_name(const std::string &name);
+class checksum_result
+{
+  private:
+    std::string sum;
+    std::error_code err;
+
+  public:
+    checksum_result(const std::string &_sum) : sum(_sum)
+    {
+    }
+    checksum_result(const std::error_code &_err) : err(_err)
+    {
+    }
+    explicit operator bool() const
+    {
+        return !err;
+    }
+    const std::string &value() const
+    {
+        return sum;
+    }
+    const std::error_code &error() const
+    {
+        return err;
+    }
+};
 
 struct error_entry
 {
@@ -61,13 +86,6 @@ struct error_entry
     error_entry(const std::error_code &_ec, std::string _op)
         : ec(_ec), op(_op) {};
 };
-
-inline std::ostream &operator<<(std::ostream &os, const error_entry &ee)
-{
-    os << "Value: " << ee.ec.value() << ", Message: " << ee.ec.message()
-       << ", Operation: " << shown_name(ee.op);
-    return os;
-}
 
 struct task_token
 {
@@ -100,6 +118,15 @@ std::vector<std::string> get_env_arr(const std::string &env_name,
 std::filesystem::path to_fs_path(const std::string &text);
 
 std::string from_fs_path(const std::filesystem::path &p);
+
+std::string shown_name(const std::string &name);
+
+inline std::ostream &operator<<(std::ostream &os, const error_entry &ee)
+{
+    os << "Value: " << ee.ec.value() << ", Message: " << ee.ec.message()
+       << ", Operation: " << shown_name(ee.op);
+    return os;
+}
 
 bool is_checksum(const std::string &target);
 
