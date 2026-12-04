@@ -589,9 +589,14 @@ in, so nothing in the block changes with the clock.
 | `tsubaki::dpf_instance` | class | — | `ins()` builds the one instance on first use; `allow` gates the scan, which maps provider names to loaded modules and lands load failures in `errors`, which the entrance prints |
 | `tsubaki::provider` | struct | — | one `dlopen`ed module: its handle, the symbols resolved so far, and the `provider_msg` of the step that stopped it |
 | `tsubaki::provider_msg` | enum class | — | `success`, `not_a_provider`, `dlsym_fail`, `refused` or `unknown`: how far a module got |
+| `tsubaki::tsubaki_checksum_result` | struct | — | the value a provider returns: a digest buffer of `TSUBAKI_MAX_RESULT_LENGTH` bytes and an `int` error code |
+| `tsubaki::tsubaki_pass_content` | struct | — | one entry of a provider's argument script as tsubaki hands it over: a count and a pointer to that many NUL-terminated values, owned by tsubaki and valid for the call only |
+| `tsubaki::checksum_result` | class | — | one hash's outcome: a checksum string or an `error_code`; `operator bool` is false when it carries an error, and `value()` / `error()` read either |
 | `tsubaki::task_token` | struct | — | the path a worker processes plus the checksum read from the listing, empty outside rescan mode |
 | `tsubaki::error_entry` | struct | — | `std::error_code` plus the operation that failed |
 | `tsubaki::fd_guard` | class | — | closes a file descriptor on destruction; used by the hashing code |
+| `tsubaki::tsubaki_oss_mapper_guard` | class | — | the C++17 fallback's bookkeeping: a map from each target stream to its mutex and the count of open writers; in debug builds its destructor aborts if the map is not empty at exit |
+| `tsubaki::osyncstream` | alias | `std::osyncstream`, or `tsubaki::tsubaki_osyncstream` under C++17 | the stream a worker writes one line through; the fallback derives from `std::ostream`, buffers the line in an `ostringstream`, and flushes it on destruction under a static mutex and a per-target one |
 | `tsubaki::algorithm` | enum class | — | the built-in enum generated from `ALGORITHM_LIST`, plus `dynamic` for a provider-backed name and `error` for a failed `str_to_alg()` |
 | `tsubaki::mac_spec` | struct | — | internal to `src/checksum/checksum.cpp`: the `EVP_MAC` name and the digest parameter, if any |
 

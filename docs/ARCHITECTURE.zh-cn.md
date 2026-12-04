@@ -490,9 +490,14 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `tsubaki::dpf_instance` | class | — | `ins()` 首次调用时构造唯一实例；`allow` 控制是否扫描，扫描把 provider 名字映射到已加载模块，加载失败记进 `errors`，由入口打印 |
 | `tsubaki::provider` | struct | — | 一个已经 `dlopen` 的模块：句柄、已经解析到的符号，以及停在哪个 `provider_msg` |
 | `tsubaki::provider_msg` | enum class | — | `success`、`not_a_provider`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步 |
+| `tsubaki::tsubaki_checksum_result` | struct | — | provider 返回的值：`TSUBAKI_MAX_RESULT_LENGTH` 字节的摘要缓冲加一个 `int` 错误码 |
+| `tsubaki::tsubaki_pass_content` | struct | — | tsubaki 把参数脚本的一个条目交给 provider 时的形式：条目数加一个指向这些 NUL 结尾值的指针数组，归 tsubaki 所有，只在本次调用期间有效 |
+| `tsubaki::checksum_result` | class | — | 一次哈希的结果：校验和字符串或 `error_code`；带错误时 `operator bool` 为假，`value()` / `error()` 分别取值 |
 | `tsubaki::task_token` | struct | — | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空） |
 | `tsubaki::error_entry` | struct | — | `std::error_code` 加上出错时的操作描述 |
 | `tsubaki::fd_guard` | class | — | 析构时关闭文件描述符，哈希代码在用 |
+| `tsubaki::tsubaki_oss_mapper_guard` | class | — | C++17 回退实现的记账：每个目标流映射到它的互斥锁和当前打开着的包装对象数；Debug 构建里析构时若 map 非空即中止 |
+| `tsubaki::osyncstream` | alias | `std::osyncstream`，C++17 下是 `tsubaki::tsubaki_osyncstream` | 工作线程写一行所用的流；回退实现继承 `std::ostream`，把这一行缓存在 `ostringstream` 里，析构时在静态互斥锁和目标流自己的锁下刷出 |
 | `tsubaki::algorithm` | enum class | — | 由 `ALGORITHM_LIST` 生成的内建枚举，外加表示 provider 算法的 `dynamic` 和表示 `str_to_alg()` 失败的 `error` |
 | `tsubaki::mac_spec` | struct | — | 只在 `src/checksum/checksum.cpp` 内部使用：`EVP_MAC` 名字和摘要参数（如果有） |
 
