@@ -420,7 +420,9 @@ finishes, the silent first `Ctrl-C` without `-v`, the fifth `Ctrl-C` — is in
 
 `sum_main` picks one sink (stdout or the `--output` file) shared by the workers,
 the list scanners and the report; concurrent lines go through
-`std::osyncstream`. `work_manager::run()` writes the
+`std::osyncstream`, or through `tsubaki_osyncstream` when the build is C++17:
+a per-line `ostringstream` flushed under a static mutex on destruction.
+`work_manager::run()` writes the
 `# tsubaki checksum result` header first. `cmp_main` writes its own stream
 directly and starts with `# tsubaki comparison result`.
 
@@ -527,6 +529,11 @@ slashes on every platform. OpenSSL 3.0 is the floor because
 `EVP_MAC` and `<openssl/core_names.h>` are used unconditionally, and a LibreSSL
 `FindOpenSSL` result is rejected with a message instead of failing at the first
 include. macOS needs Xcode 15 or newer.
+
+The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may
+be 17, 20, 23 or 26; anything older stops configure with an error. C++20 is what
+provides `std::osyncstream`; under C++17 the fallback described in
+[Output streams](#output-streams) takes over.
 
 `LC-ArgParser` lives in the `external/LC-ArgParser` submodule and is compiled
 into the target as two source files rather than linked as a library. The

@@ -348,7 +348,9 @@ errno 风格的错误码，模块无论成败都必须填好。
 ## 输出流
 
 `sum_main` 只选定一个输出端（stdout 或 `--output` 打开的文件），由工作线程、列表
-扫描器和报告共用；并发写入走 `std::osyncstream`。`work_manager::run()` 先写
+扫描器和报告共用；并发写入走 `std::osyncstream`，C++17 构建下换成
+`tsubaki_osyncstream`：每行一个 `ostringstream`，析构时在静态互斥锁下刷出。
+`work_manager::run()` 先写
 `# tsubaki checksum result` 头。`cmp_main` 直接往自己的输出端写，开头是
 `# tsubaki comparison result`。
 
@@ -439,6 +441,10 @@ tsubaki sum sha256 . -e build -l old.txt
 正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
 `<openssl/core_names.h>` 是无条件使用的；`FindOpenSSL` 找到 LibreSSL 时会直接
 报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 15 及以上。
+
+语言下限是 C++17，默认是 C++20。`CMAKE_CXX_STANDARD` 可以取 17、20、23 或 26，
+更低的直接让 configure 报错。C++20 才提供 `std::osyncstream`；C++17 下走
+[输出流](#输出流)一节描述的回退实现。
 
 `LC-ArgParser` 放在 `external/LC-ArgParser` 子仓库里，作为两个源文件编进目标，而
 不是链接成库。子仓库的 gitlink 固定在一个提交上：上游没有语义化版本管理。为什么

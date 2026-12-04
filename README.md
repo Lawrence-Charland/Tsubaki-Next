@@ -51,8 +51,8 @@ for some platforms — get them from the
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source, needing CMake 3.28+, a C++20 compiler, OpenSSL 3.0+ and
-Ninja:
+builds from source, needing CMake 3.28+, a compiler for C++17 or newer (C++20 is
+the default), OpenSSL 3.0+ and Ninja:
 
 ```sh
 cmake --preset linux-gcc-release

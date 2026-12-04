@@ -30,6 +30,8 @@ namespace tsubaki
 class tsubaki_osyncstream
 {
   private:
+    // Actually this is not the best solution.
+    // But in Tsubaki, there is only one stream that output frequently.
     inline static std::mutex mtx;
 
   public:
@@ -45,9 +47,10 @@ class tsubaki_osyncstream
     }
 };
 
-inline tsubaki_osyncstream &operator<<(tsubaki_osyncstream &tos, auto obj)
+template <typename T>
+inline tsubaki_osyncstream &operator<<(tsubaki_osyncstream &tos, T &&obj)
 {
-    tos.buffer << obj;
+    tos.buffer << std::forward<T>(obj);
     return tos;
 }
 #endif

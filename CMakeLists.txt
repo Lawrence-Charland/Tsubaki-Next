@@ -5,7 +5,18 @@ cmake_minimum_required(VERSION 3.13...3.28)
 
 project(Tsubaki-Next VERSION 2.3.6 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+# C++20 by default, which brings std::osyncstream. C++17 is the floor: it builds
+# with the hand-written one instead (see include/inquirements.hpp).
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+    set(CMAKE_CXX_STANDARD 20)
+endif()
+set(_tsubaki_cxx_supported 17 20 23 26)
+if(NOT CMAKE_CXX_STANDARD IN_LIST _tsubaki_cxx_supported)
+    message(FATAL_ERROR
+        "Tsubaki-Next needs C++17 or newer, but CMAKE_CXX_STANDARD="
+        "${CMAKE_CXX_STANDARD}")
+endif()
+unset(_tsubaki_cxx_supported)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 

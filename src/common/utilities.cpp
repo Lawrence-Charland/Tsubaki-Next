@@ -76,7 +76,9 @@ std::string quote_if(const std::string &target)
 // bytes, so they are not run through the UTF-8 constructor.
 std::filesystem::path to_fs_path(const std::string &text)
 {
-#if defined(_WIN32)
+#if defined(_WIN32) && !defined(__cpp_char8_t)
+    return std::filesystem::u8path(text);
+#elif defined(_WIN32)
     return std::filesystem::path(std::u8string(
         reinterpret_cast<const char8_t *>(text.data()), text.size()));
 #else
@@ -86,8 +88,9 @@ std::filesystem::path to_fs_path(const std::string &text)
 
 std::string from_fs_path(const std::filesystem::path &p)
 {
-#if defined(_WIN32)
-    // Generic separators, as coreutils writes them on Windows.
+#if defined(_WIN32) && !defined(__cpp_char8_t)
+    return p.generic_u8string();
+#elif defined(_WIN32)
     const std::u8string text = p.generic_u8string();
     return std::string(reinterpret_cast<const char *>(text.data()),
                        text.size());

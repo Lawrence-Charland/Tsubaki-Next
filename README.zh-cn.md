@@ -41,7 +41,7 @@
 从[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
-3.28+、C++20 编译器、OpenSSL 3.0+ 和 Ninja：
+3.28+、C++17 或更新的编译器（默认 C++20）、OpenSSL 3.0+ 和 Ninja：
 
 ```sh
 cmake --preset linux-gcc-release
