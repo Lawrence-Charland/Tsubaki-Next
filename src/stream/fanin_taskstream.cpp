@@ -20,12 +20,12 @@ std::optional<task_token> fanin_taskstream::pop()
 {
     for (;;)
     {
-        const std::size_t index = cursor.load(std::memory_order_acquire);
+        const size_t index = cursor.load(std::memory_order_acquire);
         if (index >= streams.size())
             return {};
         if (auto result = streams.at(index)->pop())
             return result;
-        std::size_t expected = index;
+        size_t expected = index;
         cursor.compare_exchange_strong(expected, index + 1,
                                        std::memory_order_acq_rel);
     }

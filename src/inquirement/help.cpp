@@ -98,9 +98,9 @@ std::string replace_placeholder(const std::string &body, const std::string &key,
 {
     std::string result;
     result.reserve(body.size() + value.size() * 8);
-    for (std::size_t pos = 0;;)
+    for (size_t pos = 0;;)
     {
-        const std::size_t found = body.find(key, pos);
+        const size_t found = body.find(key, pos);
         if (found == std::string::npos)
         {
             result.append(body.substr(pos));
@@ -139,9 +139,9 @@ void list_algorithm(std::ostream &os)
     if (providers.empty())
         return;
     os << std::endl << "---------- Dynamic providers ----------" << std::endl;
-    std::size_t sw = std::string("ALGORITHM").length();
-    std::size_t kw = std::string("KEYED").length() + 2;
-    std::size_t mw = std::string("EXTRA ARGS").length() + 2;
+    size_t sw = std::string("ALGORITHM").length();
+    size_t kw = std::string("KEYED").length() + 2;
+    size_t mw = std::string("EXTRA ARGS").length() + 2;
     std::vector<std::pair<std::string, provider>> pros(providers.begin(),
                                                        providers.end());
     std::sort(pros.begin(), pros.end(),

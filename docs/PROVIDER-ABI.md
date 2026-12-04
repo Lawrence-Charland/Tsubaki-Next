@@ -52,12 +52,12 @@ module's own source.
 | ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | `tsubaki_provider_name`  | yes                            | `const char *() noexcept`                                                                 | the name used on the command line, in `-a` and in `algo`  |
 | `tsubaki_is_keyed`       | no                             | `bool() noexcept`                                                                         | the key switch; absent is equivalent to returning `false` |
-| `tsubaki_check_key`      | if the key switch returns true | `bool(const char *key, std::size_t length) noexcept`                                      | accept or reject a key                                    |
-| `tsubaki_checksum_file`  | yes                            | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | compute the digest                                        |
+| `tsubaki_check_key`      | if the key switch returns true | `bool(const char *key, size_t length) noexcept`                                      | accept or reject a key                                    |
+| `tsubaki_checksum_file`  | yes                            | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | compute the digest                                        |
 | `tsubaki_algo_info`      | no                             | `const char *() noexcept`                                                                 | three lines for `algo`                                    |
 | `tsubaki_need_more_args` | no                             | `bool() noexcept`                                                                         | the switch; absent is equivalent to returning `false`     |
 | `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                                 | the argument script                                       |
-| `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept`                   | receive the parsed values                                 |
+| `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | receive the parsed values                                 |
 
 `tsubaki_need_more_args` is the switch. Leaving the symbol out is exactly the
 same as exporting it and returning `false`: in both cases the provider takes no
@@ -83,7 +83,7 @@ struct tsubaki_checksum_result
 
 struct tsubaki_pass_content
 {
-    std::size_t contentc;
+    size_t contentc;
     const char **contentv;
 };
 ```
@@ -431,7 +431,7 @@ extern "C"
 
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,
-                                                  std::size_t) noexcept
+                                                  size_t) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");
@@ -443,9 +443,9 @@ extern "C"
 
         std::uint32_t h = 2166136261u;
         unsigned char buf[64 * 1024];
-        std::size_t n;
+        size_t n;
         while ((n = std::fread(buf, 1, sizeof buf, f)) > 0)
-            for (std::size_t i = 0; i < n; ++i)
+            for (size_t i = 0; i < n; ++i)
             {
                 h ^= buf[i];
                 h *= 16777619u;

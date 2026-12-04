@@ -18,7 +18,7 @@ class fanin_taskstream : public basic_taskstream
 {
   private:
     std::vector<std::unique_ptr<basic_taskstream>> streams;
-    std::atomic<std::size_t> cursor{0};
+    std::atomic<size_t> cursor{0};
 
   public:
     void add_task(std::unique_ptr<basic_taskstream> task);

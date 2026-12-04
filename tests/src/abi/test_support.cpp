@@ -44,7 +44,7 @@ std::string block_is_keyed(bool value)
 
 std::string block_check_key(int length)
 {
-    return "    bool tsubaki_check_key(const char *, std::size_t n) noexcept\n"
+    return "    bool tsubaki_check_key(const char *, size_t n) noexcept\n"
            "    {\n        return n == " +
            std::to_string(length) + ";\n    }\n\n";
 }
@@ -76,14 +76,14 @@ std::string block_arg_def(const std::optional<std::string> &script)
 std::string block_take_args(const std::string &message)
 {
     return "    const char *tsubaki_take_args(tsubaki_pass_content *,"
-           " std::size_t) noexcept\n    {\n        return \"" +
+           " size_t) noexcept\n    {\n        return \"" +
            message + "\";\n    }\n\n";
 }
 
 std::string block_digest(const std::string &digest)
 {
     return R"(    tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                                  const char *, std::size_t) noexcept
+                                                  const char *, size_t) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");
@@ -99,7 +99,7 @@ std::string block_digest(const std::string &digest)
 std::string block_digest_key_length(const std::string &prefix)
 {
     return R"(    tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                                  const char *, std::size_t len) noexcept
+                                                  const char *, size_t len) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");

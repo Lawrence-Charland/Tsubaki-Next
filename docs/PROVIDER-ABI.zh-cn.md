@@ -45,12 +45,12 @@ tsubaki 这一侧——加载器怎么遍历目录、解析符号、注册 provi
 | ------------------------ | -------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
 | `tsubaki_provider_name`  | 是                   | `const char *() noexcept`                                                                 | 命令行、`-a` 与 `algo` 里用的名字             |
 | `tsubaki_is_keyed`       | 否                   | `bool() noexcept`                                                                         | 密钥开关；不导出与导出后返回 `false` 完全等价 |
-| `tsubaki_check_key`      | 密钥开关返回 true 时 | `bool(const char *key, std::size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
-| `tsubaki_checksum_file`  | 是                   | `tsubaki_checksum_result(const char *path, const char *key, std::size_t length) noexcept` | 计算摘要                                      |
+| `tsubaki_check_key`      | 密钥开关返回 true 时 | `bool(const char *key, size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
+| `tsubaki_checksum_file`  | 是                   | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | 计算摘要                                      |
 | `tsubaki_algo_info`      | 否                   | `const char *() noexcept`                                                                 | 给 `algo` 的三行说明                          |
 | `tsubaki_need_more_args` | 否                   | `bool() noexcept`                                                                         | 开关；不导出与导出后返回 `false` 完全等价     |
 | `tsubaki_arg_definition` | 开关返回 true 时     | `const char *() noexcept`                                                                 | 参数脚本                                      |
-| `tsubaki_take_args`      | 开关返回 true 时     | `const char *(tsubaki_pass_content *content, std::size_t cnt) noexcept`                   | 接收解析好的取值                              |
+| `tsubaki_take_args`      | 开关返回 true 时     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | 接收解析好的取值                              |
 
 `tsubaki_need_more_args` 是开关。不导出这个符号，与导出它并返回 `false` 完全等价：
 两种情况下 provider 都不接受额外参数，另外两个符号根本不会被查找；即使导出了它们也
@@ -74,7 +74,7 @@ struct tsubaki_checksum_result
 
 struct tsubaki_pass_content
 {
-    std::size_t contentc;
+    size_t contentc;
     const char **contentv;
 };
 ```
@@ -359,7 +359,7 @@ extern "C"
 
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,
-                                                  std::size_t) noexcept
+                                                  size_t) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");
@@ -371,9 +371,9 @@ extern "C"
 
         std::uint32_t h = 2166136261u;
         unsigned char buf[64 * 1024];
-        std::size_t n;
+        size_t n;
         while ((n = std::fread(buf, 1, sizeof buf, f)) > 0)
-            for (std::size_t i = 0; i < n; ++i)
+            for (size_t i = 0; i < n; ++i)
             {
                 h ^= buf[i];
                 h *= 16777619u;

@@ -33,7 +33,7 @@ std::string read_text(const std::filesystem::path &path);
 // The lines of a listing that are neither empty nor comments.
 std::vector<std::string> body_lines(const std::string &text);
 
-std::size_t count_of(const std::string &text, const std::string &needle);
+size_t count_of(const std::string &text, const std::string &needle);
 
 // Python's line.split(None, 1): the first token, then the rest.
 std::pair<std::string, std::string> head_tail(const std::string &line);
@@ -41,9 +41,9 @@ std::pair<std::string, std::string> head_tail(const std::string &line);
 std::vector<std::string> lines_starting_with(const std::string &text,
                                              const std::string &prefix);
 
-std::string random_bytes(std::size_t count);
+std::string random_bytes(size_t count);
 
-std::string repeat(const std::string &text, std::size_t times);
+std::string repeat(const std::string &text, size_t times);
 
 std::vector<std::string> sorted(std::vector<std::string> items);
 

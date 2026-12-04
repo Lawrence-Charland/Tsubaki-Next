@@ -97,7 +97,7 @@ std::error_code bad_algorithm()
     return std::make_error_code(std::errc::invalid_argument);
 }
 
-constexpr std::size_t buffer_size = 64 * 1024;
+constexpr size_t buffer_size = 64 * 1024;
 
 // Streams the whole file through `update`, which reports false when the crypto
 // context rejects a chunk. Shared by the digest and the MAC paths.
@@ -137,7 +137,7 @@ std::error_code stream_file(const std::filesystem::path &path, Update &&update)
         }
         if (read_size == 0)
             return std::error_code();
-        if (!update(buffer.data(), static_cast<std::size_t>(read_size)))
+        if (!update(buffer.data(), static_cast<size_t>(read_size)))
             return crypto_failure();
     }
 }
@@ -162,7 +162,7 @@ tsubaki::checksum_file(const std::filesystem::path &path, algorithm algo)
         return crypto_failure();
 
     const std::error_code pumped =
-        stream_file(path, [&ctx](const unsigned char *data, std::size_t len)
+        stream_file(path, [&ctx](const unsigned char *data, size_t len)
                     { return EVP_DigestUpdate(ctx.get(), data, len) == 1; });
     if (pumped)
         return pumped;
@@ -198,7 +198,7 @@ tsubaki::checksum_file_key(const std::filesystem::path &path,
         return std::make_error_code(std::errc::not_enough_memory);
 
     OSSL_PARAM params[2];
-    std::size_t param_count = 0;
+    size_t param_count = 0;
     if (spec.digest)
     {
         // OpenSSL only reads the name; the setter itself is not const-correct.
@@ -213,13 +213,13 @@ tsubaki::checksum_file_key(const std::filesystem::path &path,
         return crypto_failure();
 
     const std::error_code pumped =
-        stream_file(path, [&ctx](const unsigned char *data, std::size_t len)
+        stream_file(path, [&ctx](const unsigned char *data, size_t len)
                     { return EVP_MAC_update(ctx.get(), data, len) == 1; });
     if (pumped)
         return pumped;
 
     unsigned char out[EVP_MAX_MD_SIZE];
-    std::size_t out_len = 0;
+    size_t out_len = 0;
     if (EVP_MAC_final(ctx.get(), out, &out_len, sizeof out) != 1)
         return crypto_failure();
 

@@ -77,7 +77,7 @@ bool not_keyed() noexcept
     return false;
 }
 
-bool fake_check_key(const char *, std::size_t) noexcept
+bool fake_check_key(const char *, size_t) noexcept
 {
     return true;
 }

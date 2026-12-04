@@ -56,7 +56,7 @@ struct algorithm
 
 // The empty input, one byte, and both sides of the 64- and 128-byte block
 // boundaries, then inputs larger than the 1 MiB copy chunk.
-constexpr std::size_t sizes[] = {0,     1,   3,    55,   56,   63,   64,
+constexpr size_t sizes[] = {0,     1,   3,    55,   56,   63,   64,
                                  65,    127, 128,  129,  1023, 4096,
                                  (1u << 20) | 1};
 
@@ -300,11 +300,11 @@ int run_differential(const char *argv0, const std::string &)
             std::cout << "reference: " << line << std::endl;
     }
 
-    std::size_t matched = 0;
-    std::size_t mismatched = 0;
-    std::size_t skipped = 0;
+    size_t matched = 0;
+    size_t mismatched = 0;
+    size_t skipped = 0;
 
-    std::vector<std::pair<std::size_t, std::filesystem::path>> samples;
+    std::vector<std::pair<size_t, std::filesystem::path>> samples;
     std::mt19937 engine(0x74737562);
     for (const auto size : sizes)
     {

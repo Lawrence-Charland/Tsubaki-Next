@@ -144,9 +144,9 @@ void get_comment_values(
     const std::filesystem::path &target,
     std::unordered_map<std::string, std::vector<std::string>> &mapper);
 
-std::string to_hex(const unsigned char *data, std::size_t len);
+std::string to_hex(const unsigned char *data, size_t len);
 
-std::size_t terminal_width(std::FILE *stream = stdout);
+size_t terminal_width(std::FILE *stream = stdout);
 
 class fd_guard
 {

@@ -179,7 +179,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
     if (cmdline.entry(cmdline_entry::show_command).repetition)
     {
         ls << "Internal command: sum";
-        for (std::size_t i = 1; i < sum_cmd.size(); ++i)
+        for (size_t i = 1; i < sum_cmd.size(); ++i)
             ls << " " << quote_if(sum_cmd.at(i));
         ls << std::endl;
     }

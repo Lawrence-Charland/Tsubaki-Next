@@ -117,7 +117,7 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
                 R"(    static unsigned g_lev = 0;
 
     const char *tsubaki_take_args(tsubaki_pass_content *c,
-                                  std::size_t n) noexcept
+                                  size_t n) noexcept
     {
         if (n == 0 || c[0].contentc == 0)
             return "level missing";
@@ -128,7 +128,7 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
 
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,
-                                                  std::size_t) noexcept
+                                                  size_t) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");
@@ -145,7 +145,7 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
         module("fails",
                {R"(    tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,
-                                                  std::size_t) noexcept
+                                                  size_t) noexcept
     {
         tsubaki_checksum_result r{};
         std::FILE *f = std::fopen(path, "rb");
@@ -166,7 +166,7 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
         module("wide",
                {R"(    tsubaki_checksum_result tsubaki_checksum_file(const char *,
                                                   const char *,
-                                                  std::size_t) noexcept
+                                                  size_t) noexcept
     {
         tsubaki_checksum_result r{};
         for (int i = 0; i < 256; ++i)

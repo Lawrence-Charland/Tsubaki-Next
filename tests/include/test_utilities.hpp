@@ -21,9 +21,9 @@ std::string field(const std::string &text, const std::string &name);
 
 // Lines shaped like a result: hex of `width` digits, a space, then the path.
 std::vector<std::string> result_lines(const std::string &text,
-                                      std::size_t width = 64);
+                                      size_t width = 64);
 
-std::size_t count_results(const std::string &text, std::size_t width = 64);
+size_t count_results(const std::string &text, size_t width = 64);
 
 // Hex digest of a file, independent of the program under test.
 std::string digest(const std::filesystem::path &path,

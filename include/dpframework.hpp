@@ -32,7 +32,7 @@ bool dont_need_args() noexcept;
 
 bool not_keyed() noexcept;
 
-bool fake_check_key(const char *, std::size_t) noexcept;
+bool fake_check_key(const char *, size_t) noexcept;
 
 enum class provider_msg
 {
@@ -51,12 +51,12 @@ struct provider
     const char *(*name)() = nullptr;
     const char *(*algo_info)() = nullptr;
     bool (*is_keyed)() = nullptr;
-    bool (*check_key)(const char *, std::size_t) = nullptr;
+    bool (*check_key)(const char *, size_t) = nullptr;
     tsubaki_checksum_result (*implement)(const char *, const char *,
-                                         std::size_t) = nullptr;
+                                         size_t) = nullptr;
     bool (*need_args)() = nullptr;
     const char *(*arg_def)() = nullptr;
-    const char *(*take_args)(tsubaki_pass_content *, std::size_t) = nullptr;
+    const char *(*take_args)(tsubaki_pass_content *, size_t) = nullptr;
 
     provider(const std::filesystem::path &path);
     provider() = default;

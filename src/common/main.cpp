@@ -25,7 +25,7 @@ int main(int argc, char **argv)
     {
 #if defined(_WIN32)
         std::vector<std::string> args;
-        args.reserve(static_cast<std::size_t>(argc));
+        args.reserve(static_cast<size_t>(argc));
         for (int i = 0; i < argc; ++i)
             args.push_back(
                 tsubaki::from_fs_path(std::filesystem::path(argv[i])));

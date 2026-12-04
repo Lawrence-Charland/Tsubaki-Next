@@ -157,7 +157,7 @@ std::optional<std::string> unescape_name(const std::string &name)
 {
     std::string out;
     out.reserve(name.size());
-    for (std::size_t i = 0; i < name.size(); ++i)
+    for (size_t i = 0; i < name.size(); ++i)
     {
         if (name[i] != '\\')
         {
@@ -187,7 +187,7 @@ std::optional<std::string> unescape_name(const std::string &name)
 
 std::optional<task_token> parse_line(const std::string &line)
 {
-    std::size_t i = line.find_first_not_of(" \t");
+    size_t i = line.find_first_not_of(" \t");
     if (i == std::string::npos)
         return {};
 
@@ -198,7 +198,7 @@ std::optional<task_token> parse_line(const std::string &line)
         ++i;
     }
 
-    const std::size_t digest_begin = i;
+    const size_t digest_begin = i;
     while (i < line.size() && line[i] != ' ' && line[i] != '\t')
         ++i;
     if (i == digest_begin || i == line.size())
@@ -300,7 +300,7 @@ std::optional<std::string> get_file_content(std::istream &is, bool text)
         // line. A lone CR stays, because it is not a CRLF.
         std::string normalized;
         normalized.reserve(key.size());
-        for (std::size_t i = 0; i < key.size(); ++i)
+        for (size_t i = 0; i < key.size(); ++i)
         {
             if (key[i] == '\r' && i + 1 < key.size() && key[i + 1] == '\n')
                 continue;
@@ -341,12 +341,12 @@ void get_comment_values(
     }
 }
 
-std::string to_hex(const unsigned char *data, std::size_t len)
+std::string to_hex(const unsigned char *data, size_t len)
 {
     static constexpr char digits[] = "0123456789abcdef";
     std::string out;
     out.reserve(len * 2);
-    for (std::size_t i = 0; i < len; ++i)
+    for (size_t i = 0; i < len; ++i)
     {
         out.push_back(digits[data[i] >> 4]);
         out.push_back(digits[data[i] & 0x0f]);
@@ -354,7 +354,7 @@ std::string to_hex(const unsigned char *data, std::size_t len)
     return out;
 }
 
-std::size_t terminal_width(std::FILE *stream)
+size_t terminal_width(std::FILE *stream)
 {
 #if defined(_WIN32)
     // A redirected stream has no console buffer, and the call fails there.
@@ -366,12 +366,12 @@ std::size_t terminal_width(std::FILE *stream)
     if (!GetConsoleScreenBufferInfo(handle, &info))
         return 0;
     const int width = info.srWindow.Right - info.srWindow.Left + 1;
-    return width > 0 ? static_cast<std::size_t>(width) : 0;
+    return width > 0 ? static_cast<size_t>(width) : 0;
 #else
     winsize ws{};
     if (::ioctl(::fileno(stream), TIOCGWINSZ, &ws) != 0 || ws.ws_col == 0)
         return 0;
-    return static_cast<std::size_t>(ws.ws_col);
+    return static_cast<size_t>(ws.ws_col);
 #endif
 }
 

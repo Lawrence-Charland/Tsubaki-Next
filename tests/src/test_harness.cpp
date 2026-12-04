@@ -46,7 +46,7 @@ std::wstring widen(const std::string &text)
     const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(),
                                          static_cast<int>(text.size()),
                                          nullptr, 0);
-    std::wstring wide(static_cast<std::size_t>(size), L'\0');
+    std::wstring wide(static_cast<size_t>(size), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
                         wide.data(), size);
     return wide;
@@ -59,7 +59,7 @@ std::string narrow(const std::wstring &text)
     const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(),
                                          static_cast<int>(text.size()),
                                          nullptr, 0, nullptr, nullptr);
-    std::string out(static_cast<std::size_t>(size), '\0');
+    std::string out(static_cast<size_t>(size), '\0');
     WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
                         out.data(), size, nullptr, nullptr);
     return out;
@@ -68,7 +68,7 @@ std::string narrow(const std::wstring &text)
 std::wstring quote(const std::wstring &token)
 {
     std::wstring out = L"\"";
-    std::size_t backslashes = 0;
+    size_t backslashes = 0;
     for (const wchar_t c : token)
     {
         if (c == L'\\')
@@ -161,7 +161,7 @@ std::filesystem::path test_instance::self_path(const char *argv0)
         ::readlink("/proc/self/exe", buffer.data(), buffer.size());
     if (written > 0)
     {
-        buffer.resize(static_cast<std::size_t>(written));
+        buffer.resize(static_cast<size_t>(written));
         return std::filesystem::path(buffer);
     }
     return std::filesystem::canonical(argv0);
@@ -203,7 +203,7 @@ std::vector<std::string> command_line(int argc, char **argv)
 std::vector<std::string> command_line(int argc, wchar_t **argv)
 {
     std::vector<std::string> line;
-    line.reserve(static_cast<std::size_t>(argc));
+    line.reserve(static_cast<size_t>(argc));
     for (int i = 0; i < argc; ++i)
         line.push_back(narrow(argv[i]));
     return line;

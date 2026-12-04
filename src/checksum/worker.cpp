@@ -221,9 +221,9 @@ void work_manager::printer()
 {
     if (quiet)
         return;
-    std::size_t width;
-    std::size_t tick = 0;
-    std::size_t last_size = 0;
+    size_t width;
+    size_t tick = 0;
+    size_t last_size = 0;
     auto render = [&]() -> std::string
     {
         std::string line =
@@ -234,8 +234,8 @@ void work_manager::printer()
             " files]";
         if (width > line.size() + 2)
         {
-            const std::size_t inner = width - line.size() - 2;
-            const std::size_t head = line.size() + 1;
+            const size_t inner = width - line.size() - 2;
+            const size_t head = line.size() + 1;
             line.push_back('[');
             if (!interrupted.load(std::memory_order_relaxed))
             {

@@ -24,7 +24,7 @@ std::string read_text(const std::filesystem::path &path)
     const std::string bytes = text.str();
     std::string folded;
     folded.reserve(bytes.size());
-    for (std::size_t i = 0; i < bytes.size(); ++i)
+    for (size_t i = 0; i < bytes.size(); ++i)
     {
         if (bytes[i] == '\r' && i + 1 < bytes.size() && bytes[i + 1] == '\n')
             continue;
@@ -42,10 +42,10 @@ std::vector<std::string> body_lines(const std::string &text)
     return out;
 }
 
-std::size_t count_of(const std::string &text, const std::string &needle)
+size_t count_of(const std::string &text, const std::string &needle)
 {
-    std::size_t hits = 0;
-    for (std::size_t at = text.find(needle); at != std::string::npos;
+    size_t hits = 0;
+    for (size_t at = text.find(needle); at != std::string::npos;
          at = text.find(needle, at + needle.size()))
         ++hits;
     return hits;
@@ -74,13 +74,13 @@ std::vector<std::string> lines_starting_with(const std::string &text,
     return out;
 }
 
-std::string random_bytes(std::size_t count)
+std::string random_bytes(size_t count)
 {
     // A fixed LCG: the bytes only have to be varied, not unpredictable.
     std::string bytes;
     bytes.reserve(count);
     std::uint32_t state = 0x9e3779b9u;
-    for (std::size_t i = 0; i < count; ++i)
+    for (size_t i = 0; i < count; ++i)
     {
         state = state * 1664525u + 1013904223u;
         bytes.push_back(static_cast<char>(state >> 24));
@@ -88,11 +88,11 @@ std::string random_bytes(std::size_t count)
     return bytes;
 }
 
-std::string repeat(const std::string &text, std::size_t times)
+std::string repeat(const std::string &text, size_t times)
 {
     std::string out;
     out.reserve(text.size() * times);
-    for (std::size_t i = 0; i < times; ++i)
+    for (size_t i = 0; i < times; ++i)
         out += text;
     return out;
 }

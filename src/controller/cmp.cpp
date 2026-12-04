@@ -212,7 +212,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         // a path with only one side is left for phase 2.
         std::vector<std::string> matched, modified;
         std::vector<cmp_entry> rest;
-        for (std::size_t i = 0; i < entries.size(); ++i)
+        for (size_t i = 0; i < entries.size(); ++i)
         {
             if (i + 1 < entries.size() && entries[i].p == entries[i + 1].p)
             {
@@ -249,14 +249,14 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
 
         std::vector<std::string> left_only, right_only;
         unsigned groups = 0;
-        for (std::size_t first = 0; first < rest.size();)
+        for (size_t first = 0; first < rest.size();)
         {
-            std::size_t last = first;
+            size_t last = first;
             while (last < rest.size() && rest[last].sum == rest[first].sum)
                 ++last;
 
             std::vector<std::string> left_paths, right_paths;
-            for (std::size_t i = first; i < last; ++i)
+            for (size_t i = first; i < last; ++i)
             {
                 if (rest[i].left)
                     left_paths.push_back(rest[i].shown);

@@ -26,7 +26,7 @@ extern "C"
     // `contentc` is 0. Both belong to tsubaki and live only for the call.
     struct tsubaki_pass_content
     {
-        std::size_t contentc;
+        size_t contentc;
         const char **contentv;
     };
 
@@ -44,12 +44,12 @@ extern "C"
 
     // `key` is a byte string of `length` bytes, not a C string. Required when
     // tsubaki_is_keyed() returns true.
-    bool tsubaki_check_key(const char *key, std::size_t length) noexcept;
+    bool tsubaki_check_key(const char *key, size_t length) noexcept;
 
     // `length` is 0 for a provider that ignores the key.
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *key,
-                                                  std::size_t length) noexcept;
+                                                  size_t length) noexcept;
 
     // Optional. Leaving this symbol out is exactly equivalent to exporting it
     // and returning false: the provider takes no arguments and the two symbols
@@ -64,7 +64,7 @@ extern "C"
     // an entry that matched nothing has contentc == 0. An empty string accepts
     // the command line; anything else is printed as the error.
     const char *tsubaki_take_args(tsubaki_pass_content *content,
-                                  std::size_t cnt) noexcept;
+                                  size_t cnt) noexcept;
 }
 } // namespace tsubaki
 #endif

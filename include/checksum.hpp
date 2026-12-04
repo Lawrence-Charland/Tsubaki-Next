@@ -97,7 +97,7 @@ inline bool is_keyed(const algorithm &alg)
     }
 }
 
-inline std::size_t max_key_length(const algorithm &alg)
+inline size_t max_key_length(const algorithm &alg)
 {
     switch (alg)
     {
@@ -114,7 +114,7 @@ inline bool check_key_validity(const std::string &key, const algorithm &alg)
 {
     if (!is_keyed(alg))
         return true;
-    const std::size_t limit = max_key_length(alg);
+    const size_t limit = max_key_length(alg);
     return !key.empty() && (limit == 0 || key.size() <= limit);
 }
 } // namespace tsubaki

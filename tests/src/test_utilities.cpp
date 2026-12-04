@@ -29,7 +29,7 @@ std::string field(const std::string &text, const std::string &name)
 }
 
 std::vector<std::string> result_lines(const std::string &text,
-                                      std::size_t width)
+                                      size_t width)
 {
     std::vector<std::string> found;
     for (const auto &line : split_lines(text))
@@ -37,7 +37,7 @@ std::vector<std::string> result_lines(const std::string &text,
         if (line.size() <= width || line[width] != ' ')
             continue;
         bool hex = true;
-        for (std::size_t i = 0; i < width && hex; ++i)
+        for (size_t i = 0; i < width && hex; ++i)
             hex = (line[i] >= '0' && line[i] <= '9') ||
                   (line[i] >= 'a' && line[i] <= 'f');
         if (hex)
@@ -46,7 +46,7 @@ std::vector<std::string> result_lines(const std::string &text,
     return found;
 }
 
-std::size_t count_results(const std::string &text, std::size_t width)
+size_t count_results(const std::string &text, size_t width)
 {
     return result_lines(text, width).size();
 }
@@ -174,7 +174,7 @@ std::vector<std::string> split(const std::string &text, char sep)
 std::string join(const std::vector<std::string> &parts, const char *sep)
 {
     std::string out;
-    for (std::size_t i = 0; i < parts.size(); ++i)
+    for (size_t i = 0; i < parts.size(); ++i)
     {
         if (i != 0)
             out += sep;
