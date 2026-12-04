@@ -20,6 +20,8 @@ std::string compiler_prober()
     return "Clang " + std::string(__clang_version__);
 #elif defined(__GNUC__)
     return "GCC " + std::string(__VERSION__);
+#elif defined(_MSC_VER)
+    return "MSVC " + std::string(_MSC_VER);
 #else
     return "Unknown";
 #endif
@@ -82,14 +84,30 @@ std::string platform_prober()
 #else
     result += "unknown arch";
 #endif
+
 #if defined(__GLIBC__)
     result += ", glibc " + std::to_string(__GLIBC__) + '.' +
               std::to_string(__GLIBC_MINOR__);
-#elif defined(__linux__) && !defined(__ANDROID__) && !defined(__UCLIBC__)
+#elif defined(__ANDROID__)
+    result += ", bionic";
+#elif defined(__linux__) && !defined(__UCLIBC__)
     // musl defines no self-identifying macro; glibc-free Linux is musl here.
     result += ", musl";
 #endif
+
+#if defined(__MINGW32__)
+    result += ", mingw";
+#endif
+
+#if defined(_LIBCPP_VERSION)
+    result += ", libc++";
+#elif defined(__GLIBCXX__)
+    result += ", libstdc++";
+#elif defined(_MSVC_STL_VERSION)
+    result += ", MSVC STL";
+#endif
     result += ')';
+
     return result;
 }
 
@@ -98,7 +116,7 @@ std::string cpu_feature_prober()
     std::string result;
 #if (defined(__x86_64__) || defined(__i386__)) &&                              \
     (defined(__GNUC__) || defined(__clang__))
-    const auto add = [&result](const char *name)
+    const auto concat = [&result](const char *name)
     {
         if (!result.empty())
             result += ' ';
@@ -106,13 +124,13 @@ std::string cpu_feature_prober()
     };
     // __builtin_cpu_supports() only accepts string literals.
     if (__builtin_cpu_supports("aes"))
-        add("aes");
+        concat("aes");
     if (__builtin_cpu_supports("avx2"))
-        add("avx2");
+        concat("avx2");
     if (__builtin_cpu_supports("sha"))
-        add("sha");
+        concat("sha");
     if (__builtin_cpu_supports("avx512f"))
-        add("avx512f");
+        concat("avx512f");
 #endif
     if (result.empty())
         result = "not reported";
@@ -121,17 +139,17 @@ std::string cpu_feature_prober()
 
 std::string cxxstd_prober()
 {
-    std::string result;
-#if __cplusplus >= 202302L
-    result = "C++23";
+#if __cplusplus >= 202603L
+    return "C++26";
+#elif __cplusplus >= 202302L
+    return "C++23";
 #elif __cplusplus >= 202002L
-    result = "C++20";
+    return "C++20";
 #elif __cplusplus >= 201703L
-    result = "C++17";
+    return "C++17";
 #else
-    result = "C++" + std::to_string(__cplusplus);
+    return "C++" + std::to_string(__cplusplus);
 #endif
-    return result;
 }
 
 std::string build_config_prober()
@@ -152,23 +170,20 @@ std::string build_config_prober()
 
 std::string openssl_ver_prober()
 {
-    std::string result;
 #if defined(OPENSSL_FULL_VERSION_STRING)
-    result = OpenSSL_version(OPENSSL_FULL_VERSION_STRING);
+    return OpenSSL_version(OPENSSL_FULL_VERSION_STRING);
 #else
-    result = OpenSSL_version(OPENSSL_VERSION_STRING);
+    return OpenSSL_version(OPENSSL_VERSION_STRING);
 #endif
-    return result;
 }
 
 std::string commit_prober()
 {
 #if defined(TSUBAKI_GIT_COMMIT)
-    const std::string result = TSUBAKI_GIT_COMMIT;
+    return TSUBAKI_GIT_COMMIT;
 #else
-    const std::string result = "unknown";
+    return "unknown";
 #endif
-    return result;
 }
 
 std::string branch_prober()

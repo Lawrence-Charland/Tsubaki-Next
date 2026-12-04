@@ -622,21 +622,9 @@ insert nothing until a second `<TAB>` lists them.
 `<name> <version>`, is the part to parse; for example `Tsubaki 2.3.0`. What
 follows is a block of `Key: value` lines for diagnosing a build: `Commit`,
 `Branch`, `C++ Standard`, `Compiler`, `Build config`, `OpenSSL`, `Platform`,
-`CPU features`, `CPU threads`, `License` and `Homepage`.
-
-Those key names are fixed in the same way as the [report
-keys](#report-keys): they are not renamed, removed or given another meaning,
-and new keys may be added to the block. Their order is formatting rather than
-contract, and only the first line has a fixed position. `Platform` reads
-`<system> (<architecture>[, libc])`. On the supported platforms the system is
-one of `macOS`, `Linux`, `FreeBSD`, `NetBSD`, `OpenBSD`, `DragonFly`,
-`illumos`, `Solaris`, `Cygwin` or `Windows`, and the architecture carries the
-release artifact name — `x86_64`, `aarch64`, `armv7l`, `riscv64`,
-`loongarch64`, `ppc64le` — except `arm64` on macOS and Windows. A glibc build
-appends `glibc <major>.<minor>`, a Linux build without glibc appends `musl`.
-`CPU features` lists the x86 dispatch flags that matter to hashing (`aes`,
-`avx2`, `sha`, `avx512f`); where the compiler cannot ask the CPU, it reads
-`not reported`.
+`CPU features`, `CPU threads`, `License` and `Homepage`. `Platform` names the
+OS, the architecture, and the libc and standard library the build links
+against — the two axes the support tables in the README split on.
 
 ## Inputs
 

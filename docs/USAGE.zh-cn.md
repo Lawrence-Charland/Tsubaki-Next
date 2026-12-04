@@ -514,18 +514,8 @@ compdef _tsubaki tsubaki
 `-V`（或 `--version`）不需要子命令，也不碰任何文件。要解析的是第一行
 `<名称> <版本>`，例如 `Tsubaki 2.3.0`；其余各行是 `键: 值` 形式的构建诊断信息：
 `Commit`、`Branch`、`C++ Standard`、`Compiler`、`Build config`、`OpenSSL`、
-`Platform`、`CPU features`、`CPU threads`、`License` 和 `Homepage`。
-
-这些键名和[报告字段](#报告字段)一样是固定的：不改名、不删除、不换含义，新键可以
-加到块里。键的顺序属于排版而不是承诺，有固定位置的只有第一行。`Platform` 写成
-`<系统> (<架构>[, libc])`。在受支持的平台上，系统是 `macOS`、`Linux`、
-`FreeBSD`、`NetBSD`、`OpenBSD`、`DragonFly`、`illumos`、`Solaris`、`Cygwin`、
-`Windows` 之一；架构沿用发行包的命名，即 `x86_64`、`aarch64`、`armv7l`、
-`riscv64`、`loongarch64`、`ppc64le`，只有 macOS 和 Windows 上叫 `arm64`。
-glibc 构建追加
-`glibc <主>.<次>`，不带 glibc 的 Linux 构建追加 `musl`。`CPU features` 列出与
-哈希相关的 x86 分派标志（`aes`、`avx2`、`sha`、`avx512f`）；编译器没法询问 CPU
-时写成 `not reported`。
+`Platform`、`CPU features`、`CPU threads`、`License` 和 `Homepage`。`Platform`
+给出系统、架构，以及构建所链接的 libc 与标准库——也就是 README 支持表划分的两条轴。
 
 ## 输入
 
