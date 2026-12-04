@@ -60,11 +60,22 @@ endif()
 # ---- provenance for `tsubaki -V` --------------------------------------------
 
 # A staged source tree has no .git, and the machine that builds the release
-# may have no git at all, so the build scripts pass the hash in.
+# may have no git at all, so the build scripts pass the values in.
 set(TSUBAKI_GIT_COMMIT "unknown" CACHE STRING "commit reported by `tsubaki -V`")
-if(TSUBAKI_GIT_COMMIT STREQUAL "unknown")
-    find_package(Git QUIET)
-    if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+set(TSUBAKI_GIT_BRANCH "unknown" CACHE STRING "branch reported by `tsubaki -V`")
+
+if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
+    # Both values are only knowable while configure runs, so make configure run
+    # again once the commit or the index moves; otherwise a build keeps printing
+    # whatever the first configure saw.
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+        "${CMAKE_SOURCE_DIR}/.git/HEAD"
+        "${CMAKE_SOURCE_DIR}/.git/index")
+endif()
+
+find_package(Git QUIET)
+if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+    if(TSUBAKI_GIT_COMMIT STREQUAL "unknown")
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
             WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
@@ -82,6 +93,20 @@ if(TSUBAKI_GIT_COMMIT STREQUAL "unknown")
             if(NOT "${_tsubaki_dirty}" STREQUAL "")
                 string(APPEND TSUBAKI_GIT_COMMIT "-dirty")
             endif()
+        endif()
+    endif()
+    if(TSUBAKI_GIT_BRANCH STREQUAL "unknown")
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE _tsubaki_branch
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET)
+        if("${_tsubaki_branch}" STREQUAL "HEAD")
+            set(_tsubaki_branch "detached")
+        endif()
+        if(NOT "${_tsubaki_branch}" STREQUAL "")
+            set(TSUBAKI_GIT_BRANCH "${_tsubaki_branch}")
         endif()
     endif()
 endif()
@@ -123,10 +148,11 @@ set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSION}")
 
-# Only version.cpp reads the commit, so it stays off the target: otherwise a new
-# head recompiles every translation unit that links against tsubaki_core.
+# Only version.cpp reads these, so they stay off the target: a new commit then
+# recompiles that file and relinks, not every translation unit.
 set_source_files_properties(src/inquirement/version.cpp PROPERTIES
-    COMPILE_DEFINITIONS "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\"")
+    COMPILE_DEFINITIONS
+    "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\";TSUBAKI_GIT_BRANCH=\"${TSUBAKI_GIT_BRANCH}\"")
 
 target_include_directories(tsubaki_core PUBLIC
     ${CMAKE_SOURCE_DIR}/include

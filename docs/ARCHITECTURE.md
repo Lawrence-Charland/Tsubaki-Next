@@ -543,11 +543,16 @@ flags and `-fsanitize=address,undefined` to the link flags; it produces an
 instrumented binary for local checks, and a UBSan diagnostic aborts instead of
 continuing.
 
-`-V` reports build provenance through two compile definitions:
-`TSUBAKI_VERSION` from `project()`, and `TSUBAKI_GIT_COMMIT` from
-`git rev-parse --short=12 HEAD` with `-dirty` appended when tracked files are
-modified. No build timestamp is compiled in, so nothing in the block changes
-with the clock.
+`-V` reports build provenance through three compile definitions:
+`TSUBAKI_VERSION` from `project()`, `TSUBAKI_GIT_COMMIT` from `git rev-parse
+--short=12 HEAD` with `-dirty` appended when tracked files are modified, and
+`TSUBAKI_GIT_BRANCH` from `git rev-parse --abbrev-ref HEAD`, which reads
+`detached` when the head is not on a branch. All three land on `version.cpp`
+alone, so a new commit recompiles that file and relinks instead of rebuilding
+every translation unit. They are read while configure runs, so configure is told
+to re-run whenever `.git/HEAD` or `.git/index` changes; a build on its own would
+keep reporting whatever the first configure saw. No build timestamp is compiled
+in, so nothing in the block changes with the clock.
 
 ## Source map
 

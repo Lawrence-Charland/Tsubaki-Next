@@ -170,6 +170,15 @@ std::string commit_prober()
 #endif
     return result;
 }
+
+std::string branch_prober()
+{
+#if defined(TSUBAKI_GIT_BRANCH)
+    return TSUBAKI_GIT_BRANCH;
+#else
+    return "unknown";
+#endif
+}
 } // namespace
 
 void show_version(std::ostream &os)
@@ -177,6 +186,7 @@ void show_version(std::ostream &os)
     // First line stays machine-parseable: "<name> <version>".
     os << "Tsubaki " << version << '\n';
     os << "     Commit:         " << commit_prober() << std::endl;
+    os << "     Branch:         " << branch_prober() << std::endl;
     os << "     C++ Standard:   " << cxxstd_prober() << std::endl;
     os << "     Compiler:       " << compiler_prober() << std::endl;
     os << "     Build config:   " << build_config_prober() << std::endl;

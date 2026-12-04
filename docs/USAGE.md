@@ -616,7 +616,7 @@ insert nothing until a second `<TAB>` lists them.
 `-V` (or `--version`) needs no subcommand and no files. The first line,
 `<name> <version>`, is the part to parse; for example `Tsubaki 2.3.0`. What
 follows is a block of `Key: value` lines for diagnosing a build: `Commit`,
-`C++ Standard`, `Compiler`, `Build config`, `OpenSSL`, `Platform`,
+`Branch`, `C++ Standard`, `Compiler`, `Build config`, `OpenSSL`, `Platform`,
 `CPU features`, `CPU threads`, `License` and `Homepage`.
 
 Those key names are fixed in the same way as the [report

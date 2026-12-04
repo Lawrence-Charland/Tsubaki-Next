@@ -451,9 +451,13 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 `-fno-sanitize-recover=undefined`，链接旗标加上 `-fsanitize=address,undefined`，
 产出一个只供本机检查的插桩二进制；UBSan 报错直接中止，不会带着问题继续跑。
 
-`-V` 通过两个编译定义报告构建来源：`TSUBAKI_VERSION` 取自 `project()`；
+`-V` 通过三个编译定义报告构建来源：`TSUBAKI_VERSION` 取自 `project()`；
 `TSUBAKI_GIT_COMMIT` 取自 `git rev-parse --short=12 HEAD`，跟踪文件有改动时追加
-`-dirty`。编译定义里没有构建时间戳，所以整块内容不会随构建时刻变化。
+`-dirty`；`TSUBAKI_GIT_BRANCH` 取自 `git rev-parse --abbrev-ref HEAD`，不在任何
+分支上时读出 `detached`。这三个定义只落在 `version.cpp` 上，所以一次新提交只重编
+这个文件并重新链接，不会牵动每个翻译单元。它们是配置期读的，所以 `.git/HEAD` 或
+`.git/index` 一变就让 configure 重跑；否则构建会一直报第一次配置时看到的状态。
+编译定义里没有构建时间戳，所以整块内容不会随构建时刻变化。
 
 ## 源码映射
 
