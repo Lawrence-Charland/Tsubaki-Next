@@ -144,6 +144,10 @@ GCC 11、Clang 18（Ubuntu 22.04 / 24.04 的版本），macOS 是 Xcode 15。
 
 测试二进制用 `-DBUILD_TESTING=ON` 构建，用 `ctest` 运行。
 
+`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`main` 只在
+打版本号时从 `dev` 快进过来，所以从 `main` 构建出来的东西一般总对应一个发布。
+看进展用 `dev`，要发布用 `main`。
+
 ## 许可证
 
 Tsubaki-Next 以 GNU 通用公共许可证第 2 版发布，全文见 [COPYING](COPYING)。

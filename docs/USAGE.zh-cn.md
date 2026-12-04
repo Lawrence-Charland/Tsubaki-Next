@@ -298,6 +298,7 @@ HMAC 不限制长度。
 ```sh
 tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
 tsubaki verify sums.txt                 # 用 --length=32 重算
+tsubaki sum crc32 . -r --variant posix
 ```
 
 每个 `-r`（`--record`）的取值写成一条 `# Argument:` 行，放在清单末尾、报告块之后，
@@ -309,6 +310,10 @@ tsubaki verify sums.txt                 # 用 --length=32 重算
 要自带引号：`-r"'  name  '"`。`verify` 把读到的行写进自己产出的清单时，会给含空格
 的值补上一对双引号，已经自带配对引号的原样保留。`-r` 属于 `sum`，`verify`、`cmp`、
 `algo` 都会拒绝它并退出 64。
+
+provider 的开关是分离式写法可以放心用的地方：`-r --variant posix` 会把开关
+和它的值记成两条 `# Argument:` 行，`posix` 不会被当成路径，所以 provider
+开关照原样放在行末就行——`tsubaki sum crc32 . -r --variant posix`。
 
 记开关，别记密钥。记下的 `-k` 是明文进清单的，拿到清单的人就能算出合法条目；
 `verify --show-cmd` 打印内部命令时也会把它带出来。程序不拦着，但带密钥的清单本身

@@ -375,6 +375,11 @@ value that contains a space in double quotes unless the value already comes
 with a matching pair of its own. `-r` belongs to
 `sum`; `verify`, `cmp` and `algo` refuse it with exit status 64.
 
+A provider switch is where the separated form is safe: `-r --variant posix`
+records the switch and its value as two `# Argument:` lines, and `posix` is not
+taken as a path, so a provider switch can stay at the end of the line as
+written — `tsubaki sum crc32 . -r --variant posix`.
+
 Record switches, not secrets. A recorded `-k` is written in plain text, so
 anyone holding the manifest can produce valid entries from it, and
 `verify --show-cmd` prints the key along with the internal command. The

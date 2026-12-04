@@ -104,7 +104,6 @@ and there is no way to test them here:
 | other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`     | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC` |
 | Windows, MSVC                               | none                               | no preset, no CI job                          |
 
-
 `linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
 same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
 and UndefinedBehaviorSanitizer to the Debug build for local runs.
@@ -177,6 +176,11 @@ read a module's `Source:` line and its script with `tsubaki algo` before
 trusting it.
 
 The test binary is built with `-DBUILD_TESTING=ON` and run with `ctest`.
+
+`dev` is where the work happens: commits land as they are, sometimes untested,
+and a push to it starts no CI. `main` moves only when a version is tagged, by
+fast-forward from `dev`, so anything built from `main` always matches a release. Follow
+the work on `dev`; build a release from `main`.
 
 ## License
 
