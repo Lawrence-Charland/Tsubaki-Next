@@ -29,41 +29,16 @@ namespace tsubaki
 {
 #if TSUBAKI_HAS_SYNCSTREAM == 0
 tsubaki_osyncstream::tsubaki_osyncstream(std::ostream &_os)
-    : std::ostream(nullptr), ptr(&_os)
+    : std::ostream(nullptr), target(_os)
 {
     rdbuf(buffer.rdbuf());
     clear();
-    {
-        std::lock_guard<std::mutex> lg(global_mtx);
-        auto find = mtx_mapper.mapper.find(ptr);
-        if (find == mtx_mapper.mapper.end())
-            mtx_mapper.mapper.emplace(
-                ptr, std::pair(std::make_unique<std::mutex>(), 1));
-        else
-            find->second.second++;
-    }
 }
 
 tsubaki_osyncstream::~tsubaki_osyncstream()
 {
     std::lock_guard<std::mutex> lg(global_mtx);
-    auto find = mtx_mapper.mapper.find(ptr);
-    {
-        std::lock_guard<std::mutex> lg1(*(find->second.first));
-        *ptr << buffer.str() << std::flush;
-    }
-    if (find->second.second == 1)
-        mtx_mapper.mapper.erase(find);
-    // Defensive inspection
-#if !defined(NDEBUG)
-    else if (find->second.second == 0)
-    {
-        tsubaki::write(2, destruct_fail, strlen(destruct_fail));
-        _Exit(TSUBAKI_UNEXPECTED);
-    }
-#endif
-    else
-        find->second.second--;
+    target << buffer.str() << std::flush;
 }
 #endif
 

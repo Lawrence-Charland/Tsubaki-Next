@@ -350,13 +350,11 @@ errno 风格的错误码，模块无论成败都必须填好。
 `sum_main` 只选定一个输出端（stdout 或 `--output` 打开的文件），由工作线程、列表
 扫描器和报告共用；并发写入走 `tsubaki::osyncstream`——C++17 以上就是
 `std::osyncstream` 的别名。C++17 的回退实现 `tsubaki_osyncstream` 继承
-`std::ostream`，底下每行一个 `ostringstream`，所以调用点写同样的 `<<`；析构时先拿
-静态互斥锁，再拿目标流自己的那把（每个目标一把，记在静态 map 里，最后一个包装对象
-销毁时删掉），然后写入并刷出这一行。回退实现是手写的，Debug 构建因此对它这套记账
-做了防御性检查：退出时 map 里还有残留条目，或计数要减到 0 以下，就
-`_Exit(TSUBAKI_UNEXPECTED)`。别名、`<syncstream>` 的 include 和回退实现的声明都在
-`include/utilities.hpp`，回退的成员函数定义在 `src/common/utilities.cpp`，所以
-使用方不必再自己带条件编译的 include。
+`std::ostream`，底下每行一个 `ostringstream`，所以调用点写同样的 `<<`；析构时拿
+那一把静态互斥锁，把缓存的这一行写到目标流并刷出。只绑两个流——结果流和错误流，
+后者还只用于进度行——一把锁就够了。别名、`<syncstream>` 的 include 和回退实现的
+声明都在 `include/utilities.hpp`，回退的成员函数定义在
+`src/common/utilities.cpp`，所以使用方不必再自己带条件编译的 include。
 `work_manager::run()` 先写
 `# tsubaki checksum result` 头。`cmp_main` 直接往自己的输出端写，开头是
 `# tsubaki comparison result`。
@@ -496,8 +494,7 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 | `tsubaki::task_token` | struct | — | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空） |
 | `tsubaki::error_entry` | struct | — | `std::error_code` 加上出错时的操作描述 |
 | `tsubaki::fd_guard` | class | — | 析构时关闭文件描述符，哈希代码在用 |
-| `tsubaki::tsubaki_oss_mapper_guard` | class | — | C++17 回退实现的记账：每个目标流映射到它的互斥锁和当前打开着的包装对象数；Debug 构建里析构时若 map 非空即中止 |
-| `tsubaki::osyncstream` | alias | `std::osyncstream`，C++17 下是 `tsubaki::tsubaki_osyncstream` | 工作线程写一行所用的流；回退实现继承 `std::ostream`，把这一行缓存在 `ostringstream` 里，析构时在静态互斥锁和目标流自己的锁下刷出 |
+| `tsubaki::osyncstream` | alias | `std::osyncstream`，C++17 下是 `tsubaki::tsubaki_osyncstream` | 工作线程写一行所用的流；回退实现继承 `std::ostream`，把这一行缓存在 `ostringstream` 里，析构时在一把静态互斥锁下写入并刷出 |
 | `tsubaki::algorithm` | enum class | — | 由 `ALGORITHM_LIST` 生成的内建枚举，外加表示 provider 算法的 `dynamic` 和表示 `str_to_alg()` 失败的 `error` |
 | `tsubaki::mac_spec` | struct | — | 只在 `src/checksum/checksum.cpp` 内部使用：`EVP_MAC` 名字和摘要参数（如果有） |
 

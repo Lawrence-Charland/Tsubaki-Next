@@ -20,10 +20,6 @@
 #include <vector>
 
 #if TSUBAKI_HAS_SYNCSTREAM == 0
-#include "exit_codes.hpp"
-
-#include <map>
-#include <memory>
 #include <mutex>
 #include <sstream>
 #else
@@ -45,39 +41,16 @@ using ::write;
 #endif
 
 #if TSUBAKI_HAS_SYNCSTREAM == 0
-inline constexpr const char *mpguard_fail =
-    "tsubaki_oss_mapper_gurad assertion failed: size() != 0.";
-inline constexpr const char *destruct_fail =
-    "~tsubaki_osyncstream assertion failed: find->second.second != 0.";
-
-class tsubaki_oss_mapper_guard
-{
-  public:
-    std::map<std::ostream *, std::pair<std::unique_ptr<std::mutex>, unsigned>>
-        mapper;
-    // Defensive inspection
-#if !defined(NDEBUG)
-    ~tsubaki_oss_mapper_guard()
-    {
-        if (!mapper.empty())
-        {
-            tsubaki::write(2, mpguard_fail, strlen(mpguard_fail));
-            _Exit(TSUBAKI_UNEXPECTED);
-        }
-    }
-#endif
-};
-
 class tsubaki_osyncstream : public std::ostream
 {
   private:
-    inline static tsubaki_oss_mapper_guard mtx_mapper;
+    // Only two streams for now, so no mapper is needed.
     inline static std::mutex global_mtx;
 
   public:
     std::ostringstream buffer;
-    std::ostream *ptr;
-    tsubaki_osyncstream(std::ostream &_os);
+    std::ostream &target;
+    tsubaki_osyncstream(std::ostream &os);
     ~tsubaki_osyncstream();
 };
 

@@ -423,14 +423,12 @@ the list scanners and the report; concurrent lines go through
 `tsubaki::osyncstream`, an alias for `std::osyncstream` unless the build is
 C++17. The C++17 fallback, `tsubaki_osyncstream`, derives from `std::ostream`
 over a per-line `ostringstream`, so call sites spell the same `<<`; on
-destruction it takes a static mutex and the target stream's own mutex — one per
-target, refcounted in a static map — then writes and flushes the buffered line.
-The fallback is hand-written, so debug builds carry defensive checks on that
-bookkeeping: a map still holding entries at exit, or a count that would
-underflow, ends the process through `_Exit(TSUBAKI_UNEXPECTED)`. The alias,
-the `<syncstream>` include and the fallback's declaration sit in
-`include/utilities.hpp`, the fallback's members in `src/common/utilities.cpp`,
-so no consumer needs a conditional include of its own.
+destruction it takes the one static mutex and writes the buffered line to its
+target, then flushes. A single lock is enough because only two streams are ever
+wrapped — the result stream and the error stream, the latter only for the
+progress line. The alias, the `<syncstream>` include and the fallback's
+declaration sit in `include/utilities.hpp`, the fallback's members in
+`src/common/utilities.cpp`; no consumer needs a conditional include of its own.
 `work_manager::run()` writes the
 `# tsubaki checksum result` header first. `cmp_main` writes its own stream
 directly and starts with `# tsubaki comparison result`.
@@ -595,8 +593,7 @@ in, so nothing in the block changes with the clock.
 | `tsubaki::task_token` | struct | — | the path a worker processes plus the checksum read from the listing, empty outside rescan mode |
 | `tsubaki::error_entry` | struct | — | `std::error_code` plus the operation that failed |
 | `tsubaki::fd_guard` | class | — | closes a file descriptor on destruction; used by the hashing code |
-| `tsubaki::tsubaki_oss_mapper_guard` | class | — | the C++17 fallback's bookkeeping: a map from each target stream to its mutex and the count of open writers; in debug builds its destructor aborts if the map is not empty at exit |
-| `tsubaki::osyncstream` | alias | `std::osyncstream`, or `tsubaki::tsubaki_osyncstream` under C++17 | the stream a worker writes one line through; the fallback derives from `std::ostream`, buffers the line in an `ostringstream`, and flushes it on destruction under a static mutex and a per-target one |
+| `tsubaki::osyncstream` | alias | `std::osyncstream`, or `tsubaki::tsubaki_osyncstream` under C++17 | the stream a worker writes one line through; the fallback derives from `std::ostream`, buffers the line in an `ostringstream`, and writes and flushes it on destruction under one static mutex |
 | `tsubaki::algorithm` | enum class | — | the built-in enum generated from `ALGORITHM_LIST`, plus `dynamic` for a provider-backed name and `error` for a failed `str_to_alg()` |
 | `tsubaki::mac_spec` | struct | — | internal to `src/checksum/checksum.cpp`: the `EVP_MAC` name and the digest parameter, if any |
 
