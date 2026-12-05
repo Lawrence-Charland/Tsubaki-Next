@@ -125,7 +125,7 @@ jobs:
   # algorithms have to disappear instead of breaking the build. 1.1.1w is the
   # last release of that line; it is built here because the runner images ship
   # OpenSSL 3.
-  openssl-1.1:
+  openssl11:
     name: linux / OpenSSL 1.1.1w (no EVP_MAC)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
