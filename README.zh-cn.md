@@ -34,7 +34,8 @@
 [provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
 
 `--no-dpf` 在单次运行里关掉 provider 扫描，细节见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)。
+[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
+glibc 版本不匹配，可以用该选项暂时避开。
 
 ## 快速开始
 
@@ -84,12 +85,12 @@ GCC 11、Clang 18（Ubuntu 22.04 / 24.04 的版本），macOS 是 Xcode 15。
 理论上支持——代码路径在，但没有预设、也没有 CI 覆盖：作者对这些小众平台不熟悉，也
 没法在这里验证。
 
-| 系统                                      | 说明                                                       |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| Linux，musl                               | 用上面那组 Linux 预设，未测过                              |
-| FreeBSD 13+                               | 没有预设；系统 clang，`pkg install openssl3`               |
-| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | 没有预设；要 OpenSSL 3.0+ 或 1.1.1，不支持 LibreSSL        |
-| Windows，MSVC                             | 没有预设，也没有 CI                                        |
+| 系统                                      | 说明                                                |
+| ----------------------------------------- | --------------------------------------------------- |
+| Linux，musl                               | 用上面那组 Linux 预设，未测过                       |
+| FreeBSD 13+                               | 没有预设；系统 clang，`pkg install openssl3`        |
+| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | 没有预设；要 OpenSSL 3.0+ 或 1.1.1，不支持 LibreSSL |
+| Windows，MSVC                             | 没有预设，也没有 CI                                 |
 
 FreeBSD 和其它 POSIX 手工配置：
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`。这条路只需要 3.13 的下限，

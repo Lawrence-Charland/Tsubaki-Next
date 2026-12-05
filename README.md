@@ -43,7 +43,9 @@ module accepts; to write one yourself, see the
 [provider contract](docs/PROVIDER-ABI.md).
 
 `--no-dpf` turns the provider scan off for one run; the details are under
-[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms).
+[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms). A crash right at startup
+usually means a provider library was built against a newer glibc; this switch
+sidesteps it for now.
 
 ## Quick start
 
