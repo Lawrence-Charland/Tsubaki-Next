@@ -122,7 +122,11 @@ void on_interrupt(int)
         g_interrupt->store(true, std::memory_order_relaxed);
     if (int_count == 5)
     {
-        tsubaki::write(2, term_msg, strlen(term_msg));
+#if defined(_WIN32)
+        _write(2, term_msg, strlen(term_msg));
+#else
+        ::write(2, term_msg, strlen(term_msg));
+#endif
         _Exit(TSUBAKI_TERMINATED);
     }
 }

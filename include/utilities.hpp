@@ -31,15 +31,6 @@
 
 namespace tsubaki
 {
-#if defined(_WIN32)
-inline int write(int fd, const void *buf, size_t count)
-{
-    return ::_write(fd, buf, static_cast<unsigned int>(count));
-}
-#else
-using ::write;
-#endif
-
 #if TSUBAKI_HAS_SYNCSTREAM == 0
 class tsubaki_osyncstream : public std::ostream
 {
