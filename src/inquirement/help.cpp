@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "inquirements.hpp"
 #include "checksum.hpp"
 #include "dpframework.hpp"
+#include "inquirements.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
@@ -36,9 +36,13 @@ Subcommands:
 
 Built-in Algorithms:
   none  md5  sha1  sha224  sha256  sha384  sha512  sha3_256  sha3_512
-  blake2b512  blake2s256
+  blake2b512  blake2s256)HELP"
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
+    R"HELP(
   hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
-  hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
+  hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac)HELP"
+#endif
+    R"HELP(
   (Try "{program} -a" to see the whole list, which includes dynamic providers.)
 
 General:

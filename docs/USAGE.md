@@ -104,6 +104,9 @@ hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
 hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 ```
 
+A build against OpenSSL older than 3.0 has no `EVP_MAC` and carries none of
+these: the names are rejected as unknown algorithms.
+
 An `hmac_*` name is HMAC with the digest that follows the prefix, so
 `hmac_sha3_512` is HMAC-SHA3-512. `blake2b512_mac` and `blake2s256_mac` are
 keyed BLAKE2b-512 and BLAKE2s-256; a keyed BLAKE2 value differs from the
@@ -621,10 +624,12 @@ insert nothing until a second `<TAB>` lists them.
 `-V` (or `--version`) needs no subcommand and no files. The first line,
 `<name> <version>`, is the part to parse; for example `Tsubaki 2.3.0`. What
 follows is a block of `Key: value` lines for diagnosing a build: `Commit`,
-`Branch`, `C++ Standard`, `Compiler`, `Build config`, `OpenSSL`, `Platform`,
-`CPU features`, `CPU threads`, `License` and `Homepage`. `Platform` names the
-OS, the architecture, and the libc and standard library the build links
-against — the two axes the support tables in the README split on.
+`Branch`, `C++ Standard`, `Compiler`, `Build config`, `OpenSSL`, `Built-in
+MAC`, `Platform`, `CPU features`, `CPU threads`, `License` and `Homepage`.
+`Platform` names the OS, the architecture, and the libc and standard library
+the build links against — the two axes the support tables in the README split
+on. `Built-in MAC` reads `no` on a build made against OpenSSL older than 3.0:
+that OpenSSL has no `EVP_MAC`, so the keyed algorithms are absent from `-a`.
 
 ## Inputs
 

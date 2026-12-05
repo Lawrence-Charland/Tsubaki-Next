@@ -14,9 +14,11 @@
 #include <unistd.h>
 #endif
 #include <memory>
-#include <openssl/core_names.h>
 #include <openssl/evp.h>
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#include <openssl/core_names.h>
 #include <openssl/params.h>
+#endif
 #include <vector>
 
 namespace
@@ -60,6 +62,7 @@ struct mac_spec
 
 mac_spec mac_for(tsubaki::algorithm algo)
 {
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
     switch (algo)
     {
     case tsubaki::algorithm::hmac_md5:
@@ -82,9 +85,10 @@ mac_spec mac_for(tsubaki::algorithm algo)
         return {"BLAKE2BMAC", nullptr};
     case tsubaki::algorithm::blake2s256_mac:
         return {"BLAKE2SMAC", nullptr};
-    default:
-        return {nullptr, nullptr};
+    default:;
     }
+#endif
+    return {nullptr, nullptr};
 }
 
 std::error_code crypto_failure()
@@ -175,6 +179,7 @@ tsubaki::checksum_file(const std::filesystem::path &path, algorithm algo)
     return to_hex(digest, digest_len);
 }
 
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
 tsubaki::checksum_result
 tsubaki::checksum_file_key(const std::filesystem::path &path,
                            const std::string &key, algorithm algo)
@@ -225,5 +230,6 @@ tsubaki::checksum_file_key(const std::filesystem::path &path,
 
     return to_hex(out, out_len);
 }
+#endif
 
 // The functions which interact with OpenSSL API were assisted by DeepSeek.

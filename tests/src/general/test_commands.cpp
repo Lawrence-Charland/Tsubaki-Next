@@ -50,13 +50,16 @@ void test_subcommands_and_exit_codes(tsubakit::test_instance &test)
 
 void test_key_lengths(tsubakit::test_instance &test)
 {
-    const auto &root = test.root();
     test_label label("KEYLEN");
     tsubakit::section("Key lengths");
-    const auto fx = root / "key-lengths";
-    const auto binary = tsubakit::write(fx / "x.bin", "x\n");
     const std::string name =
         "BLAKE2 key limits: 32/64 bytes pass, 33/65 bytes exit 64";
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+    skip(test, ++label, name, no_mac_reason);
+#else
+    const auto &root = test.root();
+    const auto fx = root / "key-lengths";
+    const auto binary = tsubakit::write(fx / "x.bin", "x\n");
     const auto r32s =
         test.sum({"blake2s256_mac", "-k", repeat("a", 32), binary});
     const auto r33s =
@@ -75,15 +78,19 @@ void test_key_lengths(tsubakit::test_instance &test)
           "rc: s32=" + std::to_string(r32s.rc) + " s33=" +
               std::to_string(r33s.rc) + " b64=" + std::to_string(r64b.rc) +
               " b65=" + std::to_string(r65b.rc));
+#endif
 }
 
 // ------------------------------------------------ Key files
 
 void test_key_files(tsubakit::test_instance &test)
 {
-    const auto &root = test.root();
     test_label label("KEYFILE");
     tsubakit::section("Key files");
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+    skip(test, ++label, "key files for keyed algorithms", no_mac_reason);
+#else
+    const auto &root = test.root();
     const auto fx = root / "key-files";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto key_lf = root / "key-lf";
@@ -155,5 +162,6 @@ void test_key_files(tsubakit::test_instance &test)
           result.rc == 64 && tsubakit::result_lines(result.out).empty() &&
               tsubakit::contains(result.err, "stdin was used for the key"),
           result);
+#endif
 }
 } // namespace tsubakit::general

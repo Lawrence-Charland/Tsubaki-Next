@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Lawrence Charland
 
-cmake_minimum_required(VERSION 3.13...3.28)
+cmake_minimum_required(VERSION 3.13...3.21)
 
 project(Tsubaki-Next VERSION 2.3.7 LANGUAGES CXX)
 
@@ -40,9 +40,9 @@ if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
     endforeach()
 endif()
 
-# <openssl/core_names.h> and EVP_MAC are used unconditionally, so headers and
-# library must both be 3.0 or newer.
-find_package(OpenSSL 3.0 REQUIRED)
+# No version floor: below 3.0 the <openssl/core_names.h> and EVP_MAC paths are
+# expected to be compiled out behind TSUBAKI_OPENSSL_NOMAC, injected below.
+find_package(OpenSSL REQUIRED)
 
 # FindOpenSSL reports LibreSSL's own version number, which also starts with 3,
 # but LibreSSL has no EVP_MAC and no core_names.h.
@@ -158,6 +158,14 @@ add_library(tsubaki_core OBJECT
 set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSION}")
+
+# EVP_MAC and <openssl/core_names.h> arrived in 3.0. The option forces the same
+# path on a newer OpenSSL, so linux-gcc-nomac-debug can exercise it anywhere.
+option(TSUBAKI_FORCE_OPENSSL_NOMAC
+       "Define TSUBAKI_OPENSSL_NOMAC even with OpenSSL 3.0 or newer" OFF)
+if(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
+    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_OPENSSL_NOMAC)
+endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then
 # recompiles that file and relinks, not every translation unit.

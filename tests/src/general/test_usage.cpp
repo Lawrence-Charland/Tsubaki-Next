@@ -173,9 +173,12 @@ void test_verify_streams(tsubakit::test_instance &test)
 
 void test_text_key(tsubakit::test_instance &test)
 {
-    const auto &root = test.root();
     test_label label("TEXTKEY");
     tsubakit::section("Read a key file as text");
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+    skip(test, ++label, "key files read with --text", no_mac_reason);
+#else
+    const auto &root = test.root();
     const auto fx = root / "text-key";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
     const auto key_crlf = root / "key-text-crlf";
@@ -280,5 +283,6 @@ void test_text_key(tsubakit::test_instance &test)
           "rc: twice=" + std::to_string(r_twice.rc) +
               " nokey=" + std::to_string(r_no_key.rc) + " short=" +
               tsubakit::join(tsubakit::result_lines(r_short.out), " | "));
+#endif
 }
 } // namespace tsubakit::general

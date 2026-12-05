@@ -22,7 +22,8 @@
 ## 更多的算法支持
 
 程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
-[算法](docs/USAGE.zh-cn.md#算法)。不够用时不必改代码，
+[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本构建时只有 10 种摘要，
+密钥哈希需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必改代码，
 交给动态 provider：附属工程
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 提供一整套现成的，构建、安装和使用方法见
@@ -41,7 +42,8 @@
 从[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
-3.28+、C++17 或更新的编译器（默认 C++20）、OpenSSL 3.0+ 和 Ninja：
+3.21+、C++17 或更新的编译器（默认 C++20）、OpenSSL 和 Ninja。OpenSSL 3.0+
+给出完整的算法集；1.1.1 也能构建，只是没有密钥哈希：
 
 ```sh
 cmake --preset linux-gcc-release
@@ -86,16 +88,17 @@ GCC 11、Clang 18（Ubuntu 22.04 / 24.04 的版本），macOS 是 Xcode 15。
 | ----------------------------------------- | ---------------------------------------------------------- |
 | Linux，musl                               | 用上面那组 Linux 预设，未测过                              |
 | FreeBSD 13+                               | 没有预设；系统 clang，`pkg install openssl3`               |
-| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | 没有预设；要 OpenSSL 3.0+，不支持 LibreSSL（缺 `EVP_MAC`） |
+| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | 没有预设；要 OpenSSL 3.0+ 或 1.1.1，不支持 LibreSSL        |
 | Windows，MSVC                             | 没有预设，也没有 CI                                        |
 
 FreeBSD 和其它 POSIX 手工配置：
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`。这条路只需要 3.13 的下限，
-不用预设要求的 3.28。
+不用预设要求的 3.21。
 
 `linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
 代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
-本机跑。
+本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_OPENSSL_NOMAC`，用新的
+OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
 有三个预设把 `CMAKE_CXX_STANDARD` 钉在 17：标准库里没有 `std::osyncstream`，于是
 改编译手写的回退实现——`linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` 和

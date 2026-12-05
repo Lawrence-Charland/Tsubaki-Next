@@ -157,9 +157,11 @@ checksum_result checksum_api::calc(const std::filesystem::path &target) const
         return std::make_error_code(std::errc::invalid_argument);
     if (algo != algorithm::dynamic)
     {
-        if (!keyed())
-            return checksum_file(target, algo);
-        return checksum_file_key(target, key, algo);
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
+        if (keyed())
+            return checksum_file_key(target, key, algo);
+#endif
+        return checksum_file(target, algo);
     }
     if (pro.implement == nullptr)
         return std::make_error_code(std::errc::operation_not_supported);

@@ -29,7 +29,9 @@ superset: what is missing is listed under
 ## More algorithms
 
 The program itself ships 20 built-in algorithms — 10 digests and 10 keyed
-hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). Anything else
+hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). A build
+against OpenSSL older than 3.0 has the digests only, since the keyed half needs
+`EVP_MAC`; see [Supported platforms](#supported-platforms). Anything else
 comes from a dynamic provider without a code change: the companion project
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
@@ -51,8 +53,9 @@ for some platforms — get them from the
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source, needing CMake 3.28+, a compiler for C++17 or newer (C++20 is
-the default), OpenSSL 3.0+ and Ninja:
+builds from source, needing CMake 3.21+, a compiler for C++17 or newer (C++20 is
+the default), OpenSSL and Ninja. OpenSSL 3.0 or newer gives the full algorithm
+set; 1.1.1 also works, without the keyed algorithms:
 
 ```sh
 cmake --preset linux-gcc-release
@@ -102,16 +105,19 @@ anything, and there is no way to test them here:
 | ------------------------------------------- | --------------------------------------- |
 | Linux, musl                                 | the Linux presets above apply, untested |
 | FreeBSD 13+                                 | base clang, `pkg install openssl3`      |
-| other POSIX (NetBSD, OpenBSD, Solaris, ...) | OpenSSL 3.0+; LibreSSL lacks `EVP_MAC`  |
+| other POSIX (NetBSD, OpenBSD, Solaris, ...) | OpenSSL 3.0+ or 1.1.1; no LibreSSL      |
 | Windows, MSVC                               | no preset, no CI job                    |
 
 On FreeBSD and the other POSIX systems, configure by hand:
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`. That path only needs the
-3.13 floor, not the 3.28 the presets require.
+3.13 floor, not the 3.21 the presets require.
 
 `linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
 same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
 and UndefinedBehaviorSanitizer to the Debug build for local runs.
+`linux-gcc-nomac-debug` forces `TSUBAKI_OPENSSL_NOMAC` on, so the code path
+taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
+builds against a real 1.1.1w.
 
 Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
 `std::osyncstream`, so the hand-written fallback is built instead:

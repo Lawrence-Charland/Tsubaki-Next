@@ -215,7 +215,8 @@ std::vector<error_entry> take_errors();
 
 OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把普通摘要映射到 `EVP_MD`，
 `mac_for()` 把密钥算法映射到 `mac_spec`，`stream_file()` 按 64 KiB 分块喂给回调。
-`checksum_file()` 与 `checksum_file_key()` 分别走 `EVP_Digest*` 和 `EVP_MAC*`。
+`checksum_file()` 走 `EVP_Digest*`，`checksum_file_key()` 在有 `EVP_MAC` 的构建里走
+`EVP_MAC*`。
 
 程序其余部分只接触 `checksum_api`（`include/checksum_api.hpp`、`src/checksum/checksum_api.cpp`）
 这一个句柄：`set_algo()` 解析字面算法名，失败时记下 `unknown_algorithm` 而不是返回
@@ -437,15 +438,22 @@ tsubaki sum sha256 . -e build -l old.txt
 
 ## 构建系统
 
-`CMakeLists.txt` 接受 CMake 3.13，`CMakePresets.json` 要求 3.28；README 里写的是
+`CMakeLists.txt` 接受 CMake 3.13，`CMakePresets.json` 要求 3.21；README 里写的是
 预设那条路，3.13 这个下限只在手工配置时才用得上。POSIX 调用都收在 `_WIN32` 分支
 后面：`dlfcn.h` 换成 `LoadLibraryW`/`GetProcAddress`，`unistd.h` 和 `fcntl.h`
 换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`write` 经 `tsubaki::write` 落到
 Windows 上，`sys/ioctl.h` 换成 `GetConsoleScreenBufferInfo`。`wmain` 拿到 UTF-16
 命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，
-清单里的路径在所有平台上都写成正斜杠。OpenSSL 的下限是 3.0，因为 `EVP_MAC` 和
-`<openssl/core_names.h>` 是无条件使用的；`FindOpenSSL` 找到 LibreSSL 时会直接
-报错，而不是拖到第一个 include 才失败。macOS 需要 Xcode 15 及以上。
+清单里的路径在所有平台上都写成正斜杠。OpenSSL 没有下限：`EVP_MAC` 和
+`<openssl/core_names.h>` 是 3.0 才有的，`find_package` 报出更老的版本时 CMake 定义
+`TSUBAKI_OPENSSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
+`checksum_file_key()` 不再存在，help、`algo` 和 `-a` 也不再列 MAC。这条路径对准的是
+OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容路径，不推荐新
+部署。`TSUBAKI_FORCE_OPENSSL_NOMAC=ON` 在更新的 OpenSSL 上走同一条路径，
+`linux-gcc-nomac-debug` 和 CI 就是这么测的。`FindOpenSSL` 找到 LibreSSL 时会直接
+报错，而不是拖到第一个 include 才失败。CMake 3.18 之前的 `FindOpenSSL` 读不出
+OpenSSL 3.0+ 的版本号，变量为空时宏照样会被定义，所以 3.13 这个下限只配 1.1.1 用，
+更新的 OpenSSL 请手工配置并上 3.18。macOS 需要 Xcode 15 及以上。
 
 语言下限是 C++17，默认是 C++20。`CMAKE_CXX_STANDARD` 可以取 17、20、23 或 26，
 更低的直接让 configure 报错。`tsubaki::osyncstream` 在 C++20 以上就是

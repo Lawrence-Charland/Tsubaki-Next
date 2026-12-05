@@ -172,8 +172,20 @@ std::string openssl_ver_prober()
 {
 #if defined(OPENSSL_FULL_VERSION_STRING)
     return OpenSSL_version(OPENSSL_FULL_VERSION_STRING);
-#else
+#elif defined(OPENSSL_VERSION_STRING)
     return OpenSSL_version(OPENSSL_VERSION_STRING);
+#else
+    // 1.1.1 knows this argument as OPENSSL_VERSION, without the _STRING suffix.
+    return OpenSSL_version(OPENSSL_VERSION);
+#endif
+}
+
+std::string builtin_mac_prober()
+{
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+    return "no";
+#else
+    return "yes";
 #endif
 }
 
@@ -206,6 +218,7 @@ void show_version(std::ostream &os)
     os << "     Compiler:       " << compiler_prober() << std::endl;
     os << "     Build config:   " << build_config_prober() << std::endl;
     os << "     OpenSSL:        " << openssl_ver_prober() << std::endl;
+    os << "     Built-in MAC:   " << builtin_mac_prober() << std::endl;
     os << "     Platform:       " << platform_prober() << std::endl;
     os << "     CPU features:   " << cpu_feature_prober() << std::endl;
     os << "     CPU threads:    "

@@ -97,7 +97,7 @@ std::string_view get_info_builtin(algorithm algo)
                "Note:       BLAKE2s (RFC 7693). The 32-bit-word variant, tuned "
                "for\n"
                "            smaller platforms.";
-
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
     case algorithm::hmac_md5:
         return "Digest:     16 bytes\n"
                "Key:        any length\n"
@@ -169,6 +169,7 @@ std::string_view get_info_builtin(algorithm algo)
                "Note:       BLAKE2s Keyed mode (RFC 7693). The same idea on "
                "32-bit\n"
                "            words; the Key is capped at 32 bytes.";
+#endif
 
     case algorithm::none:
         return "Digest:     none\n"
@@ -180,7 +181,6 @@ std::string_view get_info_builtin(algorithm algo)
                "Key:        varies\n"
                "Note:       Provided by a loaded provider module; see that "
                "provider for details.";
-
     default:
         return "Digest:     none\n"
                "Key:        none\n"

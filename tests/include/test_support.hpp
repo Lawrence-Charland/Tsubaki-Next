@@ -25,6 +25,9 @@ inline constexpr bool is_windows = false;
 
 inline const std::string sha256_header = "# Algorithm:         sha256\n";
 
+// Why a case that needs a keyed algorithm is skipped: such a build has none.
+inline const std::string no_mac_reason = "built without EVP_MAC";
+
 std::string skip_reason(const std::string &needs);
 
 // Writes text as bytes, with CRLF folded to LF the way Python's read_text does.

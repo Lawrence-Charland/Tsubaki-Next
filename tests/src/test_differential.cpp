@@ -326,6 +326,16 @@ int run_differential(const char *argv0, const std::string &)
         !on_path("openssl") || openssl_has_evp_mac(test);
     for (const auto &algo : algorithms)
     {
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+        if (is_hmac(algo) || is_mac(algo))
+        {
+            std::cout << "  " << yellow << "SKIP" << reset << "  " << std::left
+                      << std::setw(16) << algo.name << "built without EVP_MAC"
+                      << std::endl;
+            ++skipped;
+            continue;
+        }
+#endif
         const bool openssl_problem =
             std::string(algo.tool) == "openssl" && !openssl_usable;
         if (!on_path(algo.tool) || openssl_problem)

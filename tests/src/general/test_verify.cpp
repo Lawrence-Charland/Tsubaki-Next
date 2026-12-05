@@ -139,6 +139,9 @@ void test_verify(tsubakit::test_instance &test)
 
     name = "keyed algorithms: right key Changed 0, wrong key Changed 1, no key "
            "exit 64";
+#if defined(TSUBAKI_OPENSSL_NOMAC)
+    skip(test, ++label, name, no_mac_reason);
+#else
     const auto keyed = root / "keyed.txt";
     test.sum({"hmac_sha256", file_b, "-k", "secret", "-o", keyed});
     const auto r_good = test.verify({keyed, "-k", "secret", "-o", "-"});
@@ -153,6 +156,7 @@ void test_verify(tsubakit::test_instance &test)
               " bad=" + std::to_string(r_bad.rc) +
               " nokey=" + std::to_string(r_nokey.rc) +
               " bad_changed=" + tsubakit::field(r_bad.out, "Changed"));
+#endif
 
     name = "paths containing #, a space and = can be verified";
     const auto fx_paths = root / "verify-paths";

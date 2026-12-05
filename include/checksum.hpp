@@ -15,18 +15,7 @@
 
 namespace tsubaki
 {
-#define ALGORITHM_LIST(X)                                                      \
-    X(none)                                                                    \
-    X(md5)                                                                     \
-    X(sha1)                                                                    \
-    X(sha224)                                                                  \
-    X(sha256)                                                                  \
-    X(sha384)                                                                  \
-    X(sha512)                                                                  \
-    X(sha3_256)                                                                \
-    X(sha3_512)                                                                \
-    X(blake2b512)                                                              \
-    X(blake2s256)                                                              \
+#define ALGORITHM_LIST_MAC(X)                                                  \
     X(hmac_md5)                                                                \
     X(hmac_sha1)                                                               \
     X(hmac_sha224)                                                             \
@@ -37,6 +26,25 @@ namespace tsubaki
     X(hmac_sha3_512)                                                           \
     X(blake2b512_mac)                                                          \
     X(blake2s256_mac)
+
+#define ALGORITHM_LIST_DIGEST(X)                                               \
+    X(none)                                                                    \
+    X(md5)                                                                     \
+    X(sha1)                                                                    \
+    X(sha224)                                                                  \
+    X(sha256)                                                                  \
+    X(sha384)                                                                  \
+    X(sha512)                                                                  \
+    X(sha3_256)                                                                \
+    X(sha3_512)                                                                \
+    X(blake2b512)                                                              \
+    X(blake2s256)
+
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#define ALGORITHM_LIST(X) ALGORITHM_LIST_DIGEST(X) ALGORITHM_LIST_MAC(X)
+#else
+#define ALGORITHM_LIST(X) ALGORITHM_LIST_DIGEST(X)
+#endif
 
 enum class algorithm
 {
@@ -74,11 +82,14 @@ inline constexpr std::string_view none_checksum = "<NONE>";
 checksum_result checksum_file(const std::filesystem::path &path,
                               algorithm algo);
 
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
 checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo);
+#endif
 
 inline bool is_keyed(const algorithm &alg)
 {
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
     switch (alg)
     {
     case algorithm::hmac_md5:
@@ -92,22 +103,25 @@ inline bool is_keyed(const algorithm &alg)
     case algorithm::blake2b512_mac:
     case algorithm::blake2s256_mac:
         return true;
-    default:
-        return false;
+    default:;
     }
+#endif
+    return false;
 }
 
 inline size_t max_key_length(const algorithm &alg)
 {
+#if !defined(TSUBAKI_OPENSSL_NOMAC)
     switch (alg)
     {
     case algorithm::blake2b512_mac:
         return 64;
     case algorithm::blake2s256_mac:
         return 32;
-    default:
-        return 0;
+    default:;
     }
+#endif
+    return 0;
 }
 
 inline bool check_key_validity(const std::string &key, const algorithm &alg)

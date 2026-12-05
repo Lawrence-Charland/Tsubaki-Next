@@ -246,9 +246,9 @@ column, so the table cannot drift from the implementation.
 
 `src/checksum/checksum.cpp` holds the OpenSSL hashing code: `digest_for()` maps
 plain digests to `EVP_MD`, `mac_for()` maps keyed algorithms to a `mac_spec`, and
-`stream_file()` feeds 64 KiB chunks to a callback. `checksum_file()` and
-`checksum_file_key()` run that stream through `EVP_Digest*` and `EVP_MAC*`
-respectively.
+`stream_file()` feeds 64 KiB chunks to a callback. `checksum_file()` runs that
+stream through `EVP_Digest*`, and `checksum_file_key()` through `EVP_MAC*` in a
+build that has it.
 
 `checksum_api` (`include/checksum_api.hpp`, `src/checksum/checksum_api.cpp`) is the only
 handle the rest of the program uses. `set_algo()` resolves a literal algorithm
@@ -524,7 +524,7 @@ sorts it twice and writes the sections; no task stream or worker is involved.
 
 ## Build system
 
-`CMakeLists.txt` accepts CMake 3.13 and `CMakePresets.json` requires 3.28; the
+`CMakeLists.txt` accepts CMake 3.13 and `CMakePresets.json` requires 3.21; the
 presets are what the README documents, and the older floor only matters when
 configuring by hand. The POSIX calls sit behind `_WIN32` branches: `dlfcn.h`
 becomes `LoadLibraryW`/`GetProcAddress`, `unistd.h` and `fcntl.h` become
@@ -533,10 +533,19 @@ becomes `LoadLibraryW`/`GetProcAddress`, `unistd.h` and `fcntl.h` become
 `wmain` takes the UTF-16 command line and converts it to UTF-8, the encoding
 used everywhere inside; a path crosses back to UTF-16 only at the filesystem
 boundary, and a manifest path is written with forward slashes on every
-platform. OpenSSL 3.0 is the floor because
-`EVP_MAC` and `<openssl/core_names.h>` are used unconditionally, and a LibreSSL
+platform. OpenSSL has no floor. `EVP_MAC` and `<openssl/core_names.h>` arrived
+in 3.0, so when `find_package` reports anything older, CMake defines
+`TSUBAKI_OPENSSL_NOMAC` and the keyed half is compiled out: the algorithm enum
+keeps only the digests, `checksum_file_key()` disappears, and the help, `algo`
+and `-a` outputs stop naming the MACs. OpenSSL 1.1.1 is what that path targets
+(1.1.0 lacks SHA-3); it is end-of-life, so it is a compatibility path, not a
+recommendation. `TSUBAKI_FORCE_OPENSSL_NOMAC=ON` takes the same path on a newer
+OpenSSL, which is how `linux-gcc-nomac-debug` and CI exercise it. A LibreSSL
 `FindOpenSSL` result is rejected with a message instead of failing at the first
-include. macOS needs Xcode 15 or newer.
+include. Before CMake 3.18, `FindOpenSSL` cannot read the version of OpenSSL
+3.0+; the variable comes out empty and the macro is defined anyway, so the 3.13
+floor pairs with 1.1.1 only and anything newer is configured by hand with 3.18+.
+macOS needs Xcode 15 or newer.
 
 The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may
 be 17, 20, 23 or 26; anything older stops configure with an error. C++20 is what

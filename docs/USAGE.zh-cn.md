@@ -93,6 +93,8 @@ hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
 hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 ```
 
+用 OpenSSL 3.0 之前的版本构建时没有 `EVP_MAC`，这些名字一个都不在，按未知算法拒绝。
+
 `hmac_*` 是"前缀后面那个摘要的 HMAC"，所以 `hmac_sha3_512` 就是 HMAC-SHA3-512。
 `blake2b512_mac` 和 `blake2s256_mac` 是带密钥的 BLAKE2b-512 与 BLAKE2s-256；带密钥
 的 BLAKE2 与不带密钥的 `blake2b512`/`blake2s256` 结果不同，因为密钥参与了压缩函数。
@@ -514,8 +516,10 @@ compdef _tsubaki tsubaki
 `-V`（或 `--version`）不需要子命令，也不碰任何文件。要解析的是第一行
 `<名称> <版本>`，例如 `Tsubaki 2.3.0`；其余各行是 `键: 值` 形式的构建诊断信息：
 `Commit`、`Branch`、`C++ Standard`、`Compiler`、`Build config`、`OpenSSL`、
-`Platform`、`CPU features`、`CPU threads`、`License` 和 `Homepage`。`Platform`
-给出系统、架构，以及构建所链接的 libc 与标准库——也就是 README 支持表划分的两条轴。
+`Built-in MAC`、`Platform`、`CPU features`、`CPU threads`、`License` 和
+`Homepage`。`Platform` 给出系统、架构，以及构建所链接的 libc 与标准库——也就是
+README 支持表划分的两条轴。`Built-in MAC` 在检测到 OpenSSL 低于 3.0 的构建里是
+`no`：那版 OpenSSL 没有 `EVP_MAC`，所以 keyed 算法在 `-a` 里缺席。
 
 ## 输入
 

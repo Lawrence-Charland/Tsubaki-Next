@@ -121,6 +121,58 @@ jobs:
           echo hello > "$RUNNER_TEMP/hello.txt"
           "$RUNNER_TEMP/prefix/bin/tsubaki" sum sha256 "$RUNNER_TEMP/hello.txt"
 
+  # Before 3.0 there is no EVP_MAC and no <openssl/core_names.h>, so the keyed
+  # algorithms have to disappear instead of breaking the build. 1.1.1w is the
+  # last release of that line; it is built here because the runner images ship
+  # OpenSSL 3.
+  openssl-1.1:
+    name: linux / OpenSSL 1.1.1w (no EVP_MAC)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Static libcrypto 1.1.1w
+        run: |
+          prefix="$RUNNER_TEMP/openssl-1.1.1"
+          curl -fsSL -o "$RUNNER_TEMP/openssl.tar.gz" \
+            "https://github.com/openssl/openssl/releases/download/OpenSSL_1_1_1w/openssl-1.1.1w.tar.gz"
+          mkdir -p "$RUNNER_TEMP/openssl-src"
+          tar -xzf "$RUNNER_TEMP/openssl.tar.gz" \
+            -C "$RUNNER_TEMP/openssl-src" --strip-components=1
+          cd "$RUNNER_TEMP/openssl-src"
+          # 1.1.1 rejects the switches that arrived with 3.0: no-module,
+          # no-apps, no-docs, no-zstd, no-brotli, no-legacy.
+          ./config --prefix="$prefix" --openssldir="$prefix/ssl" --libdir=lib \
+            no-shared no-dso no-tests no-zlib no-comp no-ssl-trace -Os
+          make -j"$(nproc)" build_libs
+          make install_sw
+
+      - name: Configure
+        run: >
+          cmake -B build/openssl-1.1 -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DOPENSSL_USE_STATIC_LIBS=ON
+          -DOPENSSL_ROOT_DIR="$RUNNER_TEMP/openssl-1.1.1"
+          -DCMAKE_DISABLE_FIND_PACKAGE_PkgConfig=ON
+
+      - name: Build
+        run: cmake --build build/openssl-1.1 -j"$(nproc)"
+
+      - name: Test
+        run: ctest --test-dir build/openssl-1.1 --output-on-failure
+
+      - name: The keyed algorithms are gone
+        run: |
+          build/openssl-1.1/tsubaki -V | grep -q "OpenSSL 1\.1\.1w"
+          # --no-dpf keeps installed provider modules out of the list.
+          if build/openssl-1.1/tsubaki --no-dpf -a | grep -E "hmac_|_mac"; then
+            echo "a build without EVP_MAC must not advertise keyed algorithms" >&2
+            exit 1
+          fi
+
   macos:
     name: ${{ matrix.os }} / ${{ matrix.preset }}
     runs-on: ${{ matrix.os }}
