@@ -80,7 +80,8 @@ what a separated value does.
 
 ## Supported platforms
 
-Formally supported — every push runs these in GitHub Actions:
+Formally supported — GitHub Actions builds and tests these platforms on every
+push:
 
 | System       | Presets                                                                      | Notes                                                                   |
 | ------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -93,20 +94,32 @@ mainly for macOS; Linux + libc++ builds and works too, it just has no CI job —
 `linux-clang-libcxx-debug` is how to check it locally. The floors are GCC 11 and
 Clang 18 (the versions in Ubuntu 22.04 and 24.04); on macOS, Xcode 15.
 
-Theoretically supported — the presets and code paths exist, but CI does not run
-them, the author is not familiar enough with these systems to promise anything,
-and there is no way to test them here:
+Theoretically supported — the code paths exist, but no preset and no CI job
+cover them, the author is not familiar enough with these systems to promise
+anything, and there is no way to test them here:
 
-| System                                      | Presets                            | Notes                                         |
-| ------------------------------------------- | ---------------------------------- | --------------------------------------------- |
-| Linux, musl                                 | the Linux presets above            | untested                                      |
-| FreeBSD 13+                                 | `freebsd-debug`, `freebsd-release` | base clang; `pkg install openssl3`            |
-| other POSIX (NetBSD, OpenBSD, Solaris, ...) | `posix-debug`, `posix-release`     | needs OpenSSL 3.0+; LibreSSL has no `EVP_MAC` |
-| Windows, MSVC                               | none                               | no preset, no CI job                          |
+| System                                      | Notes                                   |
+| ------------------------------------------- | --------------------------------------- |
+| Linux, musl                                 | the Linux presets above apply, untested |
+| FreeBSD 13+                                 | base clang, `pkg install openssl3`      |
+| other POSIX (NetBSD, OpenBSD, Solaris, ...) | OpenSSL 3.0+; LibreSSL lacks `EVP_MAC`  |
+| Windows, MSVC                               | no preset, no CI job                    |
+
+On FreeBSD and the other POSIX systems, configure by hand:
+`cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`. That path only needs the
+3.13 floor, not the 3.28 the presets require.
 
 `linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
 same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
 and UndefinedBehaviorSanitizer to the Debug build for local runs.
+
+Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
+`std::osyncstream`, so the hand-written fallback is built instead:
+`linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` and
+`linux-clang-libcxx-cxx17-debug`. CI runs the first, so the C++17 floor is
+built and tested on every push; any other cell takes
+`-DCMAKE_CXX_STANDARD=17`. `linux-clang-libcxx-debug` already builds the
+fallback at C++20, since libc++ does not ship `std::osyncstream`.
 
 `windows-x86_64-debug` cross-compiles from a POSIX host, which is not how a
 Windows user gets a binary: take the prebuilt x86_64 tarball from the releases

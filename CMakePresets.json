@@ -45,6 +45,24 @@
       }
     },
     {
+      "name": "linux-gcc-cxx17-debug",
+      "displayName": "Linux GCC Debug (C++17)",
+      "description": "Pins CMAKE_CXX_STANDARD=17, so std::osyncstream disappears and the hand-written fallback is compiled instead. This is the configuration CI runs to keep the language floor honest.",
+      "inherits": "linux-gcc-debug",
+      "cacheVariables": {
+        "CMAKE_CXX_STANDARD": "17"
+      }
+    },
+    {
+      "name": "linux-gcc-cxx17-release",
+      "displayName": "Linux GCC Release (C++17)",
+      "description": "The same C++17 fallback under -O2 and NDEBUG.",
+      "inherits": "linux-gcc-release",
+      "cacheVariables": {
+        "CMAKE_CXX_STANDARD": "17"
+      }
+    },
+    {
       "name": "linux-clang-debug",
       "displayName": "Linux Clang Debug (second opinion)",
       "description": "The one non-GCC preset: build this when you want a second compiler to look at warnings.",
@@ -66,6 +84,15 @@
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++"
       }
     },
+    {
+      "name": "linux-clang-libcxx-cxx17-debug",
+      "displayName": "Linux Clang Debug (libc++, C++17)",
+      "description": "libc++ under C++17: the combination the fallback was originally written for.",
+      "inherits": "linux-clang-libcxx-debug",
+      "cacheVariables": {
+        "CMAKE_CXX_STANDARD": "17"
+      }
+    },
 
     {
       "name": "macos-debug",
@@ -83,59 +110,6 @@
       "description": "Uses the default Apple toolchain: GCC cannot target Darwin.",
       "inherits": "base",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-
-    {
-      "name": "freebsd-debug",
-      "displayName": "FreeBSD Debug",
-      "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "FreeBSD" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "freebsd-release",
-      "displayName": "FreeBSD Release",
-      "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "FreeBSD" },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
-      }
-    },
-    {
-      "name": "posix-debug",
-      "displayName": "Other POSIX Debug",
-      "description": "NetBSD, OpenBSD, DragonFly, illumos, Solaris, Cygwin. Uses the default c++ in PATH; pass -DCMAKE_CXX_COMPILER to override.",
-      "inherits": "base",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": ["Linux", "Windows", "Darwin", "FreeBSD"]
-        }
-      },
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
-    },
-    {
-      "name": "posix-release",
-      "displayName": "Other POSIX Release",
-      "description": "NetBSD, OpenBSD, DragonFly, illumos, Solaris, Cygwin. Uses the default c++ in PATH; pass -DCMAKE_CXX_COMPILER to override.",
-      "inherits": "base",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": ["Linux", "Windows", "Darwin", "FreeBSD"]
-        }
-      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -172,6 +146,16 @@
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
+      "name": "linux-gcc-cxx17-debug",
+      "configurePreset": "linux-gcc-cxx17-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc-cxx17-release",
+      "configurePreset": "linux-gcc-cxx17-release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
       "name": "linux-clang-debug",
       "configurePreset": "linux-clang-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
@@ -179,6 +163,11 @@
     {
       "name": "linux-clang-libcxx-debug",
       "configurePreset": "linux-clang-libcxx-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-clang-libcxx-cxx17-debug",
+      "configurePreset": "linux-clang-libcxx-cxx17-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
@@ -190,40 +179,6 @@
       "name": "macos-release",
       "configurePreset": "macos-release",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
-    },
-    {
-      "name": "freebsd-debug",
-      "configurePreset": "freebsd-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "FreeBSD" }
-    },
-    {
-      "name": "freebsd-release",
-      "configurePreset": "freebsd-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "FreeBSD" }
-    },
-    {
-      "name": "posix-debug",
-      "configurePreset": "posix-debug",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": ["Linux", "Windows", "Darwin", "FreeBSD"]
-        }
-      }
-    },
-    {
-      "name": "posix-release",
-      "configurePreset": "posix-release",
-      "condition": {
-        "type": "not",
-        "condition": {
-          "type": "inList",
-          "string": "${hostSystemName}",
-          "list": ["Linux", "Windows", "Darwin", "FreeBSD"]
-        }
-      }
     },
     {
       "name": "windows-x86_64-debug",

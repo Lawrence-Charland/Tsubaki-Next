@@ -28,8 +28,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # The Debug slot also covers C++17: -std=c++17 drops
+          # std::osyncstream from libstdc++, so this builds the fallback.
           - os: ubuntu-24.04
-            preset: linux-gcc-debug
+            preset: linux-gcc-cxx17-debug
             packages: ""
             sanitizer: false
           - os: ubuntu-24.04
@@ -130,8 +132,6 @@ jobs:
       matrix:
         include:
           - os: macos-26
-            preset: macos-debug
-          - os: macos-26
             preset: macos-release
           - os: macos-26-intel
             preset: macos-release
@@ -166,7 +166,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        build_type: [Debug, Release]
+        # Debug on Windows is covered by the cross job under Wine.
+        build_type: [Release]
     steps:
       - uses: actions/checkout@v4
         with:

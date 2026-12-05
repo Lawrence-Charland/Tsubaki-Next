@@ -67,7 +67,7 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 ## 支持的平台
 
-正式支持——每次 push 都会在 GitHub Actions 上跑：
+正式支持——每次 push 都会在 GitHub Actions 上构建并测试这些平台：
 
 | 系统         | 预设                                                                         | 说明                                                       |
 | ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -79,18 +79,30 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 也能编译、能跑，只是没有 CI——用 `linux-clang-libcxx-debug` 在本机验证。下限是
 GCC 11、Clang 18（Ubuntu 22.04 / 24.04 的版本），macOS 是 Xcode 15。
 
-理论上支持——预设和代码路径都在，但由于作者对这些小众平台不熟悉，故 CI 不覆盖：
+理论上支持——代码路径在，但没有预设、也没有 CI 覆盖：作者对这些小众平台不熟悉，也
+没法在这里验证。
 
-| 系统                                      | 预设                               | 说明                               |
-| ----------------------------------------- | ---------------------------------- | ---------------------------------- |
-| Linux，musl                               | 上面那组 Linux 预设                | 未测过                             |
-| FreeBSD 13+                               | `freebsd-debug`、`freebsd-release` | 系统 clang；`pkg install openssl3` |
-| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | `posix-debug`、`posix-release`     | 要 OpenSSL 3.0+，LibreSSL 不行     |
-| Windows，MSVC                             | 无                                 | 没有预设，也没有 CI                |
+| 系统                                      | 说明                                                       |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| Linux，musl                               | 用上面那组 Linux 预设，未测过                              |
+| FreeBSD 13+                               | 没有预设；系统 clang，`pkg install openssl3`               |
+| 其它 POSIX（NetBSD、OpenBSD、Solaris 等） | 没有预设；要 OpenSSL 3.0+，不支持 LibreSSL（缺 `EVP_MAC`） |
+| Windows，MSVC                             | 没有预设，也没有 CI                                        |
+
+FreeBSD 和其它 POSIX 手工配置：
+`cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`。这条路只需要 3.13 的下限，
+不用预设要求的 3.28。
 
 `linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
 代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
 本机跑。
+
+有三个预设把 `CMAKE_CXX_STANDARD` 钉在 17：标准库里没有 `std::osyncstream`，于是
+改编译手写的回退实现——`linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` 和
+`linux-clang-libcxx-cxx17-debug`。CI 跑第一个，所以 C++17 下限每次提交都会被编译
+和测试；其它格子想要 C++17 版本，加 `-DCMAKE_CXX_STANDARD=17` 即可。
+`linux-clang-libcxx-debug` 在 C++20 下本来就走回退实现，因为 libc++ 不提供
+`std::osyncstream`。
 
 `windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
 直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建
