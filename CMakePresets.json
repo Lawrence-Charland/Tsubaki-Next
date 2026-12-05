@@ -54,6 +54,16 @@
       }
     },
     {
+      "name": "linux-gcc-nomac-release",
+      "displayName": "Linux GCC Release (no EVP_MAC)",
+      "description": "Defines TSUBAKI_OPENSSL_NOMAC on a modern OpenSSL, so the code path used with OpenSSL older than 3.0 is compiled and testable anywhere.",
+      "inherits": "linux-gcc-release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "TSUBAKI_FORCE_OPENSSL_NOMAC": "ON"
+      }
+    },
+    {
       "name": "linux-gcc-cxx17-debug",
       "displayName": "Linux GCC Debug (C++17)",
       "description": "Pins CMAKE_CXX_STANDARD=17, so std::osyncstream disappears and the hand-written fallback is compiled instead. This is the configuration CI runs to keep the language floor honest.",
@@ -157,6 +167,11 @@
     {
       "name": "linux-gcc-nomac-debug",
       "configurePreset": "linux-gcc-nomac-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc-nomac-release",
+      "configurePreset": "linux-gcc-nomac-release",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
