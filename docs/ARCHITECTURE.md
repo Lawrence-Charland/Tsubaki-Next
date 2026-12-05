@@ -533,8 +533,8 @@ sorts it twice and writes the sections; no task stream or worker is involved.
 presets are what the README documents, and the older floor only matters when
 configuring by hand. The POSIX calls sit behind `_WIN32` branches: `dlfcn.h`
 becomes `LoadLibraryW`/`GetProcAddress`, `unistd.h` and `fcntl.h` become
-`_wopen`/`_read`/`_close` with `_O_BINARY`, `write` reaches Windows through
-`tsubaki::write`, and `sys/ioctl.h` becomes `GetConsoleScreenBufferInfo`.
+`_wopen`/`_read`/`_close` with `_O_BINARY`, `write` is `_write` under `_WIN32`
+and `::write` elsewhere, `sys/ioctl.h` becomes `GetConsoleScreenBufferInfo`.
 `wmain` takes the UTF-16 command line and converts it to UTF-8, the encoding
 used everywhere inside; a path crosses back to UTF-16 only at the filesystem
 boundary, and a manifest path is written with forward slashes on every
@@ -646,7 +646,7 @@ path is part of the ABI.
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load), `dpf_instance` (the environment scan), and the no-op stubs that stand in for the optional provider symbols |
 | `include/dynamic_provider_header.hpp` | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional |
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`, `work_manager`, its worker and printer threads, and the SIGINT handler |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`checksum_result`, `error_entry`, `task_token`), manifest line parsing and writing (`parse_line()` / `write_line()`), name quoting, the UTF-8/path bridge, key-file reading, comment lookup, terminal width, `fd_guard`, the `write()` shim Windows needs, and `osyncstream`: `std::osyncstream` when the library has it, otherwise a hand-written fallback declared here and defined in `utilities.cpp` |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`checksum_result`, `error_entry`, `task_token`), manifest line parsing and writing (`parse_line()` / `write_line()`), name quoting, the UTF-8/path bridge, key-file reading, comment lookup, terminal width, `fd_guard`, and `osyncstream`: `std::osyncstream` when the library has it, otherwise a hand-written fallback declared here and defined in `utilities.cpp` |
 | `include/cmdline.hpp` | the argument entry tables (`CMDGROUP_LIST`, `CMDENTRY_LIST`, `SUBCOMMAND_LIST`), the shared `def_args()` instance and `error_prompt()` |
 | `include/inquirements.hpp` | `TSUBAKI_VERSION` and its fallback, `TSUBAKI_HAS_SYNCSTREAM`, the `version` constant, and the `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` declarations |
 | `src/inquirement/help.cpp` | the help text and the `--algorithm` table |

@@ -446,12 +446,12 @@ tsubaki sum sha256 . -e build -l old.txt
 `CMakeLists.txt` 接受 CMake 3.13，`CMakePresets.json` 要求 3.21；README 里写的是
 预设那条路，3.13 这个下限只在手工配置时才用得上。POSIX 调用都收在 `_WIN32` 分支
 后面：`dlfcn.h` 换成 `LoadLibraryW`/`GetProcAddress`，`unistd.h` 和 `fcntl.h`
-换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`write` 经 `tsubaki::write` 落到
-Windows 上，`sys/ioctl.h` 换成 `GetConsoleScreenBufferInfo`。`wmain` 拿到 UTF-16
-命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统边界上转回 UTF-16，
-清单里的路径在所有平台上都写成正斜杠。OpenSSL 没有下限：`EVP_MAC` 和
-`<openssl/core_names.h>` 是 3.0 才有的，`find_package` 报出更老的版本时 CMake 定义
-`TSUBAKI_OPENSSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
+换成带 `_O_BINARY` 的 `_wopen`/`_read`/`_close`，`write` 在 `_WIN32` 下写成
+`_write`，其余平台用 `::write`，`sys/ioctl.h` 换成 `GetConsoleScreenBufferInfo`。
+`wmain` 拿到 UTF-16 命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统
+边界上转回 UTF-16，清单里的路径在所有平台上都写成正斜杠。OpenSSL 没有下限：
+`EVP_MAC` 和 `<openssl/core_names.h>` 是 3.0 才有的，`find_package` 报出更老的
+版本时 CMake 定义 `TSUBAKI_OPENSSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
 `checksum_file_key()` 不再存在，help、`algo` 和 `-a` 也不再列 MAC。这条路径对准的是
 OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容路径，不推荐新
 部署。`TSUBAKI_FORCE_OPENSSL_NOMAC=ON` 在更新的 OpenSSL 上走同一条路径，
@@ -543,7 +543,7 @@ provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本�
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）、`dpf_instance`（环境变量扫描），以及顶替可选 provider 符号的空实现 |
 | `include/dynamic_provider_header.hpp` | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) |
 | `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`、`work_manager`、它的工作线程与进度线程，以及 SIGINT 处理函数 |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`checksum_result`、`error_entry`、`task_token`）、清单行的解析与写入（`parse_line()` / `write_line()`）、名字加引号、UTF-8 与路径之间的转换、密钥文件读取、注释查找、终端宽度、`fd_guard`、Windows 需要的 `write()` 包装，以及 `osyncstream`：库里有就是 `std::osyncstream`，否则是手写回退，在这里声明、在 `utilities.cpp` 里定义 |
+| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`checksum_result`、`error_entry`、`task_token`）、清单行的解析与写入（`parse_line()` / `write_line()`）、名字加引号、UTF-8 与路径之间的转换、密钥文件读取、注释查找、终端宽度、`fd_guard`，以及 `osyncstream`：库里有就是 `std::osyncstream`，否则是手写回退，在这里声明、在 `utilities.cpp` 里定义 |
 | `include/cmdline.hpp` | 参数条目表（`CMDGROUP_LIST`、`CMDENTRY_LIST`、`SUBCOMMAND_LIST`）、共用的 `def_args()` 实例与 `error_prompt()` |
 | `include/inquirements.hpp` | `TSUBAKI_VERSION` 及其回退、`TSUBAKI_HAS_SYNCSTREAM`、`version` 常量，以及 `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` 的声明 |
 | `src/inquirement/help.cpp` | 帮助文本与 `--algorithm` 表格 |
