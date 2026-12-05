@@ -5,6 +5,7 @@
 #define LCPROJECTS_TSUBAKI_CHECKSUM_HPP
 
 #include "utilities.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>

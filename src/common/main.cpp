@@ -3,15 +3,15 @@
 
 #include "core_functions.hpp"
 #include "exit_codes.hpp"
+#if defined(_WIN32)
+#include "utilities.hpp"
+#endif
 
 #include <exception>
 #include <iostream>
 #include <string>
 #include <vector>
-
 #if defined(_WIN32)
-#include "utilities.hpp"
-
 #include <filesystem>
 #endif
 

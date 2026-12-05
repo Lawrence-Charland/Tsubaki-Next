@@ -17,10 +17,10 @@
 #include <iomanip>
 #include <iosfwd>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
-#include <sstream>
 
 namespace tsubakit
 {
