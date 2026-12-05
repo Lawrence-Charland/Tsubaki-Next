@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.13...3.21)
 
-project(Tsubaki-Next VERSION 2.3.7 LANGUAGES CXX)
+project(Tsubaki-Next VERSION 2.4.0 LANGUAGES CXX)
 
 # C++20 by default, which brings std::osyncstream. C++17 is the floor: it builds
 # with the hand-written one instead (see include/inquirements.hpp).
