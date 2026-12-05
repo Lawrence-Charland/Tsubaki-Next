@@ -450,10 +450,13 @@ Windows 上，`sys/ioctl.h` 换成 `GetConsoleScreenBufferInfo`。`wmain` 拿到
 `checksum_file_key()` 不再存在，help、`algo` 和 `-a` 也不再列 MAC。这条路径对准的是
 OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容路径，不推荐新
 部署。`TSUBAKI_FORCE_OPENSSL_NOMAC=ON` 在更新的 OpenSSL 上走同一条路径，
-`linux-gcc-nomac-debug` 和 CI 就是这么测的。`FindOpenSSL` 找到 LibreSSL 时会直接
-报错，而不是拖到第一个 include 才失败。CMake 3.18 之前的 `FindOpenSSL` 读不出
-OpenSSL 3.0+ 的版本号，变量为空时宏照样会被定义，所以 3.13 这个下限只配 1.1.1 用，
-更新的 OpenSSL 请手工配置并上 3.18。macOS 需要 Xcode 15 及以上。
+`linux-gcc-nomac-debug` 和 CI 就是这么测的。`FindOpenSSL` 会把 LibreSSL 报成
+2.0.0——头文件里的 `OPENSSL_VERSION_NUMBER` 就是那个值——所以按 `opensslv.h` 里的
+`LIBRESSL_VERSION_NUMBER` 判断，是 LibreSSL 就直接报错，而不是拖到第一个
+include 才失败。CMake 3.18 之前的 `FindOpenSSL` 读不出 OpenSSL 3.0+
+的版本号（那个宏是多行表达式，不是字面量）；版本号为空时 configure 直接报错，
+不会再悄悄把密钥那一半编译掉，除非显式给了 `TSUBAKI_FORCE_OPENSSL_NOMAC`。所以
+3.13 这个下限只配 1.1.1 用，3.0+ 要 3.18 以上。macOS 需要 Xcode 15 及以上。
 
 语言下限是 C++17，默认是 C++20。`CMAKE_CXX_STANDARD` 可以取 17、20、23 或 26，
 更低的直接让 configure 报错。`tsubaki::osyncstream` 在 C++20 以上就是

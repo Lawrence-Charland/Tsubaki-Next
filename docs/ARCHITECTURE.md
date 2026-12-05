@@ -540,11 +540,15 @@ keeps only the digests, `checksum_file_key()` disappears, and the help, `algo`
 and `-a` outputs stop naming the MACs. OpenSSL 1.1.1 is what that path targets
 (1.1.0 lacks SHA-3); it is end-of-life, so it is a compatibility path, not a
 recommendation. `TSUBAKI_FORCE_OPENSSL_NOMAC=ON` takes the same path on a newer
-OpenSSL, which is how `linux-gcc-nomac-debug` and CI exercise it. A LibreSSL
-`FindOpenSSL` result is rejected with a message instead of failing at the first
-include. Before CMake 3.18, `FindOpenSSL` cannot read the version of OpenSSL
-3.0+; the variable comes out empty and the macro is defined anyway, so the 3.13
-floor pairs with 1.1.1 only and anything newer is configured by hand with 3.18+.
+OpenSSL, which is how `linux-gcc-nomac-debug` and CI exercise it. `FindOpenSSL`
+reports LibreSSL as 2.0.0, because that is what the header puts in
+`OPENSSL_VERSION_NUMBER`, so the configure check looks for
+`LIBRESSL_VERSION_NUMBER` instead and rejects LibreSSL with a message rather
+than letting the first include fail. Before CMake 3.18, `FindOpenSSL` cannot
+read the version of OpenSSL 3.0+, since the macro is a multi-line expression
+rather than a literal; an empty version stops configure instead of quietly
+compiling the keyed half out, unless `TSUBAKI_FORCE_OPENSSL_NOMAC` is set. The
+3.13 floor therefore pairs with 1.1.1 only, and 3.0+ needs 3.18+.
 macOS needs Xcode 15 or newer.
 
 The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may
