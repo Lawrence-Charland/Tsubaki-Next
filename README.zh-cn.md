@@ -38,8 +38,8 @@
 
 ## 快速开始
 
-考虑到编译要求较高，作者提供了部分平台的预编译二进制，
-从[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
+部分平台提供预编译二进制，从
+[发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
 3.21+、C++17 或更新的编译器（默认 C++20）、OpenSSL 和 Ninja。OpenSSL 3.0+

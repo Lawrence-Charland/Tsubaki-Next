@@ -47,8 +47,7 @@ module accepts; to write one yourself, see the
 
 ## Quick start
 
-Because the build requirements are substantial, prebuilt binaries are provided
-for some platforms — get them from the
+Prebuilt binaries for some platforms are available from the
 [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
