@@ -27,26 +27,11 @@ const EVP_MD *digest_for(tsubaki::algorithm algo)
 {
     switch (algo)
     {
-    case tsubaki::algorithm::md5:
-        return EVP_md5();
-    case tsubaki::algorithm::sha1:
-        return EVP_sha1();
-    case tsubaki::algorithm::sha224:
-        return EVP_sha224();
-    case tsubaki::algorithm::sha256:
-        return EVP_sha256();
-    case tsubaki::algorithm::sha384:
-        return EVP_sha384();
-    case tsubaki::algorithm::sha512:
-        return EVP_sha512();
-    case tsubaki::algorithm::sha3_256:
-        return EVP_sha3_256();
-    case tsubaki::algorithm::sha3_512:
-        return EVP_sha3_512();
-    case tsubaki::algorithm::blake2b512:
-        return EVP_blake2b512();
-    case tsubaki::algorithm::blake2s256:
-        return EVP_blake2s256();
+#define GEN_DIGEST_FOR(name, x, y, z)                                          \
+    case tsubaki::algorithm::name:                                             \
+        return EVP_##name();
+        ALGORITHM_LIST_DIGEST(GEN_DIGEST_FOR)
+#undef GEN_DIGEST_FOR
     default:
         return nullptr;
     }
@@ -65,26 +50,11 @@ mac_spec mac_for(tsubaki::algorithm algo)
 #if !defined(TSUBAKI_OPENSSL_NOMAC)
     switch (algo)
     {
-    case tsubaki::algorithm::hmac_md5:
-        return {"HMAC", "MD5"};
-    case tsubaki::algorithm::hmac_sha1:
-        return {"HMAC", "SHA1"};
-    case tsubaki::algorithm::hmac_sha224:
-        return {"HMAC", "SHA224"};
-    case tsubaki::algorithm::hmac_sha256:
-        return {"HMAC", "SHA256"};
-    case tsubaki::algorithm::hmac_sha384:
-        return {"HMAC", "SHA384"};
-    case tsubaki::algorithm::hmac_sha512:
-        return {"HMAC", "SHA512"};
-    case tsubaki::algorithm::hmac_sha3_256:
-        return {"HMAC", "SHA3-256"};
-    case tsubaki::algorithm::hmac_sha3_512:
-        return {"HMAC", "SHA3-512"};
-    case tsubaki::algorithm::blake2b512_mac:
-        return {"BLAKE2BMAC", nullptr};
-    case tsubaki::algorithm::blake2s256_mac:
-        return {"BLAKE2SMAC", nullptr};
+#define GEN_MAC_FOR(name, dotname, dotdigest, x)                               \
+    case tsubaki::algorithm::name:                                             \
+        return {dotname, dotdigest};
+        ALGORITHM_LIST_MAC(GEN_MAC_FOR)
+#undef GEN_MAC_FOR
     default:;
     }
 #endif

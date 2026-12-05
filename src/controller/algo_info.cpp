@@ -191,6 +191,7 @@ std::string_view get_info_builtin(algorithm algo)
 int algo_info(argparser::ap_instance &cmdline, std::istream &is,
               std::ostream &os, std::ostream &es, std::ostream &ls)
 {
+    (void)is, (void)ls;
     cmdline.evaluate(cmdline_group::algo_info);
     if (!cmdline.fine(false))
     {

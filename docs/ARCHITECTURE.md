@@ -231,24 +231,27 @@ exclude that is the scanned directory itself, or a parent of it, matches nothing
 ## Hashing
 
 `ALGORITHM_LIST` in `include/checksum.hpp` is the single list of built-in
-names. Each row gives the enum name and the command-line literal; the same
-macro generates the `algorithm` enum and `mapper`, the literal vector that
-`str_to_alg()` and `alg_to_str()` index. It does not absorb the per-algorithm
-behaviour, which stays in hand-written `switch`es over the enum: `is_keyed()`
-and `max_key_length()` in the same header, `digest_for()` and `mac_for()` in
-`src/checksum/checksum.cpp`. `check_key_validity()` turns the first two into the key
-policy. A new row is therefore necessary but not sufficient: it still needs the
-matching `digest_for()` or `mac_for()` case.
+names, split into `ALGORITHM_LIST_DIGEST` and `ALGORITHM_LIST_MAC` so a row can
+also carry what the algorithm needs. Each row has four fields: the enum name,
+the `EVP_MAC` name, its digest parameter, and the maximum key length; digest
+rows leave the last three empty, and `ALGORITHM_LIST` appends `none` itself.
+The same rows generate the `algorithm` enum, `mapper` (the literal vector that
+`str_to_alg()` and `alg_to_str()` index), and the per-algorithm switches:
+`is_keyed()` and `max_key_length()` in the same header, `digest_for()` and
+`mac_for()` in `src/checksum/checksum.cpp`. A digest row expands to
+`EVP_<name>()`, a keyed row to its MAC name and digest parameter, so adding a
+row is enough as long as OpenSSL provides that function or MAC.
+`check_key_validity()` turns the key switches into the key policy.
 
 The `--algorithm` table is generated the same way: `list_algorithm()` walks
 `mapper` for the names (skipping `none`) and asks `is_keyed()` for the `KEYED`
 column, so the table cannot drift from the implementation.
 
-`src/checksum/checksum.cpp` holds the OpenSSL hashing code: `digest_for()` maps
-plain digests to `EVP_MD`, `mac_for()` maps keyed algorithms to a `mac_spec`, and
-`stream_file()` feeds 64 KiB chunks to a callback. `checksum_file()` runs that
-stream through `EVP_Digest*`, and `checksum_file_key()` through `EVP_MAC*` in a
-build that has it.
+`src/checksum/checksum.cpp` holds the OpenSSL hashing code: `digest_for()`
+returns the `EVP_MD` its row names, `mac_for()` builds a `mac_spec` from the
+row's MAC name and digest parameter, and `stream_file()` feeds 64 KiB chunks to
+a callback. `checksum_file()` runs that stream through `EVP_Digest*`, and
+`checksum_file_key()` through `EVP_MAC*` in a build that has it.
 
 `checksum_api` (`include/checksum_api.hpp`, `src/checksum/checksum_api.cpp`) is the only
 handle the rest of the program uses. `set_algo()` resolves a literal algorithm
@@ -512,9 +515,11 @@ sorts it twice and writes the sections; no task stream or worker is involved.
   syntax.
 - **New output sink**: `work_manager` is the only consumer; hand it a different
   `std::ostream` or replace it.
-- **New algorithm**: add one row to `ALGORITHM_LIST`, then give a plain digest
-  a `digest_for()` case and a keyed one a `mac_for()` case; what follows from
-  the row is in [Hashing](#hashing).
+- **New algorithm**: add one row to `ALGORITHM_LIST_DIGEST` or
+  `ALGORITHM_LIST_MAC`; the enum, the name table and the switches are
+  regenerated from it. A digest row needs the matching `EVP_<name>()` in
+  OpenSSL, a keyed row names its MAC and digest parameter in the row. What
+  follows from the row is in [Hashing](#hashing).
 - **New algorithm without rebuilding this tree**: write a provider `.so` against
   `include/dynamic_provider_header.hpp` and point
   `TSUBAKI_DYNAMIC_PROVIDER_PATHS` at it. The name then resolves through
@@ -635,8 +640,8 @@ path is part of the ABI.
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | list-file and stdin parsing |
 | `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | fixed path replay |
 | `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | multi-source merge |
-| `include/checksum.hpp` | `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `str_to_alg()` / `alg_to_str()`, `none_checksum`, the key policy (`is_keyed()`, `max_key_length()`, `check_key_validity()`), and the `checksum_file()` / `checksum_file_key()` declarations |
-| `src/checksum/checksum.cpp` | the OpenSSL side: `digest_for()`, `mac_for()`, `stream_file()`, `checksum_file()` and `checksum_file_key()` |
+| `include/checksum.hpp` | `ALGORITHM_LIST_DIGEST`, `ALGORITHM_LIST_MAC` and their union `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `str_to_alg()` / `alg_to_str()`, `none_checksum`, the key policy (`is_keyed()`, `max_key_length()`, `check_key_validity()`), and the `checksum_file()` / `checksum_file_key()` declarations |
+| `src/checksum/checksum.cpp` | the OpenSSL side: `digest_for()` and `mac_for()`, both generated from the lists above, `stream_file()`, `checksum_file()` and `checksum_file_key()` |
 | `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` and `checksum_api`: name resolution, key handling, provider argument declaration through `check_args()`, `calc()` routing |
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load), `dpf_instance` (the environment scan), and the no-op stubs that stand in for the optional provider symbols |
 | `include/dynamic_provider_header.hpp` | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional |

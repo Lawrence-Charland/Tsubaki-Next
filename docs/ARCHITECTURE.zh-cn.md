@@ -202,19 +202,22 @@ std::vector<error_entry> take_errors();
 
 ## 哈希计算
 
-`include/checksum.hpp` 里的 `ALGORITHM_LIST` 是唯一的内建名字清单：每一行给出枚举名
-和命令行字面量；同一个宏生成 `algorithm` 枚举和 `mapper`（字面量向量），
-`str_to_alg()` 与 `alg_to_str()` 就在它里面查找。它并不替掉每个算法各自的行为，那些
-仍是手写的 `switch`：`is_keyed()` 和 `max_key_length()` 在同一头文件里，
-`digest_for()` 和 `mac_for()` 在 `src/checksum/checksum.cpp` 里。`check_key_validity()` 把前
-两者合成密钥策略。所以加一行是必要但不充分的，还得补上对应的 `digest_for()` 或
-`mac_for()` case。
+`include/checksum.hpp` 里的 `ALGORITHM_LIST` 是唯一的内建名字清单，分成
+`ALGORITHM_LIST_DIGEST` 和 `ALGORITHM_LIST_MAC`，好让一行顺带记下算法自己需要的
+东西。每行四个字段：枚举名、`EVP_MAC` 名字、它的摘要参数、密钥长度上限；摘要行的
+后三个留空，`ALGORITHM_LIST` 自己补上 `none`。同一批行生成 `algorithm` 枚举、
+`mapper`（字面量向量，`str_to_alg()` 与 `alg_to_str()` 在这里查找），以及各算法的
+`switch`：`is_keyed()` 和 `max_key_length()` 在同一头文件里，`digest_for()` 和
+`mac_for()` 在 `src/checksum/checksum.cpp` 里。摘要行展开成 `EVP_<名字>()`，密钥行
+展开成自己的 MAC 名字和摘要参数，所以只要 OpenSSL 提供对应的函数或 MAC，加一行就
+够了。`check_key_validity()` 把这两个密钥开关合成密钥策略。
 
 `--algorithm` 表也是同一套路生成的：`list_algorithm()` 遍历 `mapper` 取名字
 （跳过 `none`），`KEYED` 一列问 `is_keyed()`，所以表格不会和实现跑偏。
 
-OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 把普通摘要映射到 `EVP_MD`，
-`mac_for()` 把密钥算法映射到 `mac_spec`，`stream_file()` 按 64 KiB 分块喂给回调。
+OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 返回行里点名的
+`EVP_MD`，`mac_for()` 用行里的 MAC 名字和摘要参数拼出 `mac_spec`，`stream_file()` 按
+64 KiB 分块喂给回调。
 `checksum_file()` 走 `EVP_Digest*`，`checksum_file_key()` 在有 `EVP_MAC` 的构建里走
 `EVP_MAC*`。
 
@@ -429,8 +432,10 @@ tsubaki sum sha256 . -e build -l old.txt
 - **新增输入源**：在 `src/stream/` 里从 `basic_taskstream` 派生，实现
   `pop_raw()`；需要自己的语法就在 `def_args()` 里加条目。
 - **换输出端**：`work_manager` 是唯一的消费者，换一个 `std::ostream` 或整个替换。
-- **新增算法**：在 `ALGORITHM_LIST` 里加一行，再补上对应的 `digest_for()` 或
-  `mac_for()` case；这一行还会波及什么，见[哈希计算](#哈希计算)。
+- **新增算法**：在 `ALGORITHM_LIST_DIGEST` 或 `ALGORITHM_LIST_MAC` 里加一行，枚举、
+名字表和各个 `switch` 都从它重新生成。摘要行要求 OpenSSL 有对应的
+`EVP_<名字>()`，密钥行在行里写明自己的 MAC 和摘要参数。这一行还会波及什么，见
+[哈希计算](#哈希计算)。
 - **不重新编译本项目就加算法**：照 `include/dynamic_provider_header.hpp` 写一个
   provider 动态库，把 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 指向它。名字随后经
   `dpf_instance` 解析，`--algorithm` 会连 `SOURCE` 和是否接受额外参数一起列出，
@@ -532,8 +537,8 @@ provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本�
 | `include/listscanner.hpp`, `src/stream/listscanner.cpp` | 列表文件与 stdin 解析 |
 | `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | 固定路径回放 |
 | `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | 多源汇流 |
-| `include/checksum.hpp` | `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`str_to_alg()` / `alg_to_str()`、`none_checksum`、密钥策略（`is_keyed()`、`max_key_length()`、`check_key_validity()`），以及 `checksum_file()` / `checksum_file_key()` 的声明 |
-| `src/checksum/checksum.cpp` | OpenSSL 那一侧：`digest_for()`、`mac_for()`、`stream_file()`、`checksum_file()`、`checksum_file_key()` |
+| `include/checksum.hpp` | `ALGORITHM_LIST_DIGEST`、`ALGORITHM_LIST_MAC` 及二者合成的 `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`str_to_alg()` / `alg_to_str()`、`none_checksum`、密钥策略（`is_keyed()`、`max_key_length()`、`check_key_validity()`），以及 `checksum_file()` / `checksum_file_key()` 的声明 |
+| `src/checksum/checksum.cpp` | OpenSSL 那一侧：由上面两份清单生成的 `digest_for()` 与 `mac_for()`、`stream_file()`、`checksum_file()`、`checksum_file_key()` |
 | `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` 与 `checksum_api`：名字解析、密钥处理、经 `check_args()` 声明 provider 参数、`calc()` 分派 |
 | `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）、`dpf_instance`（环境变量扫描），以及顶替可选 provider 符号的空实现 |
 | `include/dynamic_provider_header.hpp` | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) |
