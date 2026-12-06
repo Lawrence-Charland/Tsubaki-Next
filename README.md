@@ -26,27 +26,6 @@ It is the spiritual successor of the original
 superset: what is missing is listed under
 [Relationship to the original Tsubaki](#relationship-to-the-original-tsubaki).
 
-## More algorithms
-
-The program itself ships 20 built-in algorithms — 10 digests and 10 keyed
-hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). A build
-against OpenSSL older than 3.0 has the digests only, since the keyed half needs
-`EVP_MAC`; see [Supported platforms](#supported-platforms). Anything else
-comes from a dynamic provider without a code change: the companion project
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
-explains how to build, install and use providers. That repository's README
-lists what it contains.
-
-`tsubaki algo <name>` shows the digest width, the key format and the switches a
-module accepts; to write one yourself, see the
-[provider contract](docs/PROVIDER-ABI.md).
-
-`--no-dpf` turns the provider scan off for one run; the details are under
-[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms). A crash right at startup
-usually means a provider library was built against a newer glibc; this switch
-sidesteps it for now.
-
 ## Quick start
 
 Prebuilt binaries for some platforms are available from the
@@ -81,6 +60,27 @@ The output of `sum` is the manifest, and both `verify` and `cmp` consume it.
 Results go to stdout unless `-o` names a file; `-v` shows live progress on
 stderr. Put options after the inputs — [Usage](docs/USAGE.md#usage) explains
 what a separated value does.
+
+## More algorithms
+
+The program itself ships 20 built-in algorithms — 10 digests and 10 keyed
+hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). A build
+against OpenSSL older than 3.0 has the digests only, since the keyed half needs
+`EVP_MAC`; see [Supported platforms](#supported-platforms). Anything else
+comes from a dynamic provider without a code change: the companion project
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
+explains how to build, install and use providers. That repository's README
+lists what it contains.
+
+`tsubaki algo <name>` shows the digest width, the key format and the switches a
+module accepts; to write one yourself, see the
+[provider contract](docs/PROVIDER-ABI.md).
+
+`--no-dpf` turns the provider scan off for one run; the details are under
+[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms). A crash right at startup
+usually means a provider library was built against a newer glibc; this switch
+sidesteps it for now.
 
 ## Supported platforms
 

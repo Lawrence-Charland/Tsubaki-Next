@@ -10,15 +10,15 @@ Tsubaki-Next 的运行手册：四个子命令、全部选项、它读写的校�
 
 - [用法](#用法)
   - [算法](#算法)
-  - [动态算法](#动态算法)
   - [选项](#选项)
   - [选项的取值](#选项的取值)
   - [密钥哈希](#密钥哈希)
-  - [记录参数](#记录参数)
   - [校验](#校验)
   - [比较](#比较)
+  - [记录参数](#记录参数)
   - [Shell 补全](#shell-补全)
   - [版本输出](#版本输出)
+  - [动态算法](#动态算法)
 - [输入](#输入)
 - [输出](#输出)
   - [报告字段](#报告字段)
@@ -47,13 +47,6 @@ tsubaki --completions
 所以也优先于其它参数错误：`tsubaki -a junk` 照样打印算法表并退出 0。同时给出多个时，
 `--help` 优先于 `--version`，两者又都优先于 `--algorithm`，而它又优先于
 `--completions`。
-
-`--no-dpf` 与它们同属通用组：它关掉本次运行的动态 provider 扫描（见
-[动态算法](#动态算法)），可以和那四个开关或子命令一起写，单独给出时仍需要子命令。
-
-完全不给参数的命令行另作处理：Windows 上 exe 会先往 stderr 写两行提示、等一次按键，
-再以 `64` 退出——双击打开的窗口总得让人看清一句话再关。其它平台上同样的空命令行
-按缺少子命令报错，退出码也是 `64`。
 
 下文直到 [校验](#校验) 都在讲 `sum`；`verify` 复用同一份校验和文件格式以及
 `-v`、`-t`、`-k`、`-K`、`-T`、`-o`、`-u` 这几个选项。`cmp` 复用同一份格式，但它要两份文件，
@@ -108,96 +101,14 @@ hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 
 `tsubaki -a`（`--algorithm`）把除 `none` 以外的内建名字打成两列表格（`ALGORITHM`、
 `KEYED`），末尾给出总数。有 provider 模块被加载时，后面还会跟一张 `ALGORITHM`、
-`KEYED`、`EXTRA ARGS`、`SOURCE` 表，见下一节。
+`KEYED`、`EXTRA ARGS`、`SOURCE` 表，见[动态算法](#动态算法)。
 
 `tsubaki algo <算法>` 把同一批事实按单个名字打出来：
 一行 `Source:`（内建是 `built-in`，动态算法是提供它的模块路径），然后是摘要宽度、
 密钥格式，以及一小段说明。provider 的名字也能查；模块没导出可选的
 `tsubaki_algo_info()` 时显示“No information provided.”。自己声明了参数的 provider
-（见下文）还会把它的 ArgParser 脚本原样打印在 “ArgParser script:” 之下，模块接受
+（见[动态算法](#动态算法)）还会把它的 ArgParser 脚本原样打印在 “ArgParser script:” 之下，模块接受
 哪些开关，直接从模块本身就能看出来。
-
-### 动态算法
-
-不在内建清单里的算法可以由动态库提供：POSIX 上是 `.so`，Windows 上是 `.dll`。
-把目录写进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，用 `:` 分隔（Windows 上是 `;`）；
-每个目录会被递归遍历，扩展名匹配的文件才会被当作 provider 试一下（`libx.so.1`
-会被跳过）。空段直接忽略。
-
-`--no-dpf` 跳过本次运行的扫描：不读那个变量、不加载模块、也不打印 `DPF Error:`
-行。此时 `-a` 只列内建算法，`-C` 不再带 provider 名字和它们的选项，`sum`、
-`verify`、`algo` 里 provider 名字也不再解析得出来。
-
-发行包里的 provider 已经按目标构建好，放在二进制旁边的 `providers/` 目录，把上面
-那个变量指向它就全都有了。
-
-现成的 provider 在
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-里，一个 CMake 工程全包：直接拉取、编译，里面的动态算法就能拿来用，具体有哪些
-算法以那个仓库的 README 为准。想看清契约被编译成什么样，看它最快，自己写
-provider 也可以直接照抄。
-
-不是自己构建的模块，放进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 之前值得先看一眼：
-
-```sh
-tsubaki -a                  # 加载了哪些，各自来自哪个路径
-tsubaki algo blake3         # 宽度、密钥、说明，以及它将占用的开关
-```
-
-`algo` 会打印模块路径；provider 声明了参数时，还会把接受的整份脚本原样打出来
-——足以看出路径是不是你想要的那份、它会占用哪些开关。遵守契约的 provider 还会在同一
-段文本里写明自己的项目或网址；上面那行 `Source:` 是 tsubaki 自己加的，只会写路径。
-它是**加载了模块**才回答的，所以它告诉你模块声称什么，而不是它是否可信。
-
-`algo` 只回一句“No information provided.”的模块，等于什么也没告诉你，除了
-`Source:` 那行路径。这样的模块，除非你知道文件是从哪来的，否则不要用。
-
-- **名字能用在哪。** 所有接受算法名的地方，包括 `verify` 的 `-u`。内建名字永远
-  优先：模块自报的名字若是内建算法，加载时就被拒掉，根本进不了表，所以模块抢不
-  走 `sha256`。
-- **重名。** 两个模块自报同一个名字时，先加载的胜出：先看
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 里的目录顺序，再看各目录内的遍历顺序。
-- **密钥。** 带密钥的 provider 索取密钥的方式与内建密钥算法一致（`needs a key`，
-  退出码 64）。
-- **额外的命令行参数。** 需要文件之外参数的算法可以自己声明开关，`tsubaki
-algo <名字>` 会把说明这些开关的脚本原样打印出来。开关写在算法名之后，
-  `verify` 会把不认识的参数转发下去，所以 `verify -u shake128 file.sum -L 128`
-  同样可用；provider 的开关先于 `tsubaki` 自己的选项匹配，因此不能复用后者的
-  字母。清单只记算法名，不记这些参数——除非用 `-r` 记下来（见[记录参数](#记录参数)），
-  `verify` 自己推断不出来。没用 `-r` 的话，复核就得在命令行上原样再给一遍；漏给或
-  给错，模块就按默认值另算一份，所有条目都会变成 changed。
-- **出错会怎样。** 加载问题很严重——那个模块本该提供的算法没了——但扫描本身从不改变
-  退出码、也不打断运行：命令照常算完，结果和没有这个模块时一样。它做的是让问题在
-  **每一次运行**上都露出来，用户不可能漏看。只要设了 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`
-  且没给 `--no-dpf`，每次运行都会在启动时扫描这些目录——包括 `--help`、
-  `--version`、`-a`、`-C` 和只用内建算法的运行——每种问题打一行 `DPF Error:` 到
-  stderr，出现在其它输出之前，形如
-  `Value: <码>, Message: <标准文本>, Operation: <失败在哪>`。码是按失败类型选的
-  `std::errc`：目录走不了是 `invalid_argument`，模块自报内建名字是 `file_exists`，
-  缺必需符号是 `executable_format_error`。打不开、或者没有导出 ABI 规定名字符号的文件
-  根本不算 provider，静默跳过：provider 目录里可能躺着别的共享库，Windows 上 C++ 运行时
-  就是其中之一。从名字符号开始这个文件就算 provider 了，此后的每种失败都会报出来，模块
-  进不了表。扫描每个进程只做一次，所以每种问题每次运行只报一次。真去用那个缺失算法的
-  运行，仍按老规矩失败：照常报缺算法、退出码 64。表里的模块与进程同寿；在找到名字符号
-  之前就被否掉的文件会立刻卸载。
-
-自己写 provider——要导出哪些符号、摘要缓冲的上限、编译要求、参数脚本的语法——见
-[PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) 和
-`include/dynamic_provider_header.hpp`。
-
-`--algorithm` 会把找到的模块单列一张表：
-
-```
----------- Dynamic providers ----------
-ALGORITHM          KEYED  EXTRA ARGS  SOURCE
-blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
-cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
-```
-
-`SOURCE` 是模块路径，所以同一个算法的两份旧构建分处两个目录时，一眼就能看出重复。
-`EXTRA ARGS` 为 `YES` 表示模块导出了 `tsubaki_need_more_args()`，有自己的命令行
-参数；具体接受哪些，用 `tsubaki algo <名字>` 打印的那份脚本看。行的顺序先按
-这一列，再按 `KEYED`，最后按名字，所以不需要额外参数的模块排在前面。
 
 ### 选项
 
@@ -205,7 +116,7 @@ cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `-h`, `--help`                                | 打印帮助后退出                                                                                                    |
 | `-V`, `--version`                             | 打印版本后退出，格式见[版本输出](#版本输出)                                                                       |
-| `-a`, `--algorithm`                           | 打印算法列表、每个是否带密钥、provider 是否接受额外参数，以及它来自哪个模块，然后退出                             |
+| `-a`, `--algorithm`                           | 打印算法列表、每个是否带密钥、[provider](#动态算法) 是否接受额外参数，以及它来自哪个模块，然后退出                             |
 | `-C`, `--completions`                         | 打印一行供 shell 补全用的词表，然后退出；不需要子命令                                                             |
 | `--no-dpf`                                    | 跳过本次运行的动态 provider 扫描；所有子命令都接受，也可以和四个通用开关一起写（见[动态算法](#动态算法)）         |
 | `-v`, `--verbose`                             | 在 stderr 上显示实时进度                                                                                          |
@@ -293,34 +204,6 @@ HMAC 不限制长度。
 密钥哈希的输出与普通摘要完全一样：`<校验和> <路径>`，报告块里写的是所选算法。
 没有任何字段标记某一行是密钥哈希，只有随行的那份报告块里的算法名能区分。
 
-### 记录参数
-
-`sum` 可以把 `verify` 之后要用的开关直接写进清单，省得再敲一遍：
-
-```sh
-tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
-tsubaki verify sums.txt                 # 用 --length=32 重算
-tsubaki sum crc32 . -r --variant posix
-```
-
-每个 `-r`（`--record`）的取值写成一条 `# Argument:` 行，放在清单末尾、报告块之后，
-并且同样参与记录它的这次运行。值要紧贴在开关后面——`-r-v`、`-r--length=32`——因为
-分开写的词只有在 tsubaki 不认识时才会被当成值：provider 的 `--length` 算值，tsubaki
-自己的 `-v` 不算，所以 `-r -v` 什么都不会记，只是给本次运行打开 verbose。像 `-r 4`
-这样的普通词会被记录，以后每次回放都把它当成路径。值按原样写入；读回时整行会去掉
-首尾空白，再把配对的外层引号逐层剥掉（规则见[校验](#校验)），所以首尾带空格的值
-要自带引号：`-r"'  name  '"`。`verify` 把读到的行写进自己产出的清单时，会给含空格
-的值补上一对双引号，已经自带配对引号的原样保留。`-r` 属于 `sum`，`verify`、`cmp`、
-`algo` 都会拒绝它并退出 64。
-
-provider 的开关是分离式写法可以放心用的地方：`-r --variant posix` 会把开关
-和它的值记成两条 `# Argument:` 行，`posix` 不会被当成路径，所以 provider
-开关照原样放在行末就行——`tsubaki sum crc32 . -r --variant posix`。
-
-记开关，别记密钥。记下的 `-k` 是明文进清单的，拿到清单的人就能算出合法条目；
-`verify --show-cmd` 打印内部命令时也会把它带出来。程序不拦着，但带密钥的清单本身
-就是机密文件。
-
 ### 校验
 
 `verify` 重新读取 `sum` 写出的校验和文件，并重算其中列出的每一条路径：
@@ -364,8 +247,9 @@ _changed_ 表示文件里记录的校验和与重算结果不同；_unsure_ 表�
 `-v`、`-t`、`-k`、`-K`、`-T`、`-o` 的用法与 `sum` 相同，`-u` 见上文。密钥算法必须重新提供
 密钥，因为校验和文件只记录算法名，不记密钥；例外是用 `-r` 记下的密钥，[记录参数](#记录参数)
 不建议这么做。换了密钥算出的校验和完全不同，所以给错密钥的表现是所有文件都变成
-changed，而不是一条错误。声明了额外参数的动态算法也一样：`-u` 只给算法名，`sum`
-不会自己把这些参数写进清单，所以参数得在 `verify` 命令行上重写，或者用 `-r` 记下来、
+changed，而不是一条错误。声明了额外参数的[动态算法](#动态算法)也一样：
+`-u` 只给算法名，`sum` 不会自己把这些参数写进清单，所以参数得在 `verify`
+命令行上重写，或者用 `-r` 记下来、
 作为 `# Argument:` 行带过去（见下）。用 `none` 写出的清单
 会被拒绝（退出码 64），因为它没有可比较的校验和；
 用 `-u` 指定别的算法可以继续，而 `-u none` 虽然也能跑（因为该选项本来就有“强制”的意思）
@@ -459,9 +343,37 @@ tsubaki cmp old.txt new.txt -o diff.cmp   # 写到 diff.cmp
 `cmp` 不做任何哈希、遍历或扫描：它只读两个文件，所以下文的“中断”处理不适用于它，
 `Ctrl-C` 会直接按默认动作结束进程。
 
+### 记录参数
+
+`sum` 可以把 `verify` 之后要用的开关直接写进清单，省得再敲一遍：
+
+```sh
+tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
+tsubaki verify sums.txt                 # 用 --length=32 重算
+tsubaki sum crc32 . -r --variant posix
+```
+
+每个 `-r`（`--record`）的取值写成一条 `# Argument:` 行，放在清单末尾、报告块之后，
+并且同样参与记录它的这次运行。值要紧贴在开关后面——`-r-v`、`-r--length=32`——因为
+分开写的词只有在 tsubaki 不认识时才会被当成值：provider 的 `--length` 算值，tsubaki
+自己的 `-v` 不算，所以 `-r -v` 什么都不会记，只是给本次运行打开 verbose。像 `-r 4`
+这样的普通词会被记录，以后每次回放都把它当成路径。值按原样写入；读回时整行会去掉
+首尾空白，再把配对的外层引号逐层剥掉（规则见[校验](#校验)），所以首尾带空格的值
+要自带引号：`-r"'  name  '"`。`verify` 把读到的行写进自己产出的清单时，会给含空格
+的值补上一对双引号，已经自带配对引号的原样保留。`-r` 属于 `sum`，`verify`、`cmp`、
+`algo` 都会拒绝它并退出 64。
+
+[provider 的开关](#动态算法)是分离式写法可以放心用的地方：`-r --variant posix` 会把开关
+和它的值记成两条 `# Argument:` 行，`posix` 不会被当成路径，所以 provider
+开关照原样放在行末就行——`tsubaki sum crc32 . -r --variant posix`。
+
+记开关，别记密钥。记下的 `-k` 是明文进清单的，拿到清单的人就能算出合法条目；
+`verify --show-cmd` 打印内部命令时也会把它带出来。程序不拦着，但带密钥的清单本身
+就是机密文件。
+
 ### Shell 补全
 
-`-C`（`--completions`）打印一行后退出：全部选项名（内建的，以及 provider 自己声明的）、
+`-C`（`--completions`）打印一行后退出：全部选项名（内建的，以及 [provider](#动态算法) 自己声明的）、
 全部内建算法、全部已加载的 provider，以空格分隔。和 `-a` 一样，它不需要子命令。
 给了 `--no-dpf` 时选项名照旧齐全，provider 名字和它们的参数开关则不在其中。
 
@@ -520,6 +432,90 @@ compdef _tsubaki tsubaki
 `Homepage`。`Platform` 给出系统、架构，以及构建所链接的 libc 与标准库——也就是
 README 支持表划分的两条轴。`Built-in MAC` 在检测到 OpenSSL 低于 3.0 的构建里是
 `no`：那版 OpenSSL 没有 `EVP_MAC`，所以 keyed 算法在 `-a` 里缺席。
+
+### 动态算法
+
+不在内建清单里的算法可以由动态库提供：POSIX 上是 `.so`，Windows 上是 `.dll`。
+把目录写进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，用 `:` 分隔（Windows 上是 `;`）；
+每个目录会被递归遍历，扩展名匹配的文件才会被当作 provider 试一下（`libx.so.1`
+会被跳过）。空段直接忽略。
+
+`--no-dpf` 跳过本次运行的扫描：不读那个变量、不加载模块、也不打印 `DPF Error:`
+行。此时 `-a` 只列内建算法，`-C` 不再带 provider 名字和它们的选项，`sum`、
+`verify`、`algo` 里 provider 名字也不再解析得出来。它属于通用开关组：可以和
+`--help`、`--version`、`--algorithm`、`--completions` 或子命令一起写，单独给出时
+仍需要子命令。
+
+发行包里的 provider 已经按目标构建好，放在二进制旁边的 `providers/` 目录，把上面
+那个变量指向它就全都有了。
+
+现成的 provider 在
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+里，一个 CMake 工程全包：直接拉取、编译，里面的动态算法就能拿来用，具体有哪些
+算法以那个仓库的 README 为准。想看清契约被编译成什么样，看它最快，自己写
+provider 也可以直接照抄。
+
+不是自己构建的模块，放进 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 之前值得先看一眼：
+
+```sh
+tsubaki -a                  # 加载了哪些，各自来自哪个路径
+tsubaki algo blake3         # 宽度、密钥、说明，以及它将占用的开关
+```
+
+`algo` 会打印模块路径；provider 声明了参数时，还会把接受的整份脚本原样打出来
+——足以看出路径是不是你想要的那份、它会占用哪些开关。遵守契约的 provider 还会在同一
+段文本里写明自己的项目或网址；上面那行 `Source:` 是 tsubaki 自己加的，只会写路径。
+它是**加载了模块**才回答的，所以它告诉你模块声称什么，而不是它是否可信。
+
+`algo` 只回一句“No information provided.”的模块，等于什么也没告诉你，除了
+`Source:` 那行路径。这样的模块，除非你知道文件是从哪来的，否则不要用。
+
+- **名字能用在哪。** 所有接受算法名的地方，包括 `verify` 的 `-u`。内建名字永远
+  优先：模块自报的名字若是内建算法，加载时就被拒掉，根本进不了表，所以模块抢不
+  走 `sha256`。
+- **重名。** 两个模块自报同一个名字时，先加载的胜出：先看
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 里的目录顺序，再看各目录内的遍历顺序。
+- **密钥。** 带密钥的 provider 索取密钥的方式与内建密钥算法一致（`needs a key`，
+  退出码 64）。
+- **额外的命令行参数。** 需要文件之外参数的算法可以自己声明开关，`tsubaki
+algo <名字>` 会把说明这些开关的脚本原样打印出来。开关写在算法名之后，
+  `verify` 会把不认识的参数转发下去，所以 `verify -u shake128 file.sum -L 128`
+  同样可用；provider 的开关先于 `tsubaki` 自己的选项匹配，因此不能复用后者的
+  字母。清单只记算法名，不记这些参数——除非用 `-r` 记下来（见[记录参数](#记录参数)），
+  `verify` 自己推断不出来。没用 `-r` 的话，复核就得在命令行上原样再给一遍；漏给或
+  给错，模块就按默认值另算一份，所有条目都会变成 changed。
+- **出错会怎样。** 加载问题很严重——那个模块本该提供的算法没了——但扫描本身从不改变
+  退出码、也不打断运行：命令照常算完，结果和没有这个模块时一样。它做的是让问题在
+  **每一次运行**上都露出来，用户不可能漏看。只要设了 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`
+  且没给 `--no-dpf`，每次运行都会在启动时扫描这些目录——包括 `--help`、
+  `--version`、`-a`、`-C` 和只用内建算法的运行——每种问题打一行 `DPF Error:` 到
+  stderr，出现在其它输出之前，形如
+  `Value: <码>, Message: <标准文本>, Operation: <失败在哪>`。码是按失败类型选的
+  `std::errc`：目录走不了是 `invalid_argument`，模块自报内建名字是 `file_exists`，
+  缺必需符号是 `executable_format_error`。打不开、或者没有导出 ABI 规定名字符号的文件
+  根本不算 provider，静默跳过：provider 目录里可能躺着别的共享库，Windows 上 C++ 运行时
+  就是其中之一。从名字符号开始这个文件就算 provider 了，此后的每种失败都会报出来，模块
+  进不了表。扫描每个进程只做一次，所以每种问题每次运行只报一次。真去用那个缺失算法的
+  运行，仍按老规矩失败：照常报缺算法、退出码 64。表里的模块与进程同寿；在找到名字符号
+  之前就被否掉的文件会立刻卸载。
+
+自己写 provider——要导出哪些符号、摘要缓冲的上限、编译要求、参数脚本的语法——见
+[PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) 和
+`include/dynamic_provider_header.hpp`。
+
+`--algorithm` 会把找到的模块单列一张表：
+
+```
+---------- Dynamic providers ----------
+ALGORITHM          KEYED  EXTRA ARGS  SOURCE
+blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
+cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
+```
+
+`SOURCE` 是模块路径，所以同一个算法的两份旧构建分处两个目录时，一眼就能看出重复。
+`EXTRA ARGS` 为 `YES` 表示模块导出了 `tsubaki_need_more_args()`，有自己的命令行
+参数；具体接受哪些，用 `tsubaki algo <名字>` 打印的那份脚本看。行的顺序先按
+这一列，再按 `KEYED`，最后按名字，所以不需要额外参数的模块排在前面。
 
 ## 输入
 
@@ -707,6 +703,10 @@ coreutils 用两个空格、或空格加 `*`（`sha256sum --binary` 的二进制
 `--help` 和 `--version` 的退出码是 `0`。`64`、`66`、`70` 和 `73` 取自 sysexits
 的 `EX_USAGE`、`EX_NOINPUT`、`EX_SOFTWARE` 和 `EX_CANTCREAT`；`130` 就是 shell 的
 `128 + SIGINT`；`250` 与意外异常使用的 `255` 差一格，两者不会混。
+
+完全不给参数的命令行在这里另有处理：Windows 上 exe 会先往 stderr 写两行提示、
+等一次按键，再以 `64` 退出——双击打开的窗口总得让人看清一句话再关；其它平台上
+同样的空命令行按缺少子命令报错，退出码也是 `64`。
 
 ## 中断
 

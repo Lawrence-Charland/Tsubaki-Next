@@ -19,24 +19,6 @@
 它是旧版 [Tsubaki](https://github.com/Lawrence-Charland/Tsubaki) 的精神续作，但
 不是功能超集：缺什么见[与旧版 Tsubaki 的关系](#与旧版-tsubaki-的关系)。
 
-## 更多的算法支持
-
-程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
-[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本构建时只有 10 种摘要，
-密钥哈希需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必改代码，
-交给动态 provider：附属工程
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-提供一整套现成的，构建、安装和使用方法见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)，
-具体支持哪些以那个仓库的 README 为准。
-
-`tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
-[provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
-
-`--no-dpf` 在单次运行里关掉 provider 扫描，细节见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
-glibc 版本不匹配，可以用该选项暂时避开。
-
 ## 快速开始
 
 部分平台提供预编译二进制，从
@@ -67,6 +49,24 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 `sum` 的输出就是清单，`verify` 和 `cmp` 都吃这份清单。除非用 `-o` 指定文件，
 结果都打到 stdout；`-v` 在 stderr 上显示实时进度。选项写在输入之后，分离写出的值
 怎么取见[用法](docs/USAGE.zh-cn.md#用法)。
+
+## 更多的算法支持
+
+程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
+[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本构建时只有 10 种摘要，
+密钥哈希需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必改代码，
+交给动态 provider：附属工程
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+提供一整套现成的，构建、安装和使用方法见
+[动态算法](docs/USAGE.zh-cn.md#动态算法)，
+具体支持哪些以那个仓库的 README 为准。
+
+`tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
+[provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
+
+`--no-dpf` 在单次运行里关掉 provider 扫描，细节见
+[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
+glibc 版本不匹配，可以用该选项暂时避开。
 
 ## 支持的平台
 

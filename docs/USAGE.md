@@ -11,15 +11,15 @@ of the project are in the [README](../README.md).
 
 - [Usage](#usage)
   - [Algorithms](#algorithms)
-  - [Dynamic algorithms](#dynamic-algorithms)
   - [Options](#options)
   - [Option values](#option-values)
   - [Keyed hashes](#keyed-hashes)
-  - [Recording arguments](#recording-arguments)
   - [Verifying](#verifying)
   - [Comparing](#comparing)
+  - [Recording arguments](#recording-arguments)
   - [Shell completion](#shell-completion)
   - [Version output](#version-output)
+  - [Dynamic algorithms](#dynamic-algorithms)
 - [Inputs](#inputs)
 - [Output](#output)
   - [Report keys](#report-keys)
@@ -51,16 +51,6 @@ checked before validation, so they also win over every argument error: running
 `tsubaki -a junk` prints the algorithm table and exits 0. When several of them
 are given, `--help` wins over `--version`, both win over `--algorithm`, and
 that one wins over `--completions`.
-
-`--no-dpf` is read from the same group: it turns the dynamic provider scan off
-for this run (see [Dynamic algorithms](#dynamic-algorithms)), may sit beside
-those four flags or a subcommand, and on its own still needs a subcommand.
-
-A command line with no arguments at all is special: on Windows the exe writes a
-two-line hint to stderr, waits for a key, and exits `64` — a double-clicked exe
-would otherwise close its console before anyone could read an error. On other
-platforms the same empty command line is rejected as a missing subcommand, with
-the same `64`.
 
 Everything up to [Verifying](#verifying) describes `sum`; `verify` reuses the
 checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-T`, `-o` and `-u`
@@ -123,125 +113,17 @@ lowercase hexadecimal, and its length is set by the algorithm.
 `tsubaki -a` (or `--algorithm`) prints every built-in name except `none` as a
 two-column table (`ALGORITHM`, `KEYED`), then the total. A second `ALGORITHM`,
 `KEYED`, `EXTRA ARGS`, `SOURCE` table follows when provider modules were
-loaded; see below.
+loaded; see [Dynamic algorithms](#dynamic-algorithms).
 
 `tsubaki algo <algorithm>` prints the same
 facts for one name: a `Source:` line (`built-in`, or the path of the module
 that supplied it), the digest width, the key format, and a short note. It
 accepts provider names as well, and falls back to "No information provided."
 for a module that does not export the optional `tsubaki_algo_info()`. A
-provider that declares its own arguments (below) also gets its ArgParser
+provider that declares its own arguments (see
+[Dynamic algorithms](#dynamic-algorithms)) also gets its ArgParser
 script printed verbatim, under an `ArgParser script:` line, so the switches it
 accepts can be read off the module itself.
-
-### Dynamic algorithms
-
-An algorithm that is not built in can come from a shared module: `.so` on
-POSIX, `.dll` on Windows. List the directories in
-`TSUBAKI_DYNAMIC_PROVIDER_PATHS`, separated by `:` (`;` on Windows); each one is
-walked recursively and every file whose extension matches is tried as a
-provider (`libx.so.1` is skipped). Empty segments are ignored.
-
-`--no-dpf` skips the scan for this run: the variable is not read, no module is
-loaded and no `DPF Error:` line is printed. `-a` then lists only the built-ins,
-`-C` leaves out provider names and their options, and a provider name no longer
-resolves in `sum`, `verify` or `algo`.
-
-Release tarballs carry the providers already built for the target, in a
-`providers/` directory next to the binary, so pointing that variable at it is
-enough to get every one of them.
-
-Ready-made providers live in
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-as one CMake project: clone it, build it, and the dynamic algorithms it ships
-are ready to use. That repository's README lists what it currently contains.
-It is also the shortest way to see the contract compiled and is a fair
-template for a provider of your own.
-
-A module you did not build yourself is worth a look before it goes into
-`TSUBAKI_DYNAMIC_PROVIDER_PATHS`:
-
-```sh
-tsubaki -a                  # everything loaded, and the path each came from
-tsubaki algo blake3         # width, key, note, and the switches it claims
-```
-
-`algo` prints the module's path and, when the provider declares arguments,
-the whole script it accepts — enough to see whether the path is the copy you
-meant and which switches it will claim. A provider that follows the contract
-also names its own project or URL in that text; the `Source:` line above it is
-tsubaki's own and only ever carries the path. It loads the module in order to
-answer, so it tells you what the module claims, not whether it can be trusted.
-
-A module whose `algo` answer is nothing but `No information provided.` has said
-nothing about itself; the `Source:` path is all you get. Do not use such a
-module unless you know where the file came from.
-
-- **Where the name works.** Everywhere an algorithm name is accepted, `verify`
-  `-u` included. A built-in name always wins: a module that reports one is
-  refused while it loads and never reaches the table, so a module cannot shadow
-  `sha256`.
-- **Duplicate names.** When two modules report the same name, the first loaded
-  wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order
-  inside each directory.
-- **Keys.** A keyed provider is asked for a key like any built-in keyed
-  algorithm (`needs a key`, exit status 64).
-- **Extra command-line arguments.** An algorithm that needs more than a file
-  name can declare its own switches, and `tsubaki algo <name>` prints the
-  script that documents them. The switches go after the algorithm name, and
-  `verify` forwards whatever it does not recognise, so
-  `verify -u shake128 file.sum -L 128` works too; a provider's switches are
-  matched first, so they must not reuse `tsubaki`'s own letters. A manifest
-  records the algorithm name but not these parameters unless they are recorded
-  with `-r` (see [Recording arguments](#recording-arguments)); `verify` cannot
-  infer them. Without that, rechecking means writing the same parameters again
-  on the `verify` command line. Leaving them out or changing them makes the
-  module hash with other settings, and every entry then reads as changed.
-- **What goes wrong.** A load problem is serious — the algorithm that module
-  would have provided is absent — but the scan itself never changes an exit
-  status and never interrupts a run: the command finishes with the same results
-  it would have produced without the module. What it does do is announce itself
-  on every run, so the user cannot miss it. Once
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--no-dpf` is absent, every
-  invocation scans those directories at startup — `--help`, `--version`, `-a`,
-  `-C` and runs that stay on a built-in algorithm included — and each problem
-  is one `DPF Error:` line
-  on stderr, printed before any other output, shaped
-  `Value: <code>, Message: <standard text>, Operation: <what failed>`. The code
-  is a `std::errc` value chosen for the failure: `invalid_argument` for a path
-  that cannot be walked, `file_exists` when a module claims a built-in name,
-  `executable_format_error` when a required symbol is missing. A file that
-  cannot be loaded, or that does not export the ABI's name symbol, is not a
-  provider at all and is skipped without a word: a provider directory can hold
-  other shared libraries, and on Windows the C++ runtime is one of them. From
-  the name symbol on the file counts as a provider, so every failure after that
-  is reported and the module never reaches the table. The scan runs once per
-  process, so each problem is reported once per run. A run that actually asked
-  for the missing algorithm still fails the usual way, with its
-  missing-algorithm error and exit status 64. Modules in the table stay loaded
-  for the life of the process; a file rejected before its name symbol is found
-  is released at once.
-
-Writing a provider — the symbols to export, the digest buffer limit, the build
-requirements and the argument-script syntax — is described in
-[PROVIDER-ABI.md](PROVIDER-ABI.md) and in
-`include/dynamic_provider_header.hpp`.
-
-`--algorithm` lists what it found in its own table:
-
-```
----------- Dynamic providers ----------
-ALGORITHM          KEYED  EXTRA ARGS  SOURCE
-blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
-cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
-```
-
-`SOURCE` is the module path, which makes a stale duplicate easy to spot when two
-directories both hold a build of the same algorithm. `EXTRA ARGS` is `YES` for a
-module that exports `tsubaki_need_more_args()`, so it takes command-line
-arguments of its own; `tsubaki algo <name>` prints the script that names
-them. Rows are ordered by that column first, then by `KEYED`, then by name, so
-the modules that take no arguments come first.
 
 ### Options
 
@@ -249,7 +131,7 @@ the modules that take no arguments come first.
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `-h`, `--help`                                | print help and exit                                                                                                                                                   |
 | `-V`, `--version`                             | print the version and exit, in the form described under [Version output](#version-output)                                                                             |
-| `-a`, `--algorithm`                           | print the algorithms, whether each one is keyed, whether a provider takes extra arguments, and for a provider the module it came from, then exit; needs no subcommand |
+| `-a`, `--algorithm`                           | print the algorithms, whether each one is keyed, whether a [provider](#dynamic-algorithms) takes extra arguments, and for a provider the module it came from, then exit; needs no subcommand |
 | `-C`, `--completions`                         | print words for shell completion, then exit; needs no subcommand                                                                                                      |
 | `--no-dpf`                                    | skip the dynamic provider scan for this run; accepted by every subcommand and beside the four general flags (see [Dynamic algorithms](#dynamic-algorithms))           |
 | `-v`, `--verbose`                             | live progress indicator on stderr                                                                                                                                     |
@@ -353,42 +235,6 @@ algorithm named in the report block. Nothing marks a line as keyed, so a file
 of HMAC lines can only be told apart from a digest run by the algorithm name in
 the report block it travels with.
 
-### Recording arguments
-
-`sum` can write the switches a later `verify` needs into the manifest itself, so
-they do not have to be typed again:
-
-```sh
-tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
-tsubaki verify sums.txt                 # rehashes with --length=32
-```
-
-Each `-r` (`--record`) value becomes one `# Argument:` line at the end of the
-manifest, after the report block, and it takes part in the run that recorded it
-as well. Glue the value to the switch — `-r-v`, `-r--length=32` — because a
-separate word is only taken when tsubaki does not know it: a provider's
-`--length` is a value, while tsubaki's own `-v` is not, so `-r -v` records
-nothing and only turns on verbose for this run. A plain word such as `-r 4` is
-recorded, and every replay then reads it as a path. A value is written as it
-is; on the way back in the line is trimmed and surrounding quote pairs are
-dropped until none is left (see [Verifying](#verifying)), so a value with
-leading or trailing spaces carries its own quotes: `-r"'  name  '"`. When
-`verify` writes the lines it read into the listing it produces, it wraps a
-value that contains a space in double quotes unless the value already comes
-with a matching pair of its own. `-r` belongs to
-`sum`; `verify`, `cmp` and `algo` refuse it with exit status 64.
-
-A provider switch is where the separated form is safe: `-r --variant posix`
-records the switch and its value as two `# Argument:` lines, and `posix` is not
-taken as a path, so a provider switch can stay at the end of the line as
-written — `tsubaki sum crc32 . -r --variant posix`.
-
-Record switches, not secrets. A recorded `-k` is written in plain text, so
-anyone holding the manifest can produce valid entries from it, and
-`verify --show-cmd` prints the key along with the internal command. The
-program does not refuse it; a manifest that carries a key is a secret in its
-own right.
-
 ### Verifying
 
 `verify` re-reads a checksum file written by `sum` and recomputes every path it
@@ -443,11 +289,12 @@ described above. The key must be supplied again for a keyed algorithm, because
 a checksum file records the algorithm name but not the key; the exception is a
 key recorded with `-r`, which [Recording arguments](#recording-arguments)
 advises against. A different key produces different checksums, so a wrong key
-reads as every file changed, not as an error. A dynamic algorithm with extra
-parameters is the same story: `-u` names only the algorithm, and `sum` does not
-record those parameters on its own, so they have to be given again on the
-`verify` command line or recorded with `-r`, which turns them into
-`# Argument:` lines (below). A listing written with `none` is rejected (exit
+reads as every file changed, not as an error. A
+[dynamic algorithm](#dynamic-algorithms) with extra parameters is the same
+story: `-u` names only the algorithm, and `sum` does not record those
+parameters on its own, so they have to be given again on the `verify` command
+line or recorded with `-r`, which turns them into `# Argument:` lines
+(below). A listing written with `none` is rejected (exit
 64), because it holds no checksums to compare; `-u` with any other algorithm
 proceeds, while `-u none` runs and leaves every path unsure. `-o` must not name
 the input file (exit 64), because the input would be truncated before it is
@@ -560,13 +407,49 @@ visible when the result goes to a file.
 interrupt handling described below does not apply to it and a `Ctrl-C` simply
 kills the process.
 
+### Recording arguments
+
+`sum` can write the switches a later `verify` needs into the manifest itself, so
+they do not have to be typed again:
+
+```sh
+tsubaki sum blake2b image.bin -r--length=32 -o sums.txt
+tsubaki verify sums.txt                 # rehashes with --length=32
+```
+
+Each `-r` (`--record`) value becomes one `# Argument:` line at the end of the
+manifest, after the report block, and it takes part in the run that recorded it
+as well. Glue the value to the switch — `-r-v`, `-r--length=32` — because a
+separate word is only taken when tsubaki does not know it: a provider's
+`--length` is a value, while tsubaki's own `-v` is not, so `-r -v` records
+nothing and only turns on verbose for this run. A plain word such as `-r 4` is
+recorded, and every replay then reads it as a path. A value is written as it
+is; on the way back in the line is trimmed and surrounding quote pairs are
+dropped until none is left (see [Verifying](#verifying)), so a value with
+leading or trailing spaces carries its own quotes: `-r"'  name  '"`. When
+`verify` writes the lines it read into the listing it produces, it wraps a
+value that contains a space in double quotes unless the value already comes
+with a matching pair of its own. `-r` belongs to
+`sum`; `verify`, `cmp` and `algo` refuse it with exit status 64.
+
+A [provider switch](#dynamic-algorithms) is where the separated form is safe:
+`-r --variant posix` records the switch and its value as two `# Argument:`
+lines, and `posix` is not taken as a path, so a provider switch can stay at
+the end of the line as written — `tsubaki sum crc32 . -r --variant posix`.
+
+Record switches, not secrets. A recorded `-k` is written in plain text, so
+anyone holding the manifest can produce valid entries from it, and
+`verify --show-cmd` prints the key along with the internal command. The
+program does not refuse it; a manifest that carries a key is a secret in its
+own right.
+
 ### Shell completion
 
 `-C` (or `--completions`) prints one line and exits: every option name — the
-built-in ones and the ones a provider declares — plus every built-in algorithm
-and every loaded provider, separated by spaces. Like `-a` it needs no
-subcommand. With `--no-dpf` the option names are all still there; the provider
-names and their argument switches are not.
+built-in ones and the ones a [provider](#dynamic-algorithms) declares — plus
+every built-in algorithm and every loaded provider, separated by spaces. Like
+`-a` it needs no subcommand. With `--no-dpf` the option names are all still
+there; the provider names and their argument switches are not.
 
 ```sh
 tsubaki -C                        # the line, space separated
@@ -630,6 +513,117 @@ MAC`, `Platform`, `CPU features`, `CPU threads`, `License` and `Homepage`.
 the build links against — the two axes the support tables in the README split
 on. `Built-in MAC` reads `no` on a build made against OpenSSL older than 3.0:
 that OpenSSL has no `EVP_MAC`, so the keyed algorithms are absent from `-a`.
+
+### Dynamic algorithms
+
+An algorithm that is not built in can come from a shared module: `.so` on
+POSIX, `.dll` on Windows. List the directories in
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS`, separated by `:` (`;` on Windows); each one is
+walked recursively and every file whose extension matches is tried as a
+provider (`libx.so.1` is skipped). Empty segments are ignored.
+
+`--no-dpf` skips the scan for this run: the variable is not read, no module is
+loaded and no `DPF Error:` line is printed. `-a` then lists only the built-ins,
+`-C` leaves out provider names and their options, and a provider name no longer
+resolves in `sum`, `verify` or `algo`. It belongs to the general flag group: it
+may sit beside `--help`, `--version`, `--algorithm` and `--completions`, or a
+subcommand, and on its own still needs a subcommand.
+
+Release tarballs carry the providers already built for the target, in a
+`providers/` directory next to the binary, so pointing that variable at it is
+enough to get every one of them.
+
+Ready-made providers live in
+[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
+as one CMake project: clone it, build it, and the dynamic algorithms it ships
+are ready to use. That repository's README lists what it currently contains.
+It is also the shortest way to see the contract compiled and is a fair
+template for a provider of your own.
+
+A module you did not build yourself is worth a look before it goes into
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS`:
+
+```sh
+tsubaki -a                  # everything loaded, and the path each came from
+tsubaki algo blake3         # width, key, note, and the switches it claims
+```
+
+`algo` prints the module's path and, when the provider declares arguments,
+the whole script it accepts — enough to see whether the path is the copy you
+meant and which switches it will claim. A provider that follows the contract
+also names its own project or URL in that text; the `Source:` line above it is
+tsubaki's own and only ever carries the path. It loads the module in order to
+answer, so it tells you what the module claims, not whether it can be trusted.
+
+A module whose `algo` answer is nothing but `No information provided.` has said
+nothing about itself; the `Source:` path is all you get. Do not use such a
+module unless you know where the file came from.
+
+- **Where the name works.** Everywhere an algorithm name is accepted, `verify`
+  `-u` included. A built-in name always wins: a module that reports one is
+  refused while it loads and never reaches the table, so a module cannot shadow
+  `sha256`.
+- **Duplicate names.** When two modules report the same name, the first loaded
+  wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order
+  inside each directory.
+- **Keys.** A keyed provider is asked for a key like any built-in keyed
+  algorithm (`needs a key`, exit status 64).
+- **Extra command-line arguments.** An algorithm that needs more than a file
+  name can declare its own switches, and `tsubaki algo <name>` prints the
+  script that documents them. The switches go after the algorithm name, and
+  `verify` forwards whatever it does not recognise, so
+  `verify -u shake128 file.sum -L 128` works too; a provider's switches are
+  matched first, so they must not reuse `tsubaki`'s own letters. A manifest
+  records the algorithm name but not these parameters unless they are recorded
+  with `-r` (see [Recording arguments](#recording-arguments)); `verify` cannot
+  infer them. Without that, rechecking means writing the same parameters again
+  on the `verify` command line. Leaving them out or changing them makes the
+  module hash with other settings, and every entry then reads as changed.
+- **What goes wrong.** A load problem is serious — the algorithm that module
+  would have provided is absent — but the scan itself never changes an exit
+  status and never interrupts a run: the command finishes with the same results
+  it would have produced without the module. What it does do is announce itself
+  on every run, so the user cannot miss it. Once
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--no-dpf` is absent, every
+  invocation scans those directories at startup — `--help`, `--version`, `-a`,
+  `-C` and runs that stay on a built-in algorithm included — and each problem
+  is one `DPF Error:` line
+  on stderr, printed before any other output, shaped
+  `Value: <code>, Message: <standard text>, Operation: <what failed>`. The code
+  is a `std::errc` value chosen for the failure: `invalid_argument` for a path
+  that cannot be walked, `file_exists` when a module claims a built-in name,
+  `executable_format_error` when a required symbol is missing. A file that
+  cannot be loaded, or that does not export the ABI's name symbol, is not a
+  provider at all and is skipped without a word: a provider directory can hold
+  other shared libraries, and on Windows the C++ runtime is one of them. From
+  the name symbol on the file counts as a provider, so every failure after that
+  is reported and the module never reaches the table. The scan runs once per
+  process, so each problem is reported once per run. A run that actually asked
+  for the missing algorithm still fails the usual way, with its
+  missing-algorithm error and exit status 64. Modules in the table stay loaded
+  for the life of the process; a file rejected before its name symbol is found
+  is released at once.
+
+Writing a provider — the symbols to export, the digest buffer limit, the build
+requirements and the argument-script syntax — is described in
+[PROVIDER-ABI.md](PROVIDER-ABI.md) and in
+`include/dynamic_provider_header.hpp`.
+
+`--algorithm` lists what it found in its own table:
+
+```
+---------- Dynamic providers ----------
+ALGORITHM          KEYED  EXTRA ARGS  SOURCE
+blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
+cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
+```
+
+`SOURCE` is the module path, which makes a stale duplicate easy to spot when two
+directories both hold a build of the same algorithm. `EXTRA ARGS` is `YES` for a
+module that exports `tsubaki_need_more_args()`, so it takes command-line
+arguments of its own; `tsubaki algo <name>` prints the script that names
+them. Rows are ordered by that column first, then by `KEYED`, then by name, so
+the modules that take no arguments come first.
 
 ## Inputs
 
@@ -854,6 +848,12 @@ result lines above the block.
 sysexits values `EX_USAGE`, `EX_NOINPUT`, `EX_SOFTWARE` and `EX_CANTCREAT`;
 `130` is the shell convention `128 + SIGINT`; `250` is just below the `255`
 used for an unexpected exception, so the two cannot be confused.
+
+A command line with no arguments at all has its own handling: on Windows the
+exe writes a two-line hint to stderr, waits for a key, and exits `64` — a
+double-clicked exe would otherwise close its console before anyone could read
+an error; other platforms reject the same empty command line as a missing
+subcommand, with the same `64`.
 
 ## Interrupt
 
