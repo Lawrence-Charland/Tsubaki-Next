@@ -6,11 +6,8 @@
 
 #include "utilities.hpp"
 
-#include <algorithm>
 #include <array>
-#include <cstddef>
 #include <filesystem>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -67,22 +64,10 @@ const constexpr std::array mapper = {
 };
 
 // string_view -> enum
-inline algorithm str_to_alg(const std::string_view &literal)
-{
-    auto i = std::find(mapper.begin(), mapper.end(), literal);
-    if (i == mapper.end())
-        return algorithm::error;
-    return static_cast<algorithm>(i - mapper.begin());
-}
+algorithm str_to_alg(const std::string_view &literal);
 
 // enum -> string_view
-inline std::string_view alg_to_str(const algorithm &alg)
-{
-    if (alg == algorithm::error)
-        throw std::invalid_argument("tsubaki::alg_to_string: algorithm::error "
-                                    "has no string representation.");
-    return mapper.at(static_cast<size_t>(alg));
-}
+std::string_view alg_to_str(const algorithm &alg);
 
 inline constexpr std::string_view none_checksum = "<NONE>";
 
@@ -94,44 +79,9 @@ checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo);
 #endif
 
-inline bool is_keyed(const algorithm &alg)
-{
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
-    switch (alg)
-    {
-#define GEN_IS_KEYED(name, x, y, z) case algorithm::name:
-        ALGORITHM_LIST_MAC(GEN_IS_KEYED)
-#undef GEN_IS_KEYED
-        return true;
-    default:;
-    }
-#endif
-    return false;
-}
+bool is_keyed(const algorithm &alg);
 
-inline size_t max_key_length(const algorithm &alg)
-{
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
-    switch (alg)
-    {
-#define GEN_MAX_KEYLEN(name, x, y, length)                                     \
-    case algorithm::name:                                                      \
-        return length;
-        ALGORITHM_LIST_MAC(GEN_MAX_KEYLEN)
-#undef GEN_MAX_KEYLEN
-    default:;
-    }
-#endif
-    return 0;
-}
-
-inline bool check_key_validity(const std::string &key, const algorithm &alg)
-{
-    if (!is_keyed(alg))
-        return true;
-    const size_t limit = max_key_length(alg);
-    return !key.empty() && (limit == 0 || key.size() <= limit);
-}
+bool check_key_validity(const std::string &key, const algorithm &alg);
 } // namespace tsubaki
 
 #endif

@@ -119,12 +119,7 @@ std::string from_fs_path(const std::filesystem::path &p);
 
 std::string shown_name(const std::string &name);
 
-inline std::ostream &operator<<(std::ostream &os, const error_entry &ee)
-{
-    os << "Value: " << ee.ec.value() << ", Message: " << ee.ec.message()
-       << ", Operation: " << shown_name(ee.op);
-    return os;
-}
+std::ostream &operator<<(std::ostream &os, const error_entry &ee);
 
 bool is_checksum(const std::string &target);
 

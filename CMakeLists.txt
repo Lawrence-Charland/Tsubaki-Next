@@ -132,6 +132,7 @@ endif()
 # call tsubaki_entrance() themselves.
 
 add_library(tsubaki_core OBJECT
+    src/common/cmdline.cpp
     src/common/entrance.cpp
     src/common/utilities.cpp
 

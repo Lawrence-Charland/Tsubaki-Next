@@ -148,6 +148,13 @@ std::vector<std::string> get_env_arr(const std::string &env_name,
     return result;
 }
 
+std::ostream &operator<<(std::ostream &os, const error_entry &ee)
+{
+    os << "Value: " << ee.ec.value() << ", Message: " << ee.ec.message()
+       << ", Operation: " << shown_name(ee.op);
+    return os;
+}
+
 bool is_checksum(const std::string &target)
 {
     // No width floor: a list line always starts with the checksum, so there is

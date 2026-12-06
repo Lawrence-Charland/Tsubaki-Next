@@ -12,7 +12,6 @@
 #include <optional>
 #include <ostream>
 #include <string>
-#include <system_error>
 
 namespace tsubaki
 {
