@@ -48,15 +48,15 @@ Every symbol is `extern "C"`, so the exported name is the plain function name;
 the `namespace tsubaki` in the header only groups the declarations for the
 module's own source.
 
-| Symbol                   | Required                       | Signature                                                                                 | Purpose                                                   |
-| ------------------------ | ------------------------------ | ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `tsubaki_provider_name`  | yes                            | `const char *() noexcept`                                                                 | the name used on the command line, in `-a` and in `algo`  |
-| `tsubaki_is_keyed`       | no                             | `bool() noexcept`                                                                         | the key switch; absent is equivalent to returning `false` |
+| Symbol                   | Required                       | Signature                                                                            | Purpose                                                   |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| `tsubaki_provider_name`  | yes                            | `const char *() noexcept`                                                            | the name used on the command line, in `-a` and in `algo`  |
+| `tsubaki_is_keyed`       | no                             | `bool() noexcept`                                                                    | the key switch; absent is equivalent to returning `false` |
 | `tsubaki_check_key`      | if the key switch returns true | `bool(const char *key, size_t length) noexcept`                                      | accept or reject a key                                    |
 | `tsubaki_checksum_file`  | yes                            | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | compute the digest                                        |
-| `tsubaki_algo_info`      | no                             | `const char *() noexcept`                                                                 | three lines for `algo`                                    |
-| `tsubaki_need_more_args` | no                             | `bool() noexcept`                                                                         | the switch; absent is equivalent to returning `false`     |
-| `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                                 | the argument script                                       |
+| `tsubaki_algo_info`      | no                             | `const char *() noexcept`                                                            | three lines for `algo`                                    |
+| `tsubaki_need_more_args` | no                             | `bool() noexcept`                                                                    | the switch; absent is equivalent to returning `false`     |
+| `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                            | the argument script                                       |
 | `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | receive the parsed values                                 |
 
 `tsubaki_need_more_args` is the switch. Leaving the symbol out is exactly the
@@ -169,7 +169,7 @@ prefix or suffix, as you please.
 
 One module can hold several variants of one algorithm, and
 [ArgParser Script](#extra-command-line-arguments) injection rules let the user
-choose between them. Note that the program never automatically remembers any 
+choose between them. Note that the program never automatically remembers any
 module-specific parameter in a listing — see [Verifying](USAGE.md#verifying).
 
 ## The `algo-info` text
@@ -283,7 +283,7 @@ a positional keeps taking words up to a barrier or the end of the command line.
 | ---------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `max_value_count`      | `-1`, unlimited | `1`, or `no_variadic =` — see above                                                                                                                 |
 | `max_positional_count` | `-1`, unlimited | bound it, or write no positional at all — see above                                                                                                 |
-| `min_value_count`      | `0`             | keep it `0`. A positive value makes the option *required* on every `sum` run; express an optional argument's default in `tsubaki_take_args` instead |
+| `min_value_count`      | `0`             | keep it `0`. A positive value makes the option _required_ on every `sum` run; express an optional argument's default in `tsubaki_take_args` instead |
 | `min_positional_count` | `0`             | keep it `0`, for the same reason                                                                                                                    |
 
 Value counts are totals across all occurrences, not per occurrence, so
@@ -301,7 +301,7 @@ tsubaki parses, and a provider entry claims a token before the file list does.
 - A collision fails one of two ways, both silently: a name tsubaki evaluates
   earlier (`-o`, `-k`, `-t`, …) consumes the token first, so the provider sees
   nothing — usually surfacing as `Not enough values for the option:
-  <name>@dynamic` when the script sets `min_value_count`; a name evaluated later
+<name>@dynamic` when the script sets `min_value_count`; a name evaluated later
   (`--exclude`, `--list` and the file list) is taken by the provider, breaking
   tsubaki's own behaviour.
 - `entry_name` has to be unique within one script — a repeat throws and exits
@@ -345,7 +345,7 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 The observable side — a non-directory path, a built-in name or a missing
 required symbol producing a `DPF Error:` line on every run (exit status
-unchanged; `--no-dpf` skips the scan and silences them), a file that cannot be
+unchanged; `--restrict` skips the scan and silences them), a file that cannot be
 loaded or lacks `tsubaki_provider_name` being
 skipped silently, the first of two duplicate names winning, and loaded modules
 never being unloaded — is in

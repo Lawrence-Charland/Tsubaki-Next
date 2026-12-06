@@ -77,9 +77,10 @@ maps an escaped exception to 255, and hands it the four standard streams
 (`std::cin`, `std::cout`, `std::cerr`, `std::clog`); the core reads or writes
 no global iostream. `tsubaki_entrance()` (`src/common/entrance.cpp`)
 parses the `general` group — the `subcmd` positional plus `--help`,
-`--version`, `--algorithm`, `--completions` and `--no-dpf` — from `def_args()`
-in `include/cmdline.hpp`. The four flags are handled before validation;
-`--no-dpf`, when given, sets `dpf_instance::allow` to false before the scan
+`--version`, `--algorithm`, `--completions` and `--restrict` (earlier
+`--no-dpf`) — with `def_args()`, declared in `include/cmdline.hpp` and defined
+in `src/common/cmdline.cpp`. The four flags are handled before validation;
+`--restrict`, when given, sets `dpf_instance::allow` to false before the scan
 runs. After `fine()` validates `general`, `subcmd` selects one of `sum_main()`,
 `verify_main()`, `cmp_main()` or `algo_info()`; anything else exits 64. In
 `sum` mode the `-r`/`--record` values become `# Argument:` lines that
@@ -144,9 +145,11 @@ binary; it stays in the same target only to avoid a second thing to maintain.
 ## Command line layer
 
 Parsing is done by `LC-ArgParser`, a standalone C++17 library kept in the
-`external/LC-ArgParser` submodule and compiled in as a source file. Tsubaki-Next only uses `ap_instance`,
-`ap_entry` and `ap_defkey`; `include/cmdline.hpp` only describes this program's
-command line.
+`external/LC-ArgParser` submodule and compiled in as a source file.
+Tsubaki-Next only uses `ap_instance`, `ap_entry` and `ap_defkey`;
+`include/cmdline.hpp` only describes this program's command line, and
+`src/common/cmdline.cpp` holds `def_args()`, which fills in the entries, and
+`error_prompt()`.
 
 - `pre_parse()` tags tokens. An unmatched `-x`/`--foo` is `simple` and is
   re-tokenized by `reparse()`; a word after `--` is `forced_simple` and is
@@ -160,8 +163,8 @@ command line.
   consumed, so that order decides who sees a separated value;
   `evaluate(group)` restricts this to one group.
 
-Entries in `include/cmdline.hpp` may join several groups: `general` holds
-`subcmd`, `--help`, `--version`, `--algorithm`, `--completions`, `--no-dpf`;
+Entries in `def_args()` may join several groups: `general` holds
+`subcmd`, `--help`, `--version`, `--algorithm`, `--completions`, `--restrict`;
 `key-file`,
 `key`, `text`,
 `threads` and `verbose` belong to `sum` and `verify`; `output` joins `sum`,
@@ -203,12 +206,12 @@ std::vector<error_entry> take_errors();
 regular file is returned; a missing path, a directory or a socket becomes an
 `error_entry`; a FIFO or device is passed on to the worker as a stream.
 
-| Class | Responsibility |
-| --- | --- |
-| `dirscanner` | recursive walk with excludes and symlink control; yields regular files only, silently skipping special files and subdirectories that match an exclude |
-| `listscanner` | reads a list file or stdin, one `<checksum> <path>` per line; writes `# Kept:` lines, or fills `sum` in rescan mode |
-| `cached_taskstream` | replays the plain file arguments in command-line order |
-| `fanin_taskstream` | merges children behind one stream, advancing an atomic cursor when a child is exhausted |
+| Class               | Responsibility                                                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dirscanner`        | recursive walk with excludes and symlink control; yields regular files only, silently skipping special files and subdirectories that match an exclude |
+| `listscanner`       | reads a list file or stdin, one `<checksum> <path>` per line; writes `# Kept:` lines, or fills `sum` in rescan mode                                   |
+| `cached_taskstream` | replays the plain file arguments in command-line order                                                                                                |
+| `fanin_taskstream`  | merges children behind one stream, advancing an atomic cursor when a child is exhausted                                                               |
 
 The fan-in holds no lock of its own: each child serialises `pop()`, so workers
 queue on whichever child is yielding and only hashing runs in parallel. A
@@ -235,13 +238,14 @@ names, split into `ALGORITHM_LIST_DIGEST` and `ALGORITHM_LIST_MAC` so a row can
 also carry what the algorithm needs. Each row has four fields: the enum name,
 the `EVP_MAC` name, its digest parameter, and the maximum key length; digest
 rows leave the last three empty, and `ALGORITHM_LIST` appends `none` itself.
-The same rows generate the `algorithm` enum, `mapper` (the literal vector that
-`str_to_alg()` and `alg_to_str()` index), and the per-algorithm switches:
-`is_keyed()` and `max_key_length()` in the same header, `digest_for()` and
-`mac_for()` in `src/checksum/checksum.cpp`. A digest row expands to
-`EVP_<name>()`, a keyed row to its MAC name and digest parameter, so adding a
-row is enough as long as OpenSSL provides that function or MAC.
-`check_key_validity()` turns the key switches into the key policy.
+The same rows generate the `algorithm` enum and `mapper` (the literal vector
+that `str_to_alg()` and `alg_to_str()` index). The helpers built on them —
+`str_to_alg()`, `alg_to_str()`, `is_keyed()`, `check_key_validity()` and the
+file-local `max_key_length()` — are defined in `src/checksum/checksum.cpp`,
+next to `digest_for()` and `mac_for()`. A digest row expands to `EVP_<name>()`,
+a keyed row to its MAC name and digest parameter, so adding a row is enough as
+long as OpenSSL provides that function or MAC. `check_key_validity()` turns the
+key switches into the key policy.
 
 The `--algorithm` table is generated the same way: `list_algorithm()` walks
 `mapper` for the names (skipping `none`) and asks `is_keyed()` for the `KEYED`
@@ -281,7 +285,7 @@ way in, and it builds the object on first use and hands out the same one after
 that.
 
 - The constructor returns at once when `dpf_instance::allow` is false, which
-  is what `--no-dpf` sets: the variable is not read, no module is loaded and
+  is what `--restrict` sets: the variable is not read, no module is loaded and
   `errors` stays empty.
 - Otherwise it splits `TSUBAKI_DYNAMIC_PROVIDER_PATHS` on `:` (`;` on
   Windows), drops empty segments, and walks each one with `dirscanner`, so the
@@ -348,7 +352,7 @@ own and the one inside the internal `sum`), and `-a` and `-C` reuse it too
 instead of building one of their own. That is also why a loader failure is
 recorded once per module and not once per lookup. The entrance parses the
 `general` group right after the empty-argument and double-click checks — it
-needs `--no-dpf` before the scan — and then calls `ins()`, so the scan is no
+needs `--restrict` before the scan — and then calls `ins()`, so the scan is no
 longer limited to the commands
 that resolve a provider: `--help`, `--version`, `cmp` and runs that stay on
 built-in algorithms walk the same directories and print the same `DPF Error:`
@@ -403,7 +407,7 @@ waits.
   every algorithm, `none` included — until the run finishes. The line counts the
   files handled so far and moves an indicator across 80 % of the terminal
   width; once `SIGINT` is seen, the indicator is replaced by `Completing the
-  output manifest, please wait...` until the run ends.
+output manifest, please wait...` until the run ends.
 - `run()` returns a `work_result` (algorithm name, verify flag, errors,
   changed, unsure, counters, interrupt flag, duration), so the caller decides
   where to print it.
@@ -452,11 +456,11 @@ fd 2.
 
 ## Concurrency model
 
-| Thread | Count | Work |
-| --- | --- | --- |
-| main | 1 | builds the streams, then calls `run()`, which joins the workers |
-| worker | `-t` | pop one path, hash it, write one line (and compare it in verify mode) |
-| printer | 1 | repaint the progress line every 100 ms, past an interrupt too |
+| Thread  | Count | Work                                                                  |
+| ------- | ----- | --------------------------------------------------------------------- |
+| main    | 1     | builds the streams, then calls `run()`, which joins the workers       |
+| worker  | `-t`  | pop one path, hash it, write one line (and compare it in verify mode) |
+| printer | 1     | repaint the progress line every 100 ms, past an interrupt too         |
 
 - One mutex per task stream, held only while a path is taken out.
 - The `interrupted` and `stop_printer` flags and the counters are atomics; the
@@ -472,18 +476,18 @@ condition produces which code is part of the user contract and is listed in
 [USAGE.md](USAGE.md#exit-status); this table only maps the macro to the value
 and to the `sysexits` name where there is one.
 
-| Macro | Value | sysexits |
-| --- | --- | --- |
-| `TSUBAKI_SUCCESS` | 0 | — |
-| `TSUBAKI_HASH_ERROR` | 1 | — |
-| `TSUBAKI_VERIFY` | 2 | — |
-| `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
-| `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
-| `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
-| `TSUBAKI_FILE_WRITE_FAILED` | 73 | `EX_CANTCREAT` |
-| `TSUBAKI_INTERRUPTED` | 130 | — |
-| `TSUBAKI_TERMINATED` | 250 | — |
-| `TSUBAKI_UNEXPECTED` | 255 | — |
+| Macro                       | Value | sysexits       |
+| --------------------------- | ----- | -------------- |
+| `TSUBAKI_SUCCESS`           | 0     | —              |
+| `TSUBAKI_HASH_ERROR`        | 1     | —              |
+| `TSUBAKI_VERIFY`            | 2     | —              |
+| `TSUBAKI_INVALID_OPERATION` | 64    | `EX_USAGE`     |
+| `TSUBAKI_FILE_READ_FAILED`  | 66    | `EX_NOINPUT`   |
+| `TSUBAKI_FATAL`             | 70    | `EX_SOFTWARE`  |
+| `TSUBAKI_FILE_WRITE_FAILED` | 73    | `EX_CANTCREAT` |
+| `TSUBAKI_INTERRUPTED`       | 130   | —              |
+| `TSUBAKI_TERMINATED`        | 250   | —              |
+| `TSUBAKI_UNEXPECTED`        | 255   | —              |
 
 `interrupted` wins over `errors`, which wins over the `verify` result of `2`;
 `SIGPIPE` kills the process before a write failure is reported.
@@ -591,65 +595,66 @@ in, so nothing in the block changes with the clock.
 
 ### Types
 
-| Type | Kind | Base | Responsibility |
-| --- | --- | --- | --- |
-| `tsubaki::basic_taskstream` | class | — | virtual base of every task stream: `pop()` filters the candidate, `pop_raw()` is the hook each subclass implements, `errors` + `report_error()` + `take_errors()` carry failures |
-| `tsubaki::dirscanner` | class | `basic_taskstream` | recursive directory walk with excludes and symlink control |
-| `tsubaki::listscanner` | class | `basic_taskstream` | parses a list file or stdin, one `<checksum> <path>` per line, writing `# Kept: <path>` lines or filling `task_token::sum` in rescan mode |
-| `tsubaki::cached_taskstream` | class | `basic_taskstream` | replays a fixed queue of paths, in the order given |
-| `tsubaki::fanin_taskstream` | class | `basic_taskstream` | merges child streams; owns them through `unique_ptr` |
-| `tsubaki::work_manager` | class | — | worker pool, progress line, interrupt flag, and the `changed`/`unsure` vectors of a verify run |
-| `tsubaki::work_result` | class | — | value snapshot returned by `run()`, with `print()`; it holds no reference to the manager |
-| `tsubaki::checksum_api` | class | — | resolves a literal algorithm name, holds the key, answers `hashing()` / `keyed()` / `name()`, declares a provider's extra arguments through `check_args()`, and routes `calc()` to the digest path, the MAC path or a provider |
-| `tsubaki::checksum_error` | enum class | — | why a `checksum_api` is unusable: `none`, `unknown_algorithm`, `missing_key`, `invalid_key` |
-| `tsubaki::dpf_instance` | class | — | `ins()` builds the one instance on first use; `allow` gates the scan, which maps provider names to loaded modules and lands load failures in `errors`, which the entrance prints |
-| `tsubaki::provider` | struct | — | one `dlopen`ed module: its handle, the symbols resolved so far, and the `provider_msg` of the step that stopped it |
-| `tsubaki::provider_msg` | enum class | — | `success`, `not_a_provider`, `dlsym_fail`, `refused` or `unknown`: how far a module got |
-| `tsubaki::tsubaki_checksum_result` | struct | — | the value a provider returns: a digest buffer of `TSUBAKI_MAX_RESULT_LENGTH` bytes and an `int` error code |
-| `tsubaki::tsubaki_pass_content` | struct | — | one entry of a provider's argument script as tsubaki hands it over: a count and a pointer to that many NUL-terminated values, owned by tsubaki and valid for the call only |
-| `tsubaki::checksum_result` | class | — | one hash's outcome: a checksum string or an `error_code`; `operator bool` is false when it carries an error, and `value()` / `error()` read either |
-| `tsubaki::task_token` | struct | — | the path a worker processes plus the checksum read from the listing, empty outside rescan mode |
-| `tsubaki::error_entry` | struct | — | `std::error_code` plus the operation that failed |
-| `tsubaki::fd_guard` | class | — | closes a file descriptor on destruction; used by the hashing code |
-| `tsubaki::osyncstream` | alias | `std::osyncstream`, or `tsubaki::tsubaki_osyncstream` under C++17 | the stream a worker writes one line through; the fallback derives from `std::ostream`, buffers the line in an `ostringstream`, and writes and flushes it on destruction under one static mutex |
-| `tsubaki::algorithm` | enum class | — | the built-in enum generated from `ALGORITHM_LIST`, plus `dynamic` for a provider-backed name and `error` for a failed `str_to_alg()` |
-| `tsubaki::mac_spec` | struct | — | internal to `src/checksum/checksum.cpp`: the `EVP_MAC` name and the digest parameter, if any |
+| Type                               | Kind       | Base                                                              | Responsibility                                                                                                                                                                                                                 |
+| ---------------------------------- | ---------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tsubaki::basic_taskstream`        | class      | —                                                                 | virtual base of every task stream: `pop()` filters the candidate, `pop_raw()` is the hook each subclass implements, `errors` + `report_error()` + `take_errors()` carry failures                                               |
+| `tsubaki::dirscanner`              | class      | `basic_taskstream`                                                | recursive directory walk with excludes and symlink control                                                                                                                                                                     |
+| `tsubaki::listscanner`             | class      | `basic_taskstream`                                                | parses a list file or stdin, one `<checksum> <path>` per line, writing `# Kept: <path>` lines or filling `task_token::sum` in rescan mode                                                                                      |
+| `tsubaki::cached_taskstream`       | class      | `basic_taskstream`                                                | replays a fixed queue of paths, in the order given                                                                                                                                                                             |
+| `tsubaki::fanin_taskstream`        | class      | `basic_taskstream`                                                | merges child streams; owns them through `unique_ptr`                                                                                                                                                                           |
+| `tsubaki::work_manager`            | class      | —                                                                 | worker pool, progress line, interrupt flag, and the `changed`/`unsure` vectors of a verify run                                                                                                                                 |
+| `tsubaki::work_result`             | class      | —                                                                 | value snapshot returned by `run()`, with `print()`; it holds no reference to the manager                                                                                                                                       |
+| `tsubaki::checksum_api`            | class      | —                                                                 | resolves a literal algorithm name, holds the key, answers `hashing()` / `keyed()` / `name()`, declares a provider's extra arguments through `check_args()`, and routes `calc()` to the digest path, the MAC path or a provider |
+| `tsubaki::checksum_error`          | enum class | —                                                                 | why a `checksum_api` is unusable: `none`, `unknown_algorithm`, `missing_key`, `invalid_key`                                                                                                                                    |
+| `tsubaki::dpf_instance`            | class      | —                                                                 | `ins()` builds the one instance on first use; `allow` gates the scan, which maps provider names to loaded modules and lands load failures in `errors`, which the entrance prints                                               |
+| `tsubaki::provider`                | struct     | —                                                                 | one `dlopen`ed module: its handle, the symbols resolved so far, and the `provider_msg` of the step that stopped it                                                                                                             |
+| `tsubaki::provider_msg`            | enum class | —                                                                 | `success`, `not_a_provider`, `dlsym_fail`, `refused` or `unknown`: how far a module got                                                                                                                                        |
+| `tsubaki::tsubaki_checksum_result` | struct     | —                                                                 | the value a provider returns: a digest buffer of `TSUBAKI_MAX_RESULT_LENGTH` bytes and an `int` error code                                                                                                                     |
+| `tsubaki::tsubaki_pass_content`    | struct     | —                                                                 | one entry of a provider's argument script as tsubaki hands it over: a count and a pointer to that many NUL-terminated values, owned by tsubaki and valid for the call only                                                     |
+| `tsubaki::checksum_result`         | class      | —                                                                 | one hash's outcome: a checksum string or an `error_code`; `operator bool` is false when it carries an error, and `value()` / `error()` read either                                                                             |
+| `tsubaki::task_token`              | struct     | —                                                                 | the path a worker processes plus the checksum read from the listing, empty outside rescan mode                                                                                                                                 |
+| `tsubaki::error_entry`             | struct     | —                                                                 | `std::error_code` plus the operation that failed                                                                                                                                                                               |
+| `tsubaki::fd_guard`                | class      | —                                                                 | closes a file descriptor on destruction; used by the hashing code                                                                                                                                                              |
+| `tsubaki::osyncstream`             | alias      | `std::osyncstream`, or `tsubaki::tsubaki_osyncstream` under C++17 | the stream a worker writes one line through; the fallback derives from `std::ostream`, buffers the line in an `ostringstream`, and writes and flushes it on destruction under one static mutex                                 |
+| `tsubaki::algorithm`               | enum class | —                                                                 | the built-in enum generated from `ALGORITHM_LIST`, plus `dynamic` for a provider-backed name and `error` for a failed `str_to_alg()`                                                                                           |
+| `tsubaki::mac_spec`                | struct     | —                                                                 | internal to `src/checksum/checksum.cpp`: the `EVP_MAC` name and the digest parameter, if any                                                                                                                                   |
 
 ### Files
 
-`src/` holds one directory per layer: `common/` (the two entry points and the
-shared string/format helpers), `stream/` (the task streams and the two
-scanners that feed them), `checksum/` (hashing, name resolution and the worker
-pool), `provider/` (dynamic loading), `inquirement/` (the `-h`/`-V`/`-a`/`-C`
-output) and `controller/` (one driver per subcommand). Headers stay flat in
-`include/`: a provider compiles against `dynamic_provider_header.hpp`, so that
-path is part of the ABI.
+`src/` holds one directory per layer: `common/` (the entry points, the shared
+argument table and the string/format helpers), `stream/` (the task streams and
+the two scanners that feed them), `checksum/` (hashing, name resolution and the
+worker pool), `provider/` (dynamic loading), `inquirement/` (the
+`-h`/`-V`/`-a`/`-C` output) and `controller/` (one driver per subcommand).
+Headers stay flat in `include/`: a provider compiles against
+`dynamic_provider_header.hpp`, so that path is part of the ABI.
 
-| Path | Contents |
-| --- | --- |
-| `src/common/main.cpp` | calls `tsubaki_entrance()`, last-resort exception handler |
-| `src/common/entrance.cpp` | subcommand dispatch, `general` argument group, early flags |
-| `include/core_functions.hpp` | `tsubaki_entrance()`, `sum_main()`, `verify_main()`, `cmp_main()`, `algo_info()` and `get_info_builtin()` declarations |
-| `include/exit_codes.hpp` | the exit-code macros shared by the four drivers |
-| `src/controller/sum.cpp` | `sum` argument group checks, provider argument declaration, the greedy stage that follows it, startup sequence, stream construction |
-| `src/controller/verify.cpp` | `verify` argument group, `-u` override, header lookup, internal `sum` invocation |
-| `src/controller/cmp.cpp` | `cmp` argument group, import of both listings, path and checksum matching, section output |
-| `src/controller/algo_info.cpp` | `algo_info` argument group, `get_info_builtin()` and the driver that prints a built-in or provider description, plus a provider's argument script |
-| `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp` | the base stream and its `pop()` filter |
-| `include/dirscanner.hpp`, `src/stream/dirscanner.cpp` | directory walk |
-| `include/listscanner.hpp`, `src/stream/listscanner.cpp` | list-file and stdin parsing |
-| `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | fixed path replay |
-| `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | multi-source merge |
-| `include/checksum.hpp` | `ALGORITHM_LIST_DIGEST`, `ALGORITHM_LIST_MAC` and their union `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `str_to_alg()` / `alg_to_str()`, `none_checksum`, the key policy (`is_keyed()`, `max_key_length()`, `check_key_validity()`), and the `checksum_file()` / `checksum_file_key()` declarations |
-| `src/checksum/checksum.cpp` | the OpenSSL side: `digest_for()` and `mac_for()`, both generated from the lists above, `stream_file()`, `checksum_file()` and `checksum_file_key()` |
-| `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` and `checksum_api`: name resolution, key handling, provider argument declaration through `check_args()`, `calc()` routing |
-| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`, `provider` (one `dlopen`/`dlsym` load), `dpf_instance` (the environment scan), and the no-op stubs that stand in for the optional provider symbols |
-| `include/dynamic_provider_header.hpp` | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional |
-| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`, `work_manager`, its worker and printer threads, and the SIGINT handler |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | the value types every stream and report shares (`checksum_result`, `error_entry`, `task_token`), manifest line parsing and writing (`parse_line()` / `write_line()`), name quoting, the UTF-8/path bridge, key-file reading, comment lookup, terminal width, `fd_guard`, and `osyncstream`: `std::osyncstream` when the library has it, otherwise a hand-written fallback declared here and defined in `utilities.cpp` |
-| `include/cmdline.hpp` | the argument entry tables (`CMDGROUP_LIST`, `CMDENTRY_LIST`, `SUBCOMMAND_LIST`), the shared `def_args()` instance and `error_prompt()` |
-| `include/inquirements.hpp` | `TSUBAKI_VERSION` and its fallback, `TSUBAKI_HAS_SYNCSTREAM`, the `version` constant, and the `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` declarations |
-| `src/inquirement/help.cpp` | the help text and the `--algorithm` table |
-| `src/inquirement/version.cpp` | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU |
-| `src/inquirement/completion.cpp` | the `-C` word list: option names, built-in algorithms, providers and their argument scripts' options, subcommands |
-| `LC-ArgParser` (submodule) | standalone argument parser, compiled in as a source file |
+| Path                                                                | Contents                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/common/main.cpp`                                               | calls `tsubaki_entrance()`, last-resort exception handler                                                                                                                                                                                                                                                                                                                                                              |
+| `src/common/entrance.cpp`                                           | subcommand dispatch, `general` argument group, early flags                                                                                                                                                                                                                                                                                                                                                             |
+| `src/common/cmdline.cpp`                                            | `def_args()` (the entry table every driver evaluates) and `error_prompt()`                                                                                                                                                                                                                                                                                                                                             |
+| `include/core_functions.hpp`                                        | `tsubaki_entrance()`, `sum_main()`, `verify_main()`, `cmp_main()`, `algo_info()` and `get_info_builtin()` declarations                                                                                                                                                                                                                                                                                                 |
+| `include/exit_codes.hpp`                                            | the exit-code macros shared by the four drivers                                                                                                                                                                                                                                                                                                                                                                        |
+| `src/controller/sum.cpp`                                            | `sum` argument group checks, provider argument declaration, the greedy stage that follows it, startup sequence, stream construction                                                                                                                                                                                                                                                                                    |
+| `src/controller/verify.cpp`                                         | `verify` argument group, `-u` override, header lookup, internal `sum` invocation                                                                                                                                                                                                                                                                                                                                       |
+| `src/controller/cmp.cpp`                                            | `cmp` argument group, import of both listings, path and checksum matching, section output                                                                                                                                                                                                                                                                                                                              |
+| `src/controller/algo_info.cpp`                                      | `algo_info` argument group, `get_info_builtin()` and the driver that prints a built-in or provider description, plus a provider's argument script                                                                                                                                                                                                                                                                      |
+| `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp`   | the base stream and its `pop()` filter                                                                                                                                                                                                                                                                                                                                                                                 |
+| `include/dirscanner.hpp`, `src/stream/dirscanner.cpp`               | directory walk                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `include/listscanner.hpp`, `src/stream/listscanner.cpp`             | list-file and stdin parsing                                                                                                                                                                                                                                                                                                                                                                                            |
+| `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | fixed path replay                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp`   | multi-source merge                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `include/checksum.hpp`                                              | `ALGORITHM_LIST_DIGEST`, `ALGORITHM_LIST_MAC` and their union `ALGORITHM_LIST`, the `algorithm` enum, `mapper`, `none_checksum`, the `str_to_alg()` / `alg_to_str()` / `is_keyed()` / `check_key_validity()` declarations, and the `checksum_file()` / `checksum_file_key()` declarations                                                                                                                              |
+| `src/checksum/checksum.cpp`                                         | the OpenSSL side: `digest_for()` and `mac_for()`, both generated from the lists above, the name and key helpers (`str_to_alg()`, `alg_to_str()`, `is_keyed()`, `check_key_validity()` and the file-local `max_key_length()`), `stream_file()`, `checksum_file()` and `checksum_file_key()`                                                                                                                             |
+| `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp`         | `checksum_error` and `checksum_api`: name resolution, key handling, provider argument declaration through `check_args()`, `calc()` routing                                                                                                                                                                                                                                                                             |
+| `include/dpframework.hpp`, `src/provider/dpframework.cpp`           | `provider_msg`, `provider` (one `dlopen`/`dlsym` load), `dpf_instance` (the environment scan), and the no-op stubs that stand in for the optional provider symbols                                                                                                                                                                                                                                                     |
+| `include/dynamic_provider_header.hpp`                               | the ABI a provider compiles against: the exported symbols and the two structures; [PROVIDER-ABI.md](PROVIDER-ABI.md) says which are optional                                                                                                                                                                                                                                                                           |
+| `include/worker.hpp`, `src/checksum/worker.cpp`                     | `work_result`, `work_manager`, its worker and printer threads, and the SIGINT handler                                                                                                                                                                                                                                                                                                                                  |
+| `include/utilities.hpp`, `src/common/utilities.cpp`                 | the value types every stream and report shares (`checksum_result`, `error_entry`, `task_token`), manifest line parsing and writing (`parse_line()` / `write_line()`), name quoting, the UTF-8/path bridge, key-file reading, comment lookup, terminal width, `fd_guard`, and `osyncstream`: `std::osyncstream` when the library has it, otherwise a hand-written fallback declared here and defined in `utilities.cpp` |
+| `include/cmdline.hpp`                                               | the argument entry tables (`CMDGROUP_LIST`, `CMDENTRY_LIST`, `SUBCOMMAND_LIST`) and the `def_args()` / `error_prompt()` declarations                                                                                                                                                                                                                                                                                   |
+| `include/inquirements.hpp`                                          | `TSUBAKI_VERSION` and its fallback, `TSUBAKI_HAS_SYNCSTREAM`, the `version` constant, and the `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` declarations                                                                                                                                                                                                                               |
+| `src/inquirement/help.cpp`                                          | the help text and the `--algorithm` table                                                                                                                                                                                                                                                                                                                                                                              |
+| `src/inquirement/version.cpp`                                       | the `--version` output: commit, toolchain, build config, OpenSSL, platform, CPU                                                                                                                                                                                                                                                                                                                                        |
+| `src/inquirement/completion.cpp`                                    | the `-C` word list: option names, built-in algorithms, providers and their argument scripts' options, subcommands                                                                                                                                                                                                                                                                                                      |
+| `LC-ArgParser` (submodule)                                          | standalone argument parser, compiled in as a source file                                                                                                                                                                                                                                                                                                                                                               |

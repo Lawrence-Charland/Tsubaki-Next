@@ -77,7 +77,8 @@ lists what it contains.
 module accepts; to write one yourself, see the
 [provider contract](docs/PROVIDER-ABI.md).
 
-`--no-dpf` turns the provider scan off for one run; the details are under
+`--restrict` turns the provider scan off for one run (the earlier spelling,
+`--no-dpf`, still works); the details are under
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms). A crash right at startup
 usually means a provider library was built against a newer glibc; this switch
 sidesteps it for now.

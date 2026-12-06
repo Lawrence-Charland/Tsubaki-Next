@@ -106,8 +106,8 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::general},
-                    {ap_defkey::explanations,"--no-dpf"},
-                    {ap_defkey::long_name,"no-dpf"},
+                    {ap_defkey::explanations,"--restrict or --no-dpf"},
+                    {ap_defkey::long_name,"no-dpf,restrict"},
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp

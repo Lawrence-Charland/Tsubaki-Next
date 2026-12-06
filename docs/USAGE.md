@@ -127,28 +127,28 @@ accepts can be read off the module itself.
 
 ### Options
 
-| Option                                        | Meaning                                                                                                                                                               |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-h`, `--help`                                | print help and exit                                                                                                                                                   |
-| `-V`, `--version`                             | print the version and exit, in the form described under [Version output](#version-output)                                                                             |
-| `-a`, `--algorithm`                           | print the algorithms, whether each one is keyed, whether a [provider](#dynamic-algorithms) takes extra arguments, and for a provider the module it came from, then exit; needs no subcommand |
-| `-C`, `--completions`                         | print words for shell completion, then exit; needs no subcommand                                                                                                      |
-| `--no-dpf`                                    | skip the dynamic provider scan for this run; accepted by every subcommand and beside the four general flags (see [Dynamic algorithms](#dynamic-algorithms))           |
-| `-v`, `--verbose`                             | live progress indicator on stderr                                                                                                                                     |
-| `-t<n>`, `--thread=<n>`                       | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown)                                                                                   |
-| `-k<key>`, `--key=<key>`                      | secret key for the keyed algorithms; ignored with a warning by the others                                                                                             |
-| `-K<file>`, `--key-file=<file>`               | read the key from `<file>` (`-` for stdin), byte for byte; ignored by plain digests                                                                                   |
-| `-T`, `--text`                                | read the key file (or `-K -` stdin) as text: CRLF folds to LF, every trailing CR or LF is dropped, any other CR stays; ignored by plain digests                       |
-| `-o<file>`, `--output=<file>`                 | write results to `<file>`, created or truncated, instead of stdout; `-` is stdout and the default                                                                     |
-| `--crlf` (sum only, Windows)                  | write the output file with CRLF line endings instead of LF; ignored when the output is stdout                                                                         |
-| `-u<algo>`, `--use-algo=<algo>`               | verify with `<algo>` instead of the listing's `Algorithm:` header (verify only)                                                                                       |
-| `--show-cmd`                                  | print the internal `sum` command line `verify` runs, on stderr; troubleshooting aid (verify only)                                                                     |
-| `-c`, `--canonical`                           | make both paths absolute, resolve symlinks and normalize separators before comparing (cmp only)                                                                       |
-| `-e<path>`, `--exclude=<path>`                | skip `<path>` and everything below it when walking a directory; repeatable                                                                                            |
-| `-l<file>`, `--list=<file>`                   | read a `"<checksum> <path>"` listing from `<file>`; repeatable                                                                                                        |
-| `-s`, `--follow-symlinks`, `--allow-symlinks` | follow symbolic links to directories                                                                                                                                  |
-| `-f`, `--force-rescan`                        | recompute checksums already listed in the input                                                                                                                       |
-| `-r<arg>`, `--record=<arg>`                   | record an argument in the manifest (repeatable); `sum` only                                                                                                           |
+| Option                                        | Meaning                                                                                                                                                                                                  |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-h`, `--help`                                | print help and exit                                                                                                                                                                                      |
+| `-V`, `--version`                             | print the version and exit, in the form described under [Version output](#version-output)                                                                                                                |
+| `-a`, `--algorithm`                           | print the algorithms, whether each one is keyed, whether a [provider](#dynamic-algorithms) takes extra arguments, and for a provider the module it came from, then exit; needs no subcommand             |
+| `-C`, `--completions`                         | print words for shell completion, then exit; needs no subcommand                                                                                                                                         |
+| `--restrict`                                  | skip the dynamic provider scan for this run; the earlier spelling `--no-dpf` still works; accepted by every subcommand and beside the four general flags (see [Dynamic algorithms](#dynamic-algorithms)) |
+| `-v`, `--verbose`                             | live progress indicator on stderr                                                                                                                                                                        |
+| `-t<n>`, `--thread=<n>`                       | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown)                                                                                                                      |
+| `-k<key>`, `--key=<key>`                      | secret key for the keyed algorithms; ignored with a warning by the others                                                                                                                                |
+| `-K<file>`, `--key-file=<file>`               | read the key from `<file>` (`-` for stdin), byte for byte; ignored by plain digests                                                                                                                      |
+| `-T`, `--text`                                | read the key file (or `-K -` stdin) as text: CRLF folds to LF, every trailing CR or LF is dropped, any other CR stays; ignored by plain digests                                                          |
+| `-o<file>`, `--output=<file>`                 | write results to `<file>`, created or truncated, instead of stdout; `-` is stdout and the default                                                                                                        |
+| `--crlf` (sum only, Windows)                  | write the output file with CRLF line endings instead of LF; ignored when the output is stdout                                                                                                            |
+| `-u<algo>`, `--use-algo=<algo>`               | verify with `<algo>` instead of the listing's `Algorithm:` header (verify only)                                                                                                                          |
+| `--show-cmd`                                  | print the internal `sum` command line `verify` runs, on stderr; troubleshooting aid (verify only)                                                                                                        |
+| `-c`, `--canonical`                           | make both paths absolute, resolve symlinks and normalize separators before comparing (cmp only)                                                                                                          |
+| `-e<path>`, `--exclude=<path>`                | skip `<path>` and everything below it when walking a directory; repeatable                                                                                                                               |
+| `-l<file>`, `--list=<file>`                   | read a `"<checksum> <path>"` listing from `<file>`; repeatable                                                                                                                                           |
+| `-s`, `--follow-symlinks`, `--allow-symlinks` | follow symbolic links to directories                                                                                                                                                                     |
+| `-f`, `--force-rescan`                        | recompute checksums already listed in the input                                                                                                                                                          |
+| `-r<arg>`, `--record=<arg>`                   | record an argument in the manifest (repeatable); `sum` only                                                                                                                                              |
 
 `verify` accepts `-v`, `-t`, `-k`, `-K`, `-T` (`--text`) and `-o` with the same
 meanings, plus `-u` to name the algorithm. It takes no algorithm or file
@@ -158,7 +158,7 @@ rescan all come from the checksum file. That file may be `-` for stdin or a
 FIFO, but the `Algorithm:` header cannot then be prefetched, so an input that
 is not a regular file requires `-u`.
 
-`cmp` accepts only `-o` and `-c`, plus the global `--no-dpf`. It never hashes
+`cmp` accepts only `-o` and `-c`, plus the global `--restrict`. It never hashes
 anything, so it takes no algorithm, key or thread option; `-v`, `-t`, `-k`, `-K`, `-T`,
 `-e`, `-l`, `-s` and `-f` are rejected with exit status 64. Its two positionals
 are the result files to compare, not paths to hash.
@@ -448,7 +448,7 @@ own right.
 `-C` (or `--completions`) prints one line and exits: every option name — the
 built-in ones and the ones a [provider](#dynamic-algorithms) declares — plus
 every built-in algorithm and every loaded provider, separated by spaces. Like
-`-a` it needs no subcommand. With `--no-dpf` the option names are all still
+`-a` it needs no subcommand. With `--restrict` the option names are all still
 there; the provider names and their argument switches are not.
 
 ```sh
@@ -522,11 +522,12 @@ POSIX, `.dll` on Windows. List the directories in
 walked recursively and every file whose extension matches is tried as a
 provider (`libx.so.1` is skipped). Empty segments are ignored.
 
-`--no-dpf` skips the scan for this run: the variable is not read, no module is
-loaded and no `DPF Error:` line is printed. `-a` then lists only the built-ins,
-`-C` leaves out provider names and their options, and a provider name no longer
-resolves in `sum`, `verify` or `algo`. It belongs to the general flag group: it
-may sit beside `--help`, `--version`, `--algorithm` and `--completions`, or a
+`--restrict` skips the scan for this run: the variable is not read, no module is
+loaded and no `DPF Error:` line is printed. Its earlier spelling, `--no-dpf`,
+still does the same. `-a` then lists only the built-ins, `-C` leaves out
+provider names and their options, and a provider name no longer resolves in
+`sum`, `verify` or `algo`. It belongs to the general flag group: it may sit
+beside `--help`, `--version`, `--algorithm` and `--completions`, or a
 subcommand, and on its own still needs a subcommand.
 
 Release tarballs carry the providers already built for the target, in a
@@ -584,7 +585,7 @@ module unless you know where the file came from.
   status and never interrupts a run: the command finishes with the same results
   it would have produced without the module. What it does do is announce itself
   on every run, so the user cannot miss it. Once
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--no-dpf` is absent, every
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--restrict` is absent, every
   invocation scans those directories at startup — `--help`, `--version`, `-a`,
   `-C` and runs that stay on a built-in algorithm included — and each problem
   is one `DPF Error:` line

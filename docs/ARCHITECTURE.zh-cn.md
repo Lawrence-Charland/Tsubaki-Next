@@ -71,10 +71,11 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 `main()`（`src/common/main.cpp`）只把 `tsubaki_entrance()` 包在 try/catch 里，逃出的
 异常映射成 255，并把四个标准流（`std::cin`、`std::cout`、`std::cerr`、
 `std::clog`）交给它；核心代码不读写全局 iostream。`tsubaki_entrance()`
-（`src/common/entrance.cpp`）用
-`include/cmdline.hpp` 里 `def_args()` 的定义解析 `general` 组——`subcmd`
-位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`、`--no-dpf`。
-四个标志在校验之前处理；给了 `--no-dpf` 时，在扫描发生之前把
+（`src/common/entrance.cpp`）用 `def_args()` 解析 `general` 组——`subcmd`
+位置参数加上 `--help`、`--version`、`--algorithm`、`--completions`、`--restrict`
+（旧名 `--no-dpf`）；`def_args()` 声明在 `include/cmdline.hpp`，定义在
+`src/common/cmdline.cpp`。
+四个标志在校验之前处理；给了 `--restrict` 时，在扫描发生之前把
 `dpf_instance::allow` 置为 false。`fine()` 校验完 `general` 后，`subcmd` 选择
 `sum_main()`、
 `verify_main()`、`cmp_main()` 或 `algo_info()`；其它值退出 64。`sum` 模式下，
@@ -130,7 +131,8 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 解析交给 `LC-ArgParser`：一个独立的 C++17 库，放在 `external/LC-ArgParser`
 子仓库里，作为源文件编入。
 Tsubaki-Next 只用 `ap_instance`、`ap_entry`、`ap_defkey`；
-`include/cmdline.hpp` 只描述本程序的命令行。
+`include/cmdline.hpp` 只描述本程序的命令行，`def_args()` 与 `error_prompt()`
+的定义在 `src/common/cmdline.cpp`。
 
 - `pre_parse()` 给 token 打风格标记。匹配不到任何条目的 `-x`/`--foo` 是
   `simple`，`reparse()` 时还会被重新切分；`--` 之后的词是 `forced_simple`，
@@ -141,8 +143,8 @@ Tsubaki-Next 只用 `ap_instance`、`ap_entry`、`ap_defkey`；
 - `evaluate()` 按声明顺序处理条目并删掉各自消费的参数，这个顺序决定了分离式取值
   落到谁手里；`evaluate(group)` 只处理一个组。
 
-`include/cmdline.hpp` 里的条目可以同时属于多个组：`general` 放 `subcmd`、
-`--help`、`--version`、`--algorithm`、`--completions`、`--no-dpf`；`key-file`、`key`、`text`、
+`def_args()` 里的条目可以同时属于多个组：`general` 放 `subcmd`、
+`--help`、`--version`、`--algorithm`、`--completions`、`--restrict`；`key-file`、`key`、`text`、
 `threads`、`verbose` 属于 `sum` 和 `verify`；`output` 属于 `sum`、`verify` 和
 `cmp`；`sum` 还有 excludes、lists、follow-symlinks、force-rescan、algorithm、files；`sum_int` 放
 内部的 `verify_sumint` 标志；`verify` 加 `to_verify` 和 `use_algo`；`cmp` 加
@@ -176,12 +178,12 @@ std::vector<error_entry> take_errors();
 候选：普通文件直接返回；不存在的路径、目录或 socket 变成一条 `error_entry`；FIFO
 和设备作为流交给工作线程。
 
-| 类 | 职责 |
-| --- | --- |
-| `dirscanner` | 递归遍历目录，处理排除项与软链接；只交出普通文件，遍历中遇到的特殊文件和被排除的子目录静默跳过 |
-| `listscanner` | 读列表文件或 stdin，每行一条 `<校验和> <路径>`；输出 `# Kept:` 行，或者在重扫模式下填 `sum` |
-| `cached_taskstream` | 按命令行顺序回放普通文件参数 |
-| `fanin_taskstream` | 把多个子流合成一条，子流枯竭时用原子游标推进 |
+| 类                  | 职责                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `dirscanner`        | 递归遍历目录，处理排除项与软链接；只交出普通文件，遍历中遇到的特殊文件和被排除的子目录静默跳过 |
+| `listscanner`       | 读列表文件或 stdin，每行一条 `<校验和> <路径>`；输出 `# Kept:` 行，或者在重扫模式下填 `sum`    |
+| `cached_taskstream` | 按命令行顺序回放普通文件参数                                                                   |
+| `fanin_taskstream`  | 把多个子流合成一条，子流枯竭时用原子游标推进                                                   |
 
 汇流本身不加锁：每个子流自己串行化 `pop()`，所以工作线程会排队等在当前交出路径的
 那个子流上，只有计算真正并行。`listscanner` 卡在 stdin 上就会卡住整条流。
@@ -205,12 +207,13 @@ std::vector<error_entry> take_errors();
 `include/checksum.hpp` 里的 `ALGORITHM_LIST` 是唯一的内建名字清单，分成
 `ALGORITHM_LIST_DIGEST` 和 `ALGORITHM_LIST_MAC`，好让一行顺带记下算法自己需要的
 东西。每行四个字段：枚举名、`EVP_MAC` 名字、它的摘要参数、密钥长度上限；摘要行的
-后三个留空，`ALGORITHM_LIST` 自己补上 `none`。同一批行生成 `algorithm` 枚举、
-`mapper`（字面量向量，`str_to_alg()` 与 `alg_to_str()` 在这里查找），以及各算法的
-`switch`：`is_keyed()` 和 `max_key_length()` 在同一头文件里，`digest_for()` 和
-`mac_for()` 在 `src/checksum/checksum.cpp` 里。摘要行展开成 `EVP_<名字>()`，密钥行
-展开成自己的 MAC 名字和摘要参数，所以只要 OpenSSL 提供对应的函数或 MAC，加一行就
-够了。`check_key_validity()` 把这两个密钥开关合成密钥策略。
+后三个留空，`ALGORITHM_LIST` 自己补上 `none`。同一批行生成 `algorithm` 枚举和
+`mapper`（字面量向量，`str_to_alg()` 与 `alg_to_str()` 在这里查找）。基于它们的
+辅助函数——`str_to_alg()`、`alg_to_str()`、`is_keyed()`、`check_key_validity()`，
+以及只在本文件使用的 `max_key_length()`——都定义在 `src/checksum/checksum.cpp`，和
+`digest_for()`、`mac_for()` 放在一起。摘要行展开成 `EVP_<名字>()`，密钥行展开成
+自己的 MAC 名字和摘要参数，所以只要 OpenSSL 提供对应的函数或 MAC，加一行就够了。
+`check_key_validity()` 把这两个密钥开关合成密钥策略。
 
 `--algorithm` 表也是同一套路生成的：`list_algorithm()` 遍历 `mapper` 取名字
 （跳过 `none`），`KEYED` 一列问 `is_keyed()`，所以表格不会和实现跑偏。
@@ -243,7 +246,7 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 返�
 （`include/dpframework.hpp`）里，构造函数是私有的：唯一的入口是
 `dpf_instance::ins()`，它在首次调用时构造对象，之后一直交出同一个。
 
-- `dpf_instance::allow` 为 false 时构造函数直接返回，`--no-dpf` 设的就是它：
+- `dpf_instance::allow` 为 false 时构造函数直接返回，`--restrict` 设的就是它：
   不读环境变量、不加载模块，`errors` 保持为空。
 - 否则按 `:`（Windows 上是 `;`）切分 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`，
   丢掉空段，然后用 `dirscanner` 逐个遍历，所以扫描是递归的，且不跟随指向目录的
@@ -294,7 +297,7 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 返�
 每个调用者都复用那张表：`sum` 与 `verify` 共用一次扫描，尽管 `verify` 会构造两个
 `checksum_api`（自己那个加上内部 `sum` 的那个）；`-a` 和 `-C` 也复用它，不再各自造
 一个。加载失败因此每个模块只记一次，而不是每次查找一次。但入口在越过空参数与双击
-检查之后先解析 `general` 组（扫描之前就得知道 `--no-dpf`），然后才调 `ins()`，所以
+检查之后先解析 `general` 组（扫描之前就得知道 `--restrict`），然后才调 `ins()`，所以
 扫描不再只属于需要 provider 的命令：`--help`、`--version`、
 `cmp` 和只用内建算法的运行同样会走这些目录，也照样打印那些 `DPF Error:` 行——一行是
 `DPF Error:` 加上 `error_entry` 的
@@ -337,7 +340,7 @@ errno 风格的错误码，模块无论成败都必须填好。
 - 进度线程每 100 ms 往 stderr 重画一行——只在 `-v` 时启动，但所有算法都画，`none`
   也不例外——直到运行结束。行内给出已处理的文件数，指示器在终端宽度 80% 的范围里
   移动；一旦看到 `SIGINT`，指示器就换成 `Completing the output manifest, please
-  wait...`，直到运行结束。
+wait...`，直到运行结束。
 - `run()` 返回 `work_result`（算法名、verify 标志、错误、changed、unsure、计数器、
   中断标志、耗时），打印到哪里由调用方决定。
 
@@ -374,11 +377,11 @@ iostream。有两处仍然落在真实文件描述符上：进度行用 `termina
 
 ## 并发模型
 
-| 线程 | 数量 | 工作 |
-| --- | --- | --- |
-| 主线程 | 1 | 搭好各条流，调用 `run()`，由它 join 工作线程 |
+| 线程     | 数量    | 工作                                               |
+| -------- | ------- | -------------------------------------------------- |
+| 主线程   | 1       | 搭好各条流，调用 `run()`，由它 join 工作线程       |
 | 工作线程 | `-t` 个 | 取一条路径、算哈希、写一行（校验模式下再比较一次） |
-| 进度线程 | 1 | 每 100 ms 重画进度行，中断后也继续 |
+| 进度线程 | 1       | 每 100 ms 重画进度行，中断后也继续                 |
 
 - 每条任务流一把互斥锁，只在取路径时持有。
 - `interrupted`、`stop_printer` 标志和计数器是原子变量；算法待在 manager 的
@@ -392,18 +395,18 @@ iostream。有两处仍然落在真实文件描述符上：进度行用 `termina
 契约，列在 [USAGE.zh-cn.md](USAGE.zh-cn.md#退出状态)；这里只把宏对应到值和
 `sysexits` 名字。
 
-| 宏 | 值 | sysexits |
-| --- | --- | --- |
-| `TSUBAKI_SUCCESS` | 0 | — |
-| `TSUBAKI_HASH_ERROR` | 1 | — |
-| `TSUBAKI_VERIFY` | 2 | — |
-| `TSUBAKI_INVALID_OPERATION` | 64 | `EX_USAGE` |
-| `TSUBAKI_FILE_READ_FAILED` | 66 | `EX_NOINPUT` |
-| `TSUBAKI_FATAL` | 70 | `EX_SOFTWARE` |
-| `TSUBAKI_FILE_WRITE_FAILED` | 73 | `EX_CANTCREAT` |
-| `TSUBAKI_INTERRUPTED` | 130 | — |
-| `TSUBAKI_TERMINATED` | 250 | — |
-| `TSUBAKI_UNEXPECTED` | 255 | — |
+| 宏                          | 值  | sysexits       |
+| --------------------------- | --- | -------------- |
+| `TSUBAKI_SUCCESS`           | 0   | —              |
+| `TSUBAKI_HASH_ERROR`        | 1   | —              |
+| `TSUBAKI_VERIFY`            | 2   | —              |
+| `TSUBAKI_INVALID_OPERATION` | 64  | `EX_USAGE`     |
+| `TSUBAKI_FILE_READ_FAILED`  | 66  | `EX_NOINPUT`   |
+| `TSUBAKI_FATAL`             | 70  | `EX_SOFTWARE`  |
+| `TSUBAKI_FILE_WRITE_FAILED` | 73  | `EX_CANTCREAT` |
+| `TSUBAKI_INTERRUPTED`       | 130 | —              |
+| `TSUBAKI_TERMINATED`        | 250 | —              |
+| `TSUBAKI_UNEXPECTED`        | 255 | —              |
 
 `interrupted` 优先于 `errors`，`errors` 又优先于校验结果的 `2`；写失败之前，
 管道读端消失会先让 `SIGPIPE` 杀掉进程。
@@ -433,9 +436,9 @@ tsubaki sum sha256 . -e build -l old.txt
   `pop_raw()`；需要自己的语法就在 `def_args()` 里加条目。
 - **换输出端**：`work_manager` 是唯一的消费者，换一个 `std::ostream` 或整个替换。
 - **新增算法**：在 `ALGORITHM_LIST_DIGEST` 或 `ALGORITHM_LIST_MAC` 里加一行，枚举、
-名字表和各个 `switch` 都从它重新生成。摘要行要求 OpenSSL 有对应的
-`EVP_<名字>()`，密钥行在行里写明自己的 MAC 和摘要参数。这一行还会波及什么，见
-[哈希计算](#哈希计算)。
+  名字表和各个 `switch` 都从它重新生成。摘要行要求 OpenSSL 有对应的
+  `EVP_<名字>()`，密钥行在行里写明自己的 MAC 和摘要参数。这一行还会波及什么，见
+  [哈希计算](#哈希计算)。
 - **不重新编译本项目就加算法**：照 `include/dynamic_provider_header.hpp` 写一个
   provider 动态库，把 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 指向它。名字随后经
   `dpf_instance` 解析，`--algorithm` 会连 `SOURCE` 和是否接受额外参数一起列出，
@@ -490,63 +493,64 @@ Linux 预设用绝对路径固定了 GCC（`/usr/bin/g++`），环境里残留�
 
 ### 类型
 
-| 类型 | 种类 | 基类 | 职责 |
-| --- | --- | --- | --- |
-| `tsubaki::basic_taskstream` | class | — | 所有任务流类的虚基类：`pop()` 负责过滤候选，`pop_raw()` 是子类实现的钩子，`errors` + `report_error()` + `take_errors()` 承载错误 |
-| `tsubaki::dirscanner` | class | `basic_taskstream` | 递归遍历目录，处理排除项与软链接 |
-| `tsubaki::listscanner` | class | `basic_taskstream` | 解析列表文件或 stdin，输出 `# Kept: <路径>` 行；重扫模式下填 `task_token::sum` |
-| `tsubaki::cached_taskstream` | class | `basic_taskstream` | 按给定顺序回放一组固定的路径 |
-| `tsubaki::fanin_taskstream` | class | `basic_taskstream` | 汇流多个子流，用 `unique_ptr` 持有它们 |
-| `tsubaki::work_manager` | class | — | 工作线程池、进度行、中断标志，以及校验运行用的 `changed`/`unsure` 向量 |
-| `tsubaki::work_result` | class | — | `run()` 返回的值快照，带 `print()`；不引用 manager |
-| `tsubaki::checksum_api` | class | — | 解析字面算法名、持有密钥，回答 `hashing()` / `keyed()` / `name()`，把 `calc()` 分到摘要路径、MAC 路径或 provider |
-| `tsubaki::checksum_error` | enum class | — | `checksum_api` 不可用的原因：`none`、`unknown_algorithm`、`missing_key`、`invalid_key` |
-| `tsubaki::dpf_instance` | class | — | `ins()` 首次调用时构造唯一实例；`allow` 控制是否扫描，扫描把 provider 名字映射到已加载模块，加载失败记进 `errors`，由入口打印 |
-| `tsubaki::provider` | struct | — | 一个已经 `dlopen` 的模块：句柄、已经解析到的符号，以及停在哪个 `provider_msg` |
-| `tsubaki::provider_msg` | enum class | — | `success`、`not_a_provider`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步 |
-| `tsubaki::tsubaki_checksum_result` | struct | — | provider 返回的值：`TSUBAKI_MAX_RESULT_LENGTH` 字节的摘要缓冲加一个 `int` 错误码 |
-| `tsubaki::tsubaki_pass_content` | struct | — | tsubaki 把参数脚本的一个条目交给 provider 时的形式：条目数加一个指向这些 NUL 结尾值的指针数组，归 tsubaki 所有，只在本次调用期间有效 |
-| `tsubaki::checksum_result` | class | — | 一次哈希的结果：校验和字符串或 `error_code`；带错误时 `operator bool` 为假，`value()` / `error()` 分别取值 |
-| `tsubaki::task_token` | struct | — | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空） |
-| `tsubaki::error_entry` | struct | — | `std::error_code` 加上出错时的操作描述 |
-| `tsubaki::fd_guard` | class | — | 析构时关闭文件描述符，哈希代码在用 |
-| `tsubaki::osyncstream` | alias | `std::osyncstream`，C++17 下是 `tsubaki::tsubaki_osyncstream` | 工作线程写一行所用的流；回退实现继承 `std::ostream`，把这一行缓存在 `ostringstream` 里，析构时在一把静态互斥锁下写入并刷出 |
-| `tsubaki::algorithm` | enum class | — | 由 `ALGORITHM_LIST` 生成的内建枚举，外加表示 provider 算法的 `dynamic` 和表示 `str_to_alg()` 失败的 `error` |
-| `tsubaki::mac_spec` | struct | — | 只在 `src/checksum/checksum.cpp` 内部使用：`EVP_MAC` 名字和摘要参数（如果有） |
+| 类型                               | 种类       | 基类                                                          | 职责                                                                                                                                 |
+| ---------------------------------- | ---------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `tsubaki::basic_taskstream`        | class      | —                                                             | 所有任务流类的虚基类：`pop()` 负责过滤候选，`pop_raw()` 是子类实现的钩子，`errors` + `report_error()` + `take_errors()` 承载错误     |
+| `tsubaki::dirscanner`              | class      | `basic_taskstream`                                            | 递归遍历目录，处理排除项与软链接                                                                                                     |
+| `tsubaki::listscanner`             | class      | `basic_taskstream`                                            | 解析列表文件或 stdin，输出 `# Kept: <路径>` 行；重扫模式下填 `task_token::sum`                                                       |
+| `tsubaki::cached_taskstream`       | class      | `basic_taskstream`                                            | 按给定顺序回放一组固定的路径                                                                                                         |
+| `tsubaki::fanin_taskstream`        | class      | `basic_taskstream`                                            | 汇流多个子流，用 `unique_ptr` 持有它们                                                                                               |
+| `tsubaki::work_manager`            | class      | —                                                             | 工作线程池、进度行、中断标志，以及校验运行用的 `changed`/`unsure` 向量                                                               |
+| `tsubaki::work_result`             | class      | —                                                             | `run()` 返回的值快照，带 `print()`；不引用 manager                                                                                   |
+| `tsubaki::checksum_api`            | class      | —                                                             | 解析字面算法名、持有密钥，回答 `hashing()` / `keyed()` / `name()`，把 `calc()` 分到摘要路径、MAC 路径或 provider                     |
+| `tsubaki::checksum_error`          | enum class | —                                                             | `checksum_api` 不可用的原因：`none`、`unknown_algorithm`、`missing_key`、`invalid_key`                                               |
+| `tsubaki::dpf_instance`            | class      | —                                                             | `ins()` 首次调用时构造唯一实例；`allow` 控制是否扫描，扫描把 provider 名字映射到已加载模块，加载失败记进 `errors`，由入口打印        |
+| `tsubaki::provider`                | struct     | —                                                             | 一个已经 `dlopen` 的模块：句柄、已经解析到的符号，以及停在哪个 `provider_msg`                                                        |
+| `tsubaki::provider_msg`            | enum class | —                                                             | `success`、`not_a_provider`、`dlsym_fail`、`refused`、`unknown`：模块走到了哪一步                                                    |
+| `tsubaki::tsubaki_checksum_result` | struct     | —                                                             | provider 返回的值：`TSUBAKI_MAX_RESULT_LENGTH` 字节的摘要缓冲加一个 `int` 错误码                                                     |
+| `tsubaki::tsubaki_pass_content`    | struct     | —                                                             | tsubaki 把参数脚本的一个条目交给 provider 时的形式：条目数加一个指向这些 NUL 结尾值的指针数组，归 tsubaki 所有，只在本次调用期间有效 |
+| `tsubaki::checksum_result`         | class      | —                                                             | 一次哈希的结果：校验和字符串或 `error_code`；带错误时 `operator bool` 为假，`value()` / `error()` 分别取值                           |
+| `tsubaki::task_token`              | struct     | —                                                             | 一条任务：路径加上清单里读到的校验和（重扫模式之外为空）                                                                             |
+| `tsubaki::error_entry`             | struct     | —                                                             | `std::error_code` 加上出错时的操作描述                                                                                               |
+| `tsubaki::fd_guard`                | class      | —                                                             | 析构时关闭文件描述符，哈希代码在用                                                                                                   |
+| `tsubaki::osyncstream`             | alias      | `std::osyncstream`，C++17 下是 `tsubaki::tsubaki_osyncstream` | 工作线程写一行所用的流；回退实现继承 `std::ostream`，把这一行缓存在 `ostringstream` 里，析构时在一把静态互斥锁下写入并刷出           |
+| `tsubaki::algorithm`               | enum class | —                                                             | 由 `ALGORITHM_LIST` 生成的内建枚举，外加表示 provider 算法的 `dynamic` 和表示 `str_to_alg()` 失败的 `error`                          |
+| `tsubaki::mac_spec`                | struct     | —                                                             | 只在 `src/checksum/checksum.cpp` 内部使用：`EVP_MAC` 名字和摘要参数（如果有）                                                        |
 
 ### 文件
 
-`src/` 每层一个目录：`common/`（两个入口与共享的字符串/格式化工具）、
+`src/` 每层一个目录：`common/`（入口、共用的参数表与字符串/格式化工具）、
 `stream/`（任务流与喂给它们的两个扫描器）、`checksum/`（哈希、名字解析与工作
 线程池）、`provider/`（动态加载）、`inquirement/`（`-h`/`-V`/`-a`/`-C`
 的输出）与 `controller/`（每个子命令一个驱动）。头文件仍平铺在 `include/`：
 provider 编译时对照的是 `dynamic_provider_header.hpp`，那个路径本身属于 ABI。
 
-| 路径 | 内容 |
-| --- | --- |
-| `src/common/main.cpp` | 调用 `tsubaki_entrance()`，最后的异常兜底 |
-| `src/common/entrance.cpp` | 子命令分发、`general` 参数组、提前处理的标志 |
-| `include/core_functions.hpp` | `tsubaki_entrance()`、`sum_main()`、`verify_main()`、`cmp_main()`、`algo_info()` 与 `get_info_builtin()` 的声明 |
-| `include/exit_codes.hpp` | 四个驱动共用的退出码宏 |
-| `src/controller/sum.cpp` | `sum` 参数组的检查、provider 参数声明及其后的贪婪阶段、启动流程、流的组装 |
-| `src/controller/verify.cpp` | `verify` 参数组、`-u` 覆盖、头部查找、内部 `sum` 调用 |
-| `src/controller/cmp.cpp` | `cmp` 参数组、两份清单的导入、路径与校验和匹配、分节输出 |
-| `src/controller/algo_info.cpp` | `algo_info` 参数组、`get_info_builtin()`，以及打印内建或 provider 说明、外加 provider 参数脚本的驱动 |
-| `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp` | 基类流与它的 `pop()` 过滤 |
-| `include/dirscanner.hpp`, `src/stream/dirscanner.cpp` | 目录遍历 |
-| `include/listscanner.hpp`, `src/stream/listscanner.cpp` | 列表文件与 stdin 解析 |
-| `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | 固定路径回放 |
-| `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp` | 多源汇流 |
-| `include/checksum.hpp` | `ALGORITHM_LIST_DIGEST`、`ALGORITHM_LIST_MAC` 及二者合成的 `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`str_to_alg()` / `alg_to_str()`、`none_checksum`、密钥策略（`is_keyed()`、`max_key_length()`、`check_key_validity()`），以及 `checksum_file()` / `checksum_file_key()` 的声明 |
-| `src/checksum/checksum.cpp` | OpenSSL 那一侧：由上面两份清单生成的 `digest_for()` 与 `mac_for()`、`stream_file()`、`checksum_file()`、`checksum_file_key()` |
-| `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp` | `checksum_error` 与 `checksum_api`：名字解析、密钥处理、经 `check_args()` 声明 provider 参数、`calc()` 分派 |
-| `include/dpframework.hpp`, `src/provider/dpframework.cpp` | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）、`dpf_instance`（环境变量扫描），以及顶替可选 provider 符号的空实现 |
-| `include/dynamic_provider_header.hpp` | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) |
-| `include/worker.hpp`, `src/checksum/worker.cpp` | `work_result`、`work_manager`、它的工作线程与进度线程，以及 SIGINT 处理函数 |
-| `include/utilities.hpp`, `src/common/utilities.cpp` | 各流与报告共用的值类型（`checksum_result`、`error_entry`、`task_token`）、清单行的解析与写入（`parse_line()` / `write_line()`）、名字加引号、UTF-8 与路径之间的转换、密钥文件读取、注释查找、终端宽度、`fd_guard`，以及 `osyncstream`：库里有就是 `std::osyncstream`，否则是手写回退，在这里声明、在 `utilities.cpp` 里定义 |
-| `include/cmdline.hpp` | 参数条目表（`CMDGROUP_LIST`、`CMDENTRY_LIST`、`SUBCOMMAND_LIST`）、共用的 `def_args()` 实例与 `error_prompt()` |
-| `include/inquirements.hpp` | `TSUBAKI_VERSION` 及其回退、`TSUBAKI_HAS_SYNCSTREAM`、`version` 常量，以及 `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` 的声明 |
-| `src/inquirement/help.cpp` | 帮助文本与 `--algorithm` 表格 |
-| `src/inquirement/version.cpp` | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU |
-| `src/inquirement/completion.cpp` | `-C` 词表：选项名、内建算法、provider 及其参数脚本的选项、子命令 |
-| `LC-ArgParser`（子仓库） | 独立的参数解析库，作为源文件编入 |
+| 路径                                                                | 内容                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/common/main.cpp`                                               | 调用 `tsubaki_entrance()`，最后的异常兜底                                                                                                                                                                                                                                                                                   |
+| `src/common/entrance.cpp`                                           | 子命令分发、`general` 参数组、提前处理的标志                                                                                                                                                                                                                                                                                |
+| `src/common/cmdline.cpp`                                            | `def_args()`（各驱动评估的条目表）与 `error_prompt()`                                                                                                                                                                                                                                                                       |
+| `include/core_functions.hpp`                                        | `tsubaki_entrance()`、`sum_main()`、`verify_main()`、`cmp_main()`、`algo_info()` 与 `get_info_builtin()` 的声明                                                                                                                                                                                                             |
+| `include/exit_codes.hpp`                                            | 四个驱动共用的退出码宏                                                                                                                                                                                                                                                                                                      |
+| `src/controller/sum.cpp`                                            | `sum` 参数组的检查、provider 参数声明及其后的贪婪阶段、启动流程、流的组装                                                                                                                                                                                                                                                   |
+| `src/controller/verify.cpp`                                         | `verify` 参数组、`-u` 覆盖、头部查找、内部 `sum` 调用                                                                                                                                                                                                                                                                       |
+| `src/controller/cmp.cpp`                                            | `cmp` 参数组、两份清单的导入、路径与校验和匹配、分节输出                                                                                                                                                                                                                                                                    |
+| `src/controller/algo_info.cpp`                                      | `algo_info` 参数组、`get_info_builtin()`，以及打印内建或 provider 说明、外加 provider 参数脚本的驱动                                                                                                                                                                                                                        |
+| `include/basic_taskstream.hpp`, `src/stream/basic_taskstream.cpp`   | 基类流与它的 `pop()` 过滤                                                                                                                                                                                                                                                                                                   |
+| `include/dirscanner.hpp`, `src/stream/dirscanner.cpp`               | 目录遍历                                                                                                                                                                                                                                                                                                                    |
+| `include/listscanner.hpp`, `src/stream/listscanner.cpp`             | 列表文件与 stdin 解析                                                                                                                                                                                                                                                                                                       |
+| `include/cached_taskstream.hpp`, `src/stream/cached_taskstream.cpp` | 固定路径回放                                                                                                                                                                                                                                                                                                                |
+| `include/fanin_taskstream.hpp`, `src/stream/fanin_taskstream.cpp`   | 多源汇流                                                                                                                                                                                                                                                                                                                    |
+| `include/checksum.hpp`                                              | `ALGORITHM_LIST_DIGEST`、`ALGORITHM_LIST_MAC` 及二者合成的 `ALGORITHM_LIST`、`algorithm` 枚举、`mapper`、`none_checksum`、`str_to_alg()` / `alg_to_str()` / `is_keyed()` / `check_key_validity()` 的声明，以及 `checksum_file()` / `checksum_file_key()` 的声明                                                             |
+| `src/checksum/checksum.cpp`                                         | OpenSSL 那一侧：由上面两份清单生成的 `digest_for()` 与 `mac_for()`、名字与密钥辅助函数（`str_to_alg()`、`alg_to_str()`、`is_keyed()`、`check_key_validity()`，以及本文件内部的 `max_key_length()`）、`stream_file()`、`checksum_file()`、`checksum_file_key()`                                                              |
+| `include/checksum_api.hpp`, `src/checksum/checksum_api.cpp`         | `checksum_error` 与 `checksum_api`：名字解析、密钥处理、经 `check_args()` 声明 provider 参数、`calc()` 分派                                                                                                                                                                                                                 |
+| `include/dpframework.hpp`, `src/provider/dpframework.cpp`           | `provider_msg`、`provider`（一次 `dlopen`/`dlsym`）、`dpf_instance`（环境变量扫描），以及顶替可选 provider 符号的空实现                                                                                                                                                                                                     |
+| `include/dynamic_provider_header.hpp`                               | provider 编译时对照的 ABI：导出的符号与两个结构体；哪些是可选符号见 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md)                                                                                                                                                                                                          |
+| `include/worker.hpp`, `src/checksum/worker.cpp`                     | `work_result`、`work_manager`、它的工作线程与进度线程，以及 SIGINT 处理函数                                                                                                                                                                                                                                                 |
+| `include/utilities.hpp`, `src/common/utilities.cpp`                 | 各流与报告共用的值类型（`checksum_result`、`error_entry`、`task_token`）、清单行的解析与写入（`parse_line()` / `write_line()`）、名字加引号、UTF-8 与路径之间的转换、密钥文件读取、注释查找、终端宽度、`fd_guard`，以及 `osyncstream`：库里有就是 `std::osyncstream`，否则是手写回退，在这里声明、在 `utilities.cpp` 里定义 |
+| `include/cmdline.hpp`                                               | 参数条目表（`CMDGROUP_LIST`、`CMDENTRY_LIST`、`SUBCOMMAND_LIST`）与 `def_args()` / `error_prompt()` 的声明                                                                                                                                                                                                                  |
+| `include/inquirements.hpp`                                          | `TSUBAKI_VERSION` 及其回退、`TSUBAKI_HAS_SYNCSTREAM`、`version` 常量，以及 `print_help()` / `list_algorithm()` / `show_version()` / `print_completion()` 的声明                                                                                                                                                             |
+| `src/inquirement/help.cpp`                                          | 帮助文本与 `--algorithm` 表格                                                                                                                                                                                                                                                                                               |
+| `src/inquirement/version.cpp`                                       | `--version` 输出：提交、工具链、构建配置、OpenSSL、平台、CPU                                                                                                                                                                                                                                                                |
+| `src/inquirement/completion.cpp`                                    | `-C` 词表：选项名、内建算法、provider 及其参数脚本的选项、子命令                                                                                                                                                                                                                                                            |
+| `LC-ArgParser`（子仓库）                                            | 独立的参数解析库，作为源文件编入                                                                                                                                                                                                                                                                                            |

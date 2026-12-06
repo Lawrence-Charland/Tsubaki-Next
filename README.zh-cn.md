@@ -64,8 +64,8 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 `tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
 [provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
 
-`--no-dpf` 在单次运行里关掉 provider 扫描，细节见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
+`--restrict` 在单次运行里关掉 provider 扫描（旧拼写 `--no-dpf` 仍然可用），
+细节见[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
 glibc 版本不匹配，可以用该选项暂时避开。
 
 ## 支持的平台

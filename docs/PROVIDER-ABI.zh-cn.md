@@ -41,15 +41,15 @@ tsubaki 这一侧——加载器怎么遍历目录、解析符号、注册 provi
 所有符号都是 `extern "C"`，所以导出的名字就是函数名本身；头文件里的
 `namespace tsubaki` 只是替模块自己的源码把声明归拢在一起。
 
-| 符号                     | 必需                 | 签名                                                                                      | 用途                                          |
-| ------------------------ | -------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `tsubaki_provider_name`  | 是                   | `const char *() noexcept`                                                                 | 命令行、`-a` 与 `algo` 里用的名字             |
-| `tsubaki_is_keyed`       | 否                   | `bool() noexcept`                                                                         | 密钥开关；不导出与导出后返回 `false` 完全等价 |
+| 符号                     | 必需                 | 签名                                                                                 | 用途                                          |
+| ------------------------ | -------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
+| `tsubaki_provider_name`  | 是                   | `const char *() noexcept`                                                            | 命令行、`-a` 与 `algo` 里用的名字             |
+| `tsubaki_is_keyed`       | 否                   | `bool() noexcept`                                                                    | 密钥开关；不导出与导出后返回 `false` 完全等价 |
 | `tsubaki_check_key`      | 密钥开关返回 true 时 | `bool(const char *key, size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
 | `tsubaki_checksum_file`  | 是                   | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | 计算摘要                                      |
-| `tsubaki_algo_info`      | 否                   | `const char *() noexcept`                                                                 | 给 `algo` 的三行说明                          |
-| `tsubaki_need_more_args` | 否                   | `bool() noexcept`                                                                         | 开关；不导出与导出后返回 `false` 完全等价     |
-| `tsubaki_arg_definition` | 开关返回 true 时     | `const char *() noexcept`                                                                 | 参数脚本                                      |
+| `tsubaki_algo_info`      | 否                   | `const char *() noexcept`                                                            | 给 `algo` 的三行说明                          |
+| `tsubaki_need_more_args` | 否                   | `bool() noexcept`                                                                    | 开关；不导出与导出后返回 `false` 完全等价     |
+| `tsubaki_arg_definition` | 开关返回 true 时     | `const char *() noexcept`                                                            | 参数脚本                                      |
 | `tsubaki_take_args`      | 开关返回 true 时     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | 接收解析好的取值                              |
 
 `tsubaki_need_more_args` 是开关。不导出这个符号，与导出它并返回 `false` 完全等价：
@@ -286,7 +286,7 @@ provider 条目又先于文件列表认领 token。
 ## 加载器怎么对待模块
 
 可观察的那一侧——非目录路径、内建名字或必需符号缺失都会在每次运行打一行
-`DPF Error:`（退出码不变；`--no-dpf` 跳过扫描，这些行都不会出现），加载不了或缺
+`DPF Error:`（退出码不变；`--restrict` 跳过扫描，这些行都不会出现），加载不了或缺
 `tsubaki_provider_name` 的文件被静默跳过，
 两个重名模块先加载者胜，进了表的模块永不被卸载——见
 [动态算法](USAGE.zh-cn.md#动态算法)。加载器那一侧见

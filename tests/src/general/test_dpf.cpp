@@ -26,11 +26,18 @@ void test_dpf(tsubakit::test_instance &test)
           scanned.rc == 0 && tsubakit::contains(scanned.err, "DPF Error:"),
           scanned);
 
-    name = "--no-dpf skips the scan even when the variable names a directory";
-    const auto skipped = test.run({"algo", "sha256", "--no-dpf"}, env);
+    name = "--restrict skips the scan even when the variable names a directory";
+    const auto skipped = test.run({"algo", "sha256", "--restrict"}, env);
     check(test, ++label, name,
           skipped.rc == 0 && !tsubakit::contains(skipped.err, "DPF Error:") &&
               skipped.out == scanned.out,
           skipped);
+
+    name = "--no-dpf is still accepted as the earlier spelling";
+    const auto legacy = test.run({"algo", "sha256", "--no-dpf"}, env);
+    check(test, ++label, name,
+          legacy.rc == 0 && !tsubakit::contains(legacy.err, "DPF Error:") &&
+              legacy.out == scanned.out,
+          legacy);
 }
 } // namespace tsubakit::general
