@@ -121,11 +121,8 @@ and UndefinedBehaviorSanitizer to the Debug build for local runs.
 taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
 builds against a real 1.1.1w.
 
-A build without OpenSSL also works: `linux-gcc-nossl-debug` and
-`linux-gcc-nossl-release` define `TSUBAKI_NOSSL`, CMake then skips OpenSSL and
-builds no tests. What is left is a shell that runs dynamic providers only; the
-other presets and CI already cover the rest. Both are mainly for the author;
-you can use them, but most people will not need to.
+A build with no OpenSSL at all, running dynamic providers only, is also
+possible; [Build system](docs/ARCHITECTURE.md#build-system) covers it.
 
 Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
 `std::osyncstream`, so the hand-written fallback is built instead:

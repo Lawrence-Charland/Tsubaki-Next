@@ -464,7 +464,7 @@ OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容
 include 才失败。CMake 3.18 之前的 `FindOpenSSL` 读不出 OpenSSL 3.0+
 的版本号（那个宏是多行表达式，不是字面量）；版本号为空时 configure 直接报错，
 不会再悄悄把密钥那一半编译掉，除非显式给了 `TSUBAKI_FORCE_OPENSSL_NOMAC`。所以
-3.13 这个下限只配 1.1.1 用，3.0+ 要 3.18 以上。`TSUBAKI_NOSSL=ON` 则整个跳过
+3.13 这个下限只配 1.1.1 用，3.0+ 要 3.18 以上。`TSUBAKI_NOSSL=ON`（`linux-gcc-nossl-debug`/`-release` 预设就是打开它）则整个跳过
 `find_package(OpenSSL)`，`tsubaki-tests` 也不构建：测试套件要用内建算法，而那个
 构建里一个都没有。macOS 需要 Xcode 15 及以上。
 

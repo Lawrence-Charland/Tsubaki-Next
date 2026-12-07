@@ -558,9 +558,10 @@ read the version of OpenSSL 3.0+, since the macro is a multi-line expression
 rather than a literal; an empty version stops configure instead of quietly
 compiling the keyed half out, unless `TSUBAKI_FORCE_OPENSSL_NOMAC` is set. The
 3.13 floor therefore pairs with 1.1.1 only, and 3.0+ needs 3.18+.
-`TSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely and leaves
-`tsubaki-tests` out of the build: the suites hash with the built-in algorithms,
-and that build has none.
+`TSUBAKI_NOSSL=ON` — what the `linux-gcc-nossl-debug` and `-release` presets
+set — skips `find_package(OpenSSL)` entirely and leaves `tsubaki-tests` out of
+the build: the suites hash with the built-in algorithms, and that build has
+none.
 macOS needs Xcode 15 or newer.
 
 The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may
