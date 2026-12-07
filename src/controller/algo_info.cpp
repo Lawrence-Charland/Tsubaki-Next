@@ -98,6 +98,31 @@ std::string_view get_info_builtin(algorithm algo)
                "Note:       BLAKE2s (RFC 7693). The 32-bit-word variant, tuned "
                "for\n"
                "            smaller platforms.";
+
+    case algorithm::sha512_224:
+        return "Digest:     28 bytes\n"
+               "Key:        none\n"
+               "Note:       SHA-512/224 (FIPS 180-4). SHA-512 with its own\n"
+               "            IV, truncated to 224 bits; not the first 28 bytes\n"
+               "            of sha512.";
+
+    case algorithm::sha512_256:
+        return "Digest:     32 bytes\n"
+               "Key:        none\n"
+               "Note:       SHA-512/256 (FIPS 180-4). The same idea at 32\n"
+               "            bytes; not the first 32 bytes of sha512.";
+
+    case algorithm::sha3_224:
+        return "Digest:     28 bytes\n"
+               "Key:        none\n"
+               "Note:       SHA3-224 (FIPS 202). The sponge with a 224-bit\n"
+               "            output; same construction as sha3_256.";
+
+    case algorithm::sha3_384:
+        return "Digest:     48 bytes\n"
+               "Key:        none\n"
+               "Note:       SHA3-384 (FIPS 202). The sponge sized between\n"
+               "            sha3_256 and sha3_512.";
 #if !defined(TSUBAKI_SSL_NOMAC)
     case algorithm::hmac_md5:
         return "Digest:     16 bytes\n"
@@ -170,6 +195,30 @@ std::string_view get_info_builtin(algorithm algo)
                "Note:       BLAKE2s Keyed mode (RFC 7693). The same idea on "
                "32-bit\n"
                "            words; the Key is capped at 32 bytes.";
+
+    case algorithm::hmac_sha512_224:
+        return "Digest:     28 bytes\n"
+               "Key:        any length\n"
+               "Note:       HMAC-SHA-512/224 (RFC 2104). Truncated\n"
+               "            HMAC-SHA-512.";
+
+    case algorithm::hmac_sha512_256:
+        return "Digest:     32 bytes\n"
+               "Key:        any length\n"
+               "Note:       HMAC-SHA-512/256 (RFC 2104). Truncated\n"
+               "            HMAC-SHA-512, 32-byte tag.";
+
+    case algorithm::hmac_sha3_224:
+        return "Digest:     28 bytes\n"
+               "Key:        any length\n"
+               "Note:       HMAC-SHA3-224. HMAC over a FIPS 202 core, with a\n"
+               "            28-byte tag.";
+
+    case algorithm::hmac_sha3_384:
+        return "Digest:     48 bytes\n"
+               "Key:        any length\n"
+               "Note:       HMAC-SHA3-384. HMAC over a FIPS 202 core, with a\n"
+               "            48-byte tag.";
 #endif
 #endif
 

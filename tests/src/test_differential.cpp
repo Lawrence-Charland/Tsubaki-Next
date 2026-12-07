@@ -56,9 +56,8 @@ struct algorithm
 
 // The empty input, one byte, and both sides of the 64- and 128-byte block
 // boundaries, then inputs larger than the 1 MiB copy chunk.
-constexpr size_t sizes[] = {0,     1,   3,    55,   56,   63,   64,
-                                 65,    127, 128,  129,  1023, 4096,
-                                 (1u << 20) | 1};
+constexpr size_t sizes[] = {0,  1,   3,   55,  56,   63,   64,
+                            65, 127, 128, 129, 1023, 4096, (1u << 20) | 1};
 
 // ASCII, because `-k` uses the bytes of the argument verbatim and so does
 // `openssl dgst -hmac`.
@@ -76,8 +75,12 @@ const algorithm algorithms[] = {
     {"sha256", "sha256sum", nullptr, kind::coresum},
     {"sha384", "sha384sum", nullptr, kind::coresum},
     {"sha512", "sha512sum", nullptr, kind::coresum},
+    {"sha512_224", "openssl", "sha512-224", kind::dgst},
+    {"sha512_256", "openssl", "sha512-256", kind::dgst},
     {"blake2b512", "b2sum", nullptr, kind::coresum},
+    {"sha3_224", "openssl", "sha3-224", kind::dgst},
     {"sha3_256", "openssl", "sha3-256", kind::dgst},
+    {"sha3_384", "openssl", "sha3-384", kind::dgst},
     {"sha3_512", "openssl", "sha3-512", kind::dgst},
     {"blake2s256", "openssl", "blake2s256", kind::dgst},
     {"hmac_md5", "openssl", "md5", kind::hmac},
@@ -86,7 +89,11 @@ const algorithm algorithms[] = {
     {"hmac_sha256", "openssl", "sha256", kind::hmac},
     {"hmac_sha384", "openssl", "sha384", kind::hmac},
     {"hmac_sha512", "openssl", "sha512", kind::hmac},
+    {"hmac_sha512_224", "openssl", "sha512-224", kind::hmac},
+    {"hmac_sha512_256", "openssl", "sha512-256", kind::hmac},
     {"hmac_sha3_256", "openssl", "sha3-256", kind::hmac},
+    {"hmac_sha3_224", "openssl", "sha3-224", kind::hmac},
+    {"hmac_sha3_384", "openssl", "sha3-384", kind::hmac},
     {"hmac_sha3_512", "openssl", "sha3-512", kind::hmac},
     {"blake2b512_mac", "openssl", "BLAKE2BMAC", kind::mac},
     {"blake2s256_mac", "openssl", "BLAKE2SMAC", kind::mac},
@@ -277,8 +284,7 @@ bool openssl_has_evp_mac(tsubakit::test_instance &test)
 {
     const run_result result =
         test.process(std::vector<tsubakit::arg>{"openssl", "version"});
-    return result.rc == 0 &&
-           !tsubakit::starts_with(result.out, "LibreSSL") &&
+    return result.rc == 0 && !tsubakit::starts_with(result.out, "LibreSSL") &&
            !tsubakit::starts_with(result.out, "OpenSSL 1.");
 }
 } // namespace

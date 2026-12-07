@@ -52,10 +52,10 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 ## 更多的算法支持
 
-程序本体只提供 20 种内建算法——10 种摘要加 10 种密钥哈希，名单见
-[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本构建时只有 10 种摘要，
-密钥哈希需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必改代码，
-交给动态 provider：附属工程
+程序本体提供 28 种内建算法——14 种摘要加 14 种密钥哈希；这些名字是固定的，不会
+删除或改名。名单见[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本
+构建时没有密钥哈希，它需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必
+改代码，交给动态 provider：附属工程
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 提供一整套现成的，构建、安装和使用方法见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)，

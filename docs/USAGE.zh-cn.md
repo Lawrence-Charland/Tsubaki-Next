@@ -75,18 +75,23 @@ tsubaki sum sha256 目录1 文件2 - -e build -l old.txt
 普通摘要：
 
 ```
-md5  sha1  sha224  sha256  sha384  sha512  sha3_256  sha3_512
-blake2b512  blake2s256
+md5  sha1  sha224  sha256  sha384  sha512  sha512_224  sha512_256
+sha3_224  sha3_256  sha3_384  sha3_512  blake2b512  blake2s256
 ```
 
 密钥哈希：
 
 ```
 hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
-hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
+hmac_sha512_224  hmac_sha512_256  hmac_sha3_224  hmac_sha3_256
+hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 ```
 
-用 OpenSSL 3.0 之前的版本构建时没有 `EVP_MAC`，这些名字一个都不在，按未知算法拒绝。
+这 28 个名字是固定的：之后的版本不会删除或改名其中任何一个，所以用它们写的
+清单一直能验证。
+
+用 OpenSSL 3.0 之前的版本构建时没有 `EVP_MAC`，密钥那一半一个都不在，按未知算法
+拒绝。
 
 `hmac_*` 是"前缀后面那个摘要的 HMAC"，所以 `hmac_sha3_512` 就是 HMAC-SHA3-512。
 `blake2b512_mac` 和 `blake2s256_mac` 是带密钥的 BLAKE2b-512 与 BLAKE2s-256；带密钥

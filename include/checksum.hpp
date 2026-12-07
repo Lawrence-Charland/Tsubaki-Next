@@ -21,7 +21,11 @@ namespace tsubaki
     X(sha256, , , )                                                            \
     X(sha384, , , )                                                            \
     X(sha512, , , )                                                            \
+    X(sha512_224, , , )                                                        \
+    X(sha512_256, , , )                                                        \
+    X(sha3_224, , , )                                                          \
     X(sha3_256, , , )                                                          \
+    X(sha3_384, , , )                                                          \
     X(sha3_512, , , )                                                          \
     X(blake2b512, , , )                                                        \
     X(blake2s256, , , )
@@ -33,7 +37,11 @@ namespace tsubaki
     X(hmac_sha256, "HMAC", "SHA256", 0)                                        \
     X(hmac_sha384, "HMAC", "SHA384", 0)                                        \
     X(hmac_sha512, "HMAC", "SHA512", 0)                                        \
+    X(hmac_sha512_224, "HMAC", "SHA512-224", 0)                                \
+    X(hmac_sha512_256, "HMAC", "SHA512-256", 0)                                \
+    X(hmac_sha3_224, "HMAC", "SHA3-224", 0)                                    \
     X(hmac_sha3_256, "HMAC", "SHA3-256", 0)                                    \
+    X(hmac_sha3_384, "HMAC", "SHA3-384", 0)                                    \
     X(hmac_sha3_512, "HMAC", "SHA3-512", 0)                                    \
     X(blake2b512_mac, "BLAKE2BMAC", nullptr, 64)                               \
     X(blake2s256_mac, "BLAKE2SMAC", nullptr, 32)

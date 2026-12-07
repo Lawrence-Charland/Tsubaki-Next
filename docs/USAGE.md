@@ -83,19 +83,23 @@ prints the report block alone, with every counter at 0.
 Plain digests:
 
 ```
-md5  sha1  sha224  sha256  sha384  sha512  sha3_256  sha3_512
-blake2b512  blake2s256
+md5  sha1  sha224  sha256  sha384  sha512  sha512_224  sha512_256
+sha3_224  sha3_256  sha3_384  sha3_512  blake2b512  blake2s256
 ```
 
 Keyed hashes:
 
 ```
 hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
-hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac
+hmac_sha512_224  hmac_sha512_256  hmac_sha3_224  hmac_sha3_256
+hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 ```
 
-A build against OpenSSL older than 3.0 has no `EVP_MAC` and carries none of
-these: the names are rejected as unknown algorithms.
+These 28 names are permanent: a later release will not remove or rename any of
+them, so a manifest written with one keeps verifying.
+
+A build against OpenSSL older than 3.0 has no `EVP_MAC` and carries none of the
+keyed half: those names are rejected as unknown algorithms.
 
 An `hmac_*` name is HMAC with the digest that follows the prefix, so
 `hmac_sha3_512` is HMAC-SHA3-512. `blake2b512_mac` and `blake2s256_mac` are

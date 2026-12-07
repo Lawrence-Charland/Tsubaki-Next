@@ -63,11 +63,12 @@ what a separated value does.
 
 ## More algorithms
 
-The program itself ships 20 built-in algorithms — 10 digests and 10 keyed
-hashes; the list is under [Algorithms](docs/USAGE.md#algorithms). A build
-against OpenSSL older than 3.0 has the digests only, since the keyed half needs
-`EVP_MAC`; see [Supported platforms](#supported-platforms). Anything else
-comes from a dynamic provider without a code change: the companion project
+The program itself ships 28 built-in algorithms — 14 digests and 14 keyed
+hashes, and those names are permanent: none will be removed or renamed. The
+list is under [Algorithms](docs/USAGE.md#algorithms). A build against OpenSSL
+older than 3.0 has the digests only, since the keyed half needs `EVP_MAC`; see
+[Supported platforms](#supported-platforms). Anything else comes from a
+dynamic provider without a code change: the companion project
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
 explains how to build, install and use providers. That repository's README
