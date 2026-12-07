@@ -544,7 +544,7 @@ used everywhere inside; a path crosses back to UTF-16 only at the filesystem
 boundary, and a manifest path is written with forward slashes on every
 platform. OpenSSL has no floor. `EVP_MAC` and `<openssl/core_names.h>` arrived
 in 3.0, so when `find_package` reports anything older, CMake defines
-`TSUBAKI_OPENSSL_NOMAC` and the keyed half is compiled out: the algorithm enum
+`TSUBAKI_SSL_NOMAC` and the keyed half is compiled out: the algorithm enum
 keeps only the digests, `checksum_file_key()` disappears, and the help, `algo`
 and `-a` outputs stop naming the MACs. OpenSSL 1.1.1 is what that path targets
 (1.1.0 lacks SHA-3); it is end-of-life, so it is a compatibility path, not a
@@ -558,6 +558,9 @@ read the version of OpenSSL 3.0+, since the macro is a multi-line expression
 rather than a literal; an empty version stops configure instead of quietly
 compiling the keyed half out, unless `TSUBAKI_FORCE_OPENSSL_NOMAC` is set. The
 3.13 floor therefore pairs with 1.1.1 only, and 3.0+ needs 3.18+.
+`TSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely and leaves
+`tsubaki-tests` out of the build: the suites hash with the built-in algorithms,
+and that build has none.
 macOS needs Xcode 15 or newer.
 
 The language floor is C++17 and the default is C++20. `CMAKE_CXX_STANDARD` may

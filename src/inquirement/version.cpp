@@ -8,7 +8,9 @@
 #include <string>
 #include <thread>
 
+#if !defined(TSUBAKI_NOSSL)
 #include <openssl/crypto.h>
+#endif
 
 namespace tsubaki
 {
@@ -174,15 +176,17 @@ std::string openssl_ver_prober()
     return OpenSSL_version(OPENSSL_FULL_VERSION_STRING);
 #elif defined(OPENSSL_VERSION_STRING)
     return OpenSSL_version(OPENSSL_VERSION_STRING);
-#else
+#elif !defined(TSUBAKI_NOSSL)
     // 1.1.1 knows this argument as OPENSSL_VERSION, without the _STRING suffix.
     return OpenSSL_version(OPENSSL_VERSION);
+#else
+    return "(Built without OpenSSL)";
 #endif
 }
 
 std::string builtin_mac_prober()
 {
-#if defined(TSUBAKI_OPENSSL_NOMAC)
+#if defined(TSUBAKI_SSL_NOMAC) || defined(TSUBAKI_NOSSL)
     return "no";
 #else
     return "yes";

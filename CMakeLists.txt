@@ -30,31 +30,38 @@ include(GNUInstallDirs)
 
 # ---- OpenSSL ----------------------------------------------------------------
 
-# Homebrew keeps OpenSSL outside the default search path on macOS.
-if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
-    foreach(_keg "/opt/homebrew/opt/openssl@3" "/usr/local/opt/openssl@3")
-        if(EXISTS "${_keg}/include/openssl/evp.h")
-            set(OPENSSL_ROOT_DIR "${_keg}")
-            break()
-        endif()
-    endforeach()
-endif()
+# Development-only: no OpenSSL headers, no libcrypto. The sources still need
+# TSUBAKI_NOSSL guards of their own.
+option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
 
-# No version floor: below 3.0 the <openssl/core_names.h> and EVP_MAC paths are
-# expected to be compiled out behind TSUBAKI_OPENSSL_NOMAC, injected below.
-find_package(OpenSSL REQUIRED)
+if(NOT TSUBAKI_NOSSL)
+    # Homebrew keeps OpenSSL outside the default search path on macOS.
+    if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
+        foreach(_keg "/opt/homebrew/opt/openssl@3" "/usr/local/opt/openssl@3")
+            if(EXISTS "${_keg}/include/openssl/evp.h")
+                set(OPENSSL_ROOT_DIR "${_keg}")
+                break()
+            endif()
+        endforeach()
+    endif()
 
-# FindOpenSSL derives OPENSSL_VERSION from OPENSSL_VERSION_NUMBER, which
-# LibreSSL pins to 0x20000000 and reports as "2.0.0"; the header is the only
-# place that names LibreSSL.
-file(STRINGS "${OPENSSL_INCLUDE_DIR}/openssl/opensslv.h" _tsubaki_libressl
-     REGEX "^#[\t ]*define[\t ]+LIBRESSL_VERSION_NUMBER")
-if(_tsubaki_libressl)
-    message(FATAL_ERROR
-        "LibreSSL provides no EVP_MAC; install OpenSSL 3.0 or newer and point "
-        "OPENSSL_ROOT_DIR at it.")
+    # No version floor: below 3.0 the <openssl/core_names.h> and EVP_MAC paths
+    # are expected to be compiled out behind TSUBAKI_SSL_NOMAC, injected
+    # below.
+    find_package(OpenSSL REQUIRED)
+
+    # FindOpenSSL derives OPENSSL_VERSION from OPENSSL_VERSION_NUMBER, which
+    # LibreSSL pins to 0x20000000 and reports as "2.0.0"; the header is the
+    # only place that names LibreSSL.
+    file(STRINGS "${OPENSSL_INCLUDE_DIR}/openssl/opensslv.h" _tsubaki_libressl
+         REGEX "^#[\t ]*define[\t ]+LIBRESSL_VERSION_NUMBER")
+    if(_tsubaki_libressl)
+        message(FATAL_ERROR
+            "LibreSSL provides no EVP_MAC; install OpenSSL 3.0 or newer and "
+            "point OPENSSL_ROOT_DIR at it.")
+    endif()
+    unset(_tsubaki_libressl)
 endif()
-unset(_tsubaki_libressl)
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
@@ -167,18 +174,21 @@ target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSIO
 # EVP_MAC and <openssl/core_names.h> arrived in 3.0. The option forces the same
 # path on a newer OpenSSL, so linux-gcc-nomac-debug can exercise it anywhere.
 option(TSUBAKI_FORCE_OPENSSL_NOMAC
-       "Define TSUBAKI_OPENSSL_NOMAC even with OpenSSL 3.0 or newer" OFF)
+       "Define TSUBAKI_SSL_NOMAC even with OpenSSL 3.0 or newer" OFF)
 # Before 3.18 FindOpenSSL cannot parse 3.0+'s OPENSSL_VERSION_NUMBER, which is
 # an expression rather than a literal, so an empty version would silently take
 # the NOMAC path on a modern OpenSSL.
-if(NOT OPENSSL_VERSION AND NOT TSUBAKI_FORCE_OPENSSL_NOMAC)
+if(NOT TSUBAKI_NOSSL AND NOT OPENSSL_VERSION
+   AND NOT TSUBAKI_FORCE_OPENSSL_NOMAC)
     message(FATAL_ERROR
         "FindOpenSSL reported no version; reading OpenSSL 3.0+ needs CMake "
         "3.18 or newer. Set TSUBAKI_FORCE_OPENSSL_NOMAC=ON to build without "
         "the keyed algorithms.")
 endif()
-if(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
-    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_OPENSSL_NOMAC)
+if(TSUBAKI_NOSSL)
+    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOSSL)
+elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
+    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_SSL_NOMAC)
 endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then
@@ -193,12 +203,14 @@ target_include_directories(tsubaki_core PUBLIC
 
 # ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).
+if(NOT TSUBAKI_NOSSL)
+    target_link_libraries(tsubaki_core PUBLIC OpenSSL::Crypto)
+endif()
 target_link_libraries(tsubaki_core PUBLIC
-    OpenSSL::Crypto
     Threads::Threads
     ${CMAKE_DL_LIBS})
 
-if(WIN32)
+if(WIN32 AND NOT TSUBAKI_NOSSL)
     # A static OpenSSL drags these in; nothing in tsubaki calls them directly.
     target_link_libraries(tsubaki_core PUBLIC ws2_32 crypt32 bcrypt)
 endif()
@@ -217,11 +229,15 @@ endif()
 # ---- tsubaki-tests ----------------------------------------------------------
 
 # On by default through include(CTest); pass -DBUILD_TESTING=OFF to build the
-# single release binary only.
+# single release binary only. A TSUBAKI_NOSSL build has neither the built-in
+# algorithms nor the OpenSSL the suites compare against, so the target is left
+# out instead of guarding every case on the macro.
 
 include(CTest)
 
-if(BUILD_TESTING)
+if(TSUBAKI_NOSSL)
+    message(STATUS "TSUBAKI_NOSSL: tsubaki-tests is not built")
+elseif(BUILD_TESTING)
     add_executable(tsubaki-tests
         tests/src/test_main.cpp
         tests/src/test_harness.cpp

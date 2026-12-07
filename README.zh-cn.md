@@ -98,8 +98,13 @@ FreeBSD 和其它 POSIX 手工配置：
 
 `linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
 代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
-本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_OPENSSL_NOMAC`，用新的
+本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_SSL_NOMAC`，用新的
 OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
+
+也有完全不装 OpenSSL 的构建：`linux-gcc-nossl-debug` 和 `linux-gcc-nossl-release`
+打开 `TSUBAKI_NOSSL`，CMake 跳过 OpenSSL，也不构建测试。剩下的空壳只能跑动态
+provider，其余部分由别的预设和 CI 保证。这两个预设主要供作者自用；用户也能用，
+只是大多数人没必要。
 
 有三个预设把 `CMAKE_CXX_STANDARD` 钉在 17：标准库里没有 `std::osyncstream`，于是
 改编译手写的回退实现——`linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` 和

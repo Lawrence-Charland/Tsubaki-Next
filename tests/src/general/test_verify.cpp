@@ -139,7 +139,7 @@ void test_verify(tsubakit::test_instance &test)
 
     name = "keyed algorithms: right key Changed 0, wrong key Changed 1, no key "
            "exit 64";
-#if defined(TSUBAKI_OPENSSL_NOMAC)
+#if defined(TSUBAKI_SSL_NOMAC)
     skip(test, ++label, name, no_mac_reason);
 #else
     const auto keyed = root / "keyed.txt";

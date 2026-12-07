@@ -454,7 +454,7 @@ tsubaki sum sha256 . -e build -l old.txt
 `wmain` 拿到 UTF-16 命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统
 边界上转回 UTF-16，清单里的路径在所有平台上都写成正斜杠。OpenSSL 没有下限：
 `EVP_MAC` 和 `<openssl/core_names.h>` 是 3.0 才有的，`find_package` 报出更老的
-版本时 CMake 定义 `TSUBAKI_OPENSSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
+版本时 CMake 定义 `TSUBAKI_SSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
 `checksum_file_key()` 不再存在，help、`algo` 和 `-a` 也不再列 MAC。这条路径对准的是
 OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容路径，不推荐新
 部署。`TSUBAKI_FORCE_OPENSSL_NOMAC=ON` 在更新的 OpenSSL 上走同一条路径，
@@ -464,7 +464,9 @@ OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容
 include 才失败。CMake 3.18 之前的 `FindOpenSSL` 读不出 OpenSSL 3.0+
 的版本号（那个宏是多行表达式，不是字面量）；版本号为空时 configure 直接报错，
 不会再悄悄把密钥那一半编译掉，除非显式给了 `TSUBAKI_FORCE_OPENSSL_NOMAC`。所以
-3.13 这个下限只配 1.1.1 用，3.0+ 要 3.18 以上。macOS 需要 Xcode 15 及以上。
+3.13 这个下限只配 1.1.1 用，3.0+ 要 3.18 以上。`TSUBAKI_NOSSL=ON` 则整个跳过
+`find_package(OpenSSL)`，`tsubaki-tests` 也不构建：测试套件要用内建算法，而那个
+构建里一个都没有。macOS 需要 Xcode 15 及以上。
 
 语言下限是 C++17，默认是 C++20。`CMAKE_CXX_STANDARD` 可以取 17、20、23 或 26，
 更低的直接让 configure 报错。`tsubaki::osyncstream` 在 C++20 以上就是

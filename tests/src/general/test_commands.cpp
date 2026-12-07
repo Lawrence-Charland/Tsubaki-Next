@@ -54,7 +54,7 @@ void test_key_lengths(tsubakit::test_instance &test)
     tsubakit::section("Key lengths");
     const std::string name =
         "BLAKE2 key limits: 32/64 bytes pass, 33/65 bytes exit 64";
-#if defined(TSUBAKI_OPENSSL_NOMAC)
+#if defined(TSUBAKI_SSL_NOMAC)
     skip(test, ++label, name, no_mac_reason);
 #else
     const auto &root = test.root();
@@ -87,7 +87,7 @@ void test_key_files(tsubakit::test_instance &test)
 {
     test_label label("KEYFILE");
     tsubakit::section("Key files");
-#if defined(TSUBAKI_OPENSSL_NOMAC)
+#if defined(TSUBAKI_SSL_NOMAC)
     skip(test, ++label, "key files for keyed algorithms", no_mac_reason);
 #else
     const auto &root = test.root();

@@ -39,11 +39,15 @@ namespace tsubaki
     X(blake2s256_mac, "BLAKE2SMAC", nullptr, 32)
 
 // Join the 'none', digest list and mac list into a whole list.
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_NOSSL)
+#if !defined(TSUBAKI_SSL_NOMAC)
 #define ALGORITHM_LIST(X)                                                      \
     ALGORITHM_LIST_DIGEST(X) ALGORITHM_LIST_MAC(X) X(none, , , )
 #else
 #define ALGORITHM_LIST(X) ALGORITHM_LIST_DIGEST(X) X(none, , , )
+#endif
+#else
+#define ALGORITHM_LIST(X) X(none, , , )
 #endif
 
 // Algorithm enumeration
@@ -74,7 +78,7 @@ inline constexpr std::string_view none_checksum = "<NONE>";
 checksum_result checksum_file(const std::filesystem::path &path,
                               algorithm algo);
 
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
 checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo);
 #endif
@@ -83,5 +87,4 @@ bool is_keyed(const algorithm &alg);
 
 bool check_key_validity(const std::string &key, const algorithm &alg);
 } // namespace tsubaki
-
 #endif

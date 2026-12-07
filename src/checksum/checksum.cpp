@@ -16,15 +16,18 @@
 #include <unistd.h>
 #endif
 #include <memory>
+#if !defined(TSUBAKI_NOSSL)
 #include <openssl/evp.h>
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC)
 #include <openssl/core_names.h>
 #include <openssl/params.h>
+#endif
 #endif
 #include <vector>
 
 namespace
 {
+#if !defined(TSUBAKI_NOSSL)
 const EVP_MD *digest_for(tsubaki::algorithm algo)
 {
     switch (algo)
@@ -38,6 +41,7 @@ const EVP_MD *digest_for(tsubaki::algorithm algo)
         return nullptr;
     }
 }
+#endif
 
 // Keyed hashes all go through EVP_MAC: HMAC keeps its digest in a parameter,
 // keyed BLAKE2 is a MAC algorithm of its own.
@@ -49,7 +53,7 @@ struct mac_spec
 
 mac_spec mac_for(tsubaki::algorithm algo)
 {
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (algo)
     {
 #define GEN_MAC_FOR(name, dotname, dotdigest, x)                               \
@@ -120,7 +124,7 @@ std::error_code stream_file(const std::filesystem::path &path, Update &&update)
 
 size_t max_key_length(const tsubaki::algorithm &alg)
 {
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (alg)
     {
 #define GEN_MAX_KEYLEN(name, x, y, length)                                     \
@@ -155,7 +159,7 @@ std::string_view alg_to_str(const algorithm &alg)
 
 bool is_keyed(const algorithm &alg)
 {
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (alg)
     {
 #define GEN_IS_KEYED(name, x, y, z) case algorithm::name:
@@ -176,6 +180,7 @@ bool check_key_validity(const std::string &key, const algorithm &alg)
     return !key.empty() && (limit == 0 || key.size() <= limit);
 }
 
+#if !defined(TSUBAKI_NOSSL)
 checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
 {
     if (algo == algorithm::none)
@@ -207,7 +212,7 @@ checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
     return to_hex(digest, digest_len);
 }
 
-#if !defined(TSUBAKI_OPENSSL_NOMAC)
+#if !defined(TSUBAKI_SSL_NOMAC)
 checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo)
 {
@@ -256,6 +261,13 @@ checksum_result checksum_file_key(const std::filesystem::path &path,
         return crypto_failure();
 
     return to_hex(out, out_len);
+}
+#else
+#endif
+#else
+checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
+{
+    return std::string(none_checksum);
 }
 #endif
 } // namespace tsubaki
