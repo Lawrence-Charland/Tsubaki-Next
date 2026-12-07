@@ -157,7 +157,7 @@ checksum_result checksum_api::calc(const std::filesystem::path &target) const
         return std::make_error_code(std::errc::invalid_argument);
     if (algo != algorithm::dynamic)
     {
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
+#if !defined(TSUBAKI_NOMAC) && !defined(TSUBAKI_NOSSL)
         if (keyed())
             return checksum_file_key(target, key, algo);
 #endif

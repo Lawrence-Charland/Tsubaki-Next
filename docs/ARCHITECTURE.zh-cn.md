@@ -207,7 +207,9 @@ std::vector<error_entry> take_errors();
 `include/checksum.hpp` 里的 `ALGORITHM_LIST` 是唯一的内建名字清单，分成
 `ALGORITHM_LIST_DIGEST` 和 `ALGORITHM_LIST_MAC`，好让一行顺带记下算法自己需要的
 东西。每行四个字段：枚举名、`EVP_MAC` 名字、它的摘要参数、密钥长度上限；摘要行的
-后三个留空，`ALGORITHM_LIST` 自己补上 `none`。同一批行生成 `algorithm` 枚举和
+后三个留空。`ALGORITHM_LIST` 本身无条件定义，开头就是 `none`，两份子清单则在
+`TSUBAKI_NOSSL` 下展开为空（`ALGORITHM_LIST_MAC` 还额外受 `TSUBAKI_NOMAC`
+控制），所以一份定义就覆盖所有构建。同一批行生成 `algorithm` 枚举和
 `mapper`（字面量向量，`str_to_alg()` 与 `alg_to_str()` 在这里查找）。基于它们的
 辅助函数——`str_to_alg()`、`alg_to_str()`、`is_keyed()`、`check_key_validity()`，
 以及只在本文件使用的 `max_key_length()`——都定义在 `src/checksum/checksum.cpp`，和
@@ -454,7 +456,7 @@ tsubaki sum sha256 . -e build -l old.txt
 `wmain` 拿到 UTF-16 命令行后转成 UTF-8，程序内部一律用 UTF-8；路径只在文件系统
 边界上转回 UTF-16，清单里的路径在所有平台上都写成正斜杠。OpenSSL 没有下限：
 `EVP_MAC` 和 `<openssl/core_names.h>` 是 3.0 才有的，`find_package` 报出更老的
-版本时 CMake 定义 `TSUBAKI_SSL_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
+版本时 CMake 定义 `TSUBAKI_NOMAC`，密钥那一半整个编译掉——算法枚举只剩摘要，
 `checksum_file_key()` 不再存在，help、`algo` 和 `-a` 也不再列 MAC。这条路径对准的是
 OpenSSL 1.1.1（1.1.0 没有 SHA-3）；1.1.1 已经 EOL，所以它只是兼容路径，不推荐新
 部署。`TSUBAKI_FORCE_OPENSSL_NOMAC=ON` 在更新的 OpenSSL 上走同一条路径，

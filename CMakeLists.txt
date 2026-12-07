@@ -46,7 +46,7 @@ if(NOT TSUBAKI_NOSSL)
     endif()
 
     # No version floor: below 3.0 the <openssl/core_names.h> and EVP_MAC paths
-    # are expected to be compiled out behind TSUBAKI_SSL_NOMAC, injected
+    # are expected to be compiled out behind TSUBAKI_NOMAC, injected
     # below.
     find_package(OpenSSL REQUIRED)
 
@@ -174,7 +174,7 @@ target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSIO
 # EVP_MAC and <openssl/core_names.h> arrived in 3.0. The option forces the same
 # path on a newer OpenSSL, so linux-gcc-nomac-debug can exercise it anywhere.
 option(TSUBAKI_FORCE_OPENSSL_NOMAC
-       "Define TSUBAKI_SSL_NOMAC even with OpenSSL 3.0 or newer" OFF)
+       "Define TSUBAKI_NOMAC even with OpenSSL 3.0 or newer" OFF)
 # Before 3.18 FindOpenSSL cannot parse 3.0+'s OPENSSL_VERSION_NUMBER, which is
 # an expression rather than a literal, so an empty version would silently take
 # the NOMAC path on a modern OpenSSL.
@@ -188,7 +188,7 @@ endif()
 if(TSUBAKI_NOSSL)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOSSL)
 elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
-    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_SSL_NOMAC)
+    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOMAC)
 endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then

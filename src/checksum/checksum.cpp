@@ -18,7 +18,7 @@
 #include <memory>
 #if !defined(TSUBAKI_NOSSL)
 #include <openssl/evp.h>
-#if !defined(TSUBAKI_SSL_NOMAC)
+#if !defined(TSUBAKI_NOMAC)
 #include <openssl/core_names.h>
 #include <openssl/params.h>
 #endif
@@ -53,7 +53,6 @@ struct mac_spec
 
 mac_spec mac_for(tsubaki::algorithm algo)
 {
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (algo)
     {
 #define GEN_MAC_FOR(name, dotname, dotdigest, x)                               \
@@ -63,7 +62,6 @@ mac_spec mac_for(tsubaki::algorithm algo)
 #undef GEN_MAC_FOR
     default:;
     }
-#endif
     return {nullptr, nullptr};
 }
 
@@ -124,7 +122,6 @@ std::error_code stream_file(const std::filesystem::path &path, Update &&update)
 
 size_t max_key_length(const tsubaki::algorithm &alg)
 {
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (alg)
     {
 #define GEN_MAX_KEYLEN(name, x, y, length)                                     \
@@ -134,7 +131,6 @@ size_t max_key_length(const tsubaki::algorithm &alg)
 #undef GEN_MAX_KEYLEN
     default:;
     }
-#endif
     return 0;
 }
 } // namespace
@@ -159,16 +155,15 @@ std::string_view alg_to_str(const algorithm &alg)
 
 bool is_keyed(const algorithm &alg)
 {
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
     switch (alg)
     {
-#define GEN_IS_KEYED(name, x, y, z) case algorithm::name:
+#define GEN_IS_KEYED(name, x, y, z)                                            \
+    case algorithm::name:                                                      \
+        return true;
         ALGORITHM_LIST_MAC(GEN_IS_KEYED)
 #undef GEN_IS_KEYED
-        return true;
     default:;
     }
-#endif
     return false;
 }
 
@@ -212,7 +207,7 @@ checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
     return to_hex(digest, digest_len);
 }
 
-#if !defined(TSUBAKI_SSL_NOMAC)
+#if !defined(TSUBAKI_NOMAC)
 checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo)
 {

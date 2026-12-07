@@ -237,9 +237,12 @@ exclude that is the scanned directory itself, or a parent of it, matches nothing
 names, split into `ALGORITHM_LIST_DIGEST` and `ALGORITHM_LIST_MAC` so a row can
 also carry what the algorithm needs. Each row has four fields: the enum name,
 the `EVP_MAC` name, its digest parameter, and the maximum key length; digest
-rows leave the last three empty, and `ALGORITHM_LIST` appends `none` itself.
-The same rows generate the `algorithm` enum and `mapper` (the literal vector
-that `str_to_alg()` and `alg_to_str()` index). The helpers built on them —
+rows leave the last three empty. `ALGORITHM_LIST` itself is unconditional and
+leads with `none`, while the two halves expand to nothing under
+`TSUBAKI_NOSSL` (`ALGORITHM_LIST_MAC` also under `TSUBAKI_NOMAC`), so one
+definition covers every build. The same rows generate the `algorithm` enum and
+`mapper` (the literal vector that `str_to_alg()` and `alg_to_str()` index). The
+helpers built on them —
 `str_to_alg()`, `alg_to_str()`, `is_keyed()`, `check_key_validity()` and the
 file-local `max_key_length()` — are defined in `src/checksum/checksum.cpp`,
 next to `digest_for()` and `mac_for()`. A digest row expands to `EVP_<name>()`,
@@ -544,7 +547,7 @@ used everywhere inside; a path crosses back to UTF-16 only at the filesystem
 boundary, and a manifest path is written with forward slashes on every
 platform. OpenSSL has no floor. `EVP_MAC` and `<openssl/core_names.h>` arrived
 in 3.0, so when `find_package` reports anything older, CMake defines
-`TSUBAKI_SSL_NOMAC` and the keyed half is compiled out: the algorithm enum
+`TSUBAKI_NOMAC` and the keyed half is compiled out: the algorithm enum
 keeps only the digests, `checksum_file_key()` disappears, and the help, `algo`
 and `-a` outputs stop naming the MACs. OpenSSL 1.1.1 is what that path targets
 (1.1.0 lacks SHA-3); it is end-of-life, so it is a compatibility path, not a

@@ -16,9 +16,6 @@
 “和记录相比变了没有”，`cmp` 回答“两次之间具体变了什么”，两者可以接力：先用
 `verify` 刷新，再用 `cmp` 和旧清单细比。
 
-它是旧版 [Tsubaki](https://github.com/Lawrence-Charland/Tsubaki) 的精神续作，但
-不是功能超集：缺什么见[与旧版 Tsubaki 的关系](#与旧版-tsubaki-的关系)。
-
 ## 快速开始
 
 部分平台提供预编译二进制，从
@@ -29,6 +26,9 @@
 给出完整的算法集；1.1.1 也能构建，只是没有密钥哈希：
 
 ```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+git submodule update --init
 cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 ```
@@ -98,7 +98,7 @@ FreeBSD 和其它 POSIX 手工配置：
 
 `linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
 代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
-本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_SSL_NOMAC`，用新的
+本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_NOMAC`，用新的
 OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
 完全不装 OpenSSL、只跑动态 provider 的构建也可以，见[构建系统](docs/ARCHITECTURE.zh-cn.md#构建系统)。
@@ -122,7 +122,7 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
 - [架构](docs/ARCHITECTURE.zh-cn.md)：模块划分、线程模型、数据流
 
-每条规则在这些文档里只有一个归属——面向用户的行为在用法，模块契约在 provider
+每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，模块契约在 provider
 契约，实现细节在架构——其它文档只做链接。
 
 文档与程序实际行为不一致时，以文档的解释为准，而不是程序的实际行为；作者保留
@@ -130,41 +130,56 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
 ## 与旧版 Tsubaki 的关系
 
-旧版用 C++17 和 OpenSSL，一个二进制里装着三种模式——计算校验和、查找重复文件、
-比较两份结果，仓库现已归档。重写后模式变成子命令，清单变成能回喂的中间产物，
-算法从编译期列表变成可加载的模块。
+本项目是旧版 [Tsubaki](https://github.com/Lawrence-Charland/Tsubaki) 的精神续作。
+旧版用 C++17 和 OpenSSL，一个源文件里装着三种模式——计算校验和、查找重复文件、
+比较两份结果，仓库现已归档。
+
+重写后代码高度模块化：扫描、哈希、provider 和子命令各占一层，输入统一成任务流
+送进工作线程，旧版那个什么都装的 `file_list` 已不存在。
+
+功能上的对比：
 
 - 旧版仅支持 `Linux` 平台，该重写版支持主流的 `POSIX` 平台及 `Windows 10+`。
 
 - 旧版对清单格式没有契约，新版的清单的非注释行对齐 GNU coreutils 的识别格式。
 
-- 旧版的算法支持列表是固定的，新版具有动态扩展能力。
+- 旧版只有 `md5`、`sha1`、`sha256`、`sha512` 四种摘要；新版光是内建摘要的数量就
+  远超旧版，还多了密钥哈希，算法表也能由 provider 动态扩展。名字冻结，不会删改。
 
-- 去重模式不再单列；按大小过滤、`--test` 预演、`--balance` 排序和
-  `stdin-plain-list` 没有保留；纯路径列表要写成 `<NONE> <路径>` 或走 `-l`。
+- 新增 `verify` 与 `algo` 两个子命令：前者按清单里的 `Algorithm:` 头重算，报出
+  `Changed`/`Unsure`，有差异就退 2；旧版只能重算一遍再用 `cmp` 比两份清单。后者
+  说明单个算法的摘要长度和密钥规则。另有 `-V` 版本号与 `-C` 补全词表。
+
+- 去重模式不再单列；按大小过滤、`--focus`、`--plain-list`、`--test` 预演、
+  `--balance` 排序、`--buffer-size`/`--max-buffer-size` 和 `stdin-plain-list`
+  都没有保留；纯路径列表要写成 `<NONE> <路径>`，给 `-` 或放进 `-l` 的文件。
+  多线程改为默认用硬件并发数，旧版只在总大小超过 1 GiB 时才开，默认还是单线程。
 
 - 旧版 `sum` 的命令行多半不用改：`sum <算法> <路径>` 的顺序没变，`--exclude`、
   `-v`、`--force-rescan` 与 `--allow-symlinks` 原样有效；`--thd-amount`
   改叫 `--thread`，读列表的 `stdin` 换成 `-`。
+
+- 报告字段与退出码成了契约：字段名冻结，旧版只把它当排版；错误条目改成统一的
+  `Value`/`Message`/`Operation` 三段。退出码从 0/1 扩到 sysexits 的
+  64/66/70/73、`verify` 的 2，以及中断的 130 和 250。
 
 - 大部分情况下，清单两边可以互读，只有报告块的字段换了名字。
 
 名字是旧版就定下的，取自《四月是你的谎言》里的泽部椿（Sawabe Tsubaki），
 纯纯个人喜好，和校验和没有关系。
 
-## 状态
+## 测试
 
-个人项目，单作者维护；暂时没有添加安全审计，也没有模糊测试。
-测试一定覆盖基础行为、provider ABI 契约和内建算法的差分；测试程序自身的用法和
-输出不做稳定性保证。两个不变量：清单行与 coreutils 一致，报告键名冻结。内建算法
-全部走 OpenSSL；动态 provider 是第三方代码，用之前先用 `tsubaki algo` 看它的
-来源和脚本。
+个人项目，单作者维护。测试覆盖基础行为、provider ABI 契约和内建算法的差分对拍。
 
 测试二进制用 `-DBUILD_TESTING=ON` 构建，用 `ctest` 运行。
 
-`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`main` 常在
-打版本号时从 `dev` 快进过来，所以一个发布通常对应从 `main` 构建出来的东西。
-看进展用 `dev`，要发布用 `main`。
+测试程序自身的用法和输出不做稳定性保证。暂时还没有安全审计和模糊测试。
+
+`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`main` 不同，
+每次推送和 PR 都过 GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时
+从 `dev` 快进过来，所以一个发布通常对应从 `main` 构建出来的东西。看进展用
+`dev`，要发布用 `main`。
 
 ## 许可证
 

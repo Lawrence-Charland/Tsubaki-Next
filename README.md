@@ -21,11 +21,6 @@ compares two manifests, and `algo` describes a single algorithm.
 `cmp` answers "what exactly changed between two runs?", and they chain: refresh
 with `verify`, then compare the result against the old manifest with `cmp`.
 
-It is the spiritual successor of the original
-[Tsubaki](https://github.com/Lawrence-Charland/Tsubaki), but not a feature
-superset: what is missing is listed under
-[Relationship to the original Tsubaki](#relationship-to-the-original-tsubaki).
-
 ## Quick start
 
 Prebuilt binaries for some platforms are available from the
@@ -38,6 +33,9 @@ the default), OpenSSL and Ninja. OpenSSL 3.0 or newer gives the full algorithm
 set; 1.1.1 also works, without the keyed algorithms:
 
 ```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+git submodule update --init
 cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 ```
@@ -118,7 +116,7 @@ On FreeBSD and the other POSIX systems, configure by hand:
 `linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
 same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
 and UndefinedBehaviorSanitizer to the Debug build for local runs.
-`linux-gcc-nomac-debug` forces `TSUBAKI_SSL_NOMAC` on, so the code path
+`linux-gcc-nomac-debug` forces `TSUBAKI_NOMAC` on, so the code path
 taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
 builds against a real 1.1.1w.
 
@@ -151,7 +149,7 @@ vanish without a word.
 - [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data
   flow
 
-Each rule has one home across these documents — user-visible behaviour in
+Each rule usually has one home across these documents — user-visible behaviour in
 Usage, the module contract in Provider contract, and the implementation in
 Architecture — and the other documents link to it.
 
@@ -160,11 +158,17 @@ not the program's actual behavior; the author reserves the right to change them.
 
 ## Relationship to the original Tsubaki
 
-The original was written in C++17 against OpenSSL and packed three modes into
-one binary — computing checksums, finding duplicates, and comparing two result
-files; that repository is now archived. The rewrite turned modes into
-subcommands, the manifest into an intermediate that can be fed back, and
-algorithms from a compile-time list into loadable modules.
+This project is the spiritual successor of the original
+[Tsubaki](https://github.com/Lawrence-Charland/Tsubaki). The original was
+written in C++17 against OpenSSL and packed three modes into one source file —
+computing checksums, finding duplicates, and comparing two result files; that
+repository is now archived.
+
+The rewrite is modular: scanning, hashing, providers and the subcommands each
+sit in their own layer, input reaches the workers as a task stream, and the
+original's catch-all `file_list` is gone.
+
+A feature comparison:
 
 - The original supported only `Linux`; the rewrite supports the mainstream
   `POSIX` platforms and `Windows 10+`.
@@ -172,16 +176,33 @@ algorithms from a compile-time list into loadable modules.
 - The original had no manifest format contract; in the rewrite, non-comment
   manifest lines match the format GNU coreutils recognizes.
 
-- The original's algorithm list was fixed; the rewrite extends it dynamically.
+- The original had four digests — `md5`, `sha1`, `sha256` and `sha512`; the
+  rewrite's built-in digests alone far outnumber them, it adds keyed hashes,
+  and providers can extend the list. The built-in names are frozen: none is
+  removed or renamed.
 
-- There is no separate deduplication mode; size filtering, `--test` dry runs,
-  `--balance` sorting and `stdin-plain-list` are gone; a plain path list must
-  be written as `<NONE> <path>` or passed with `-l`.
+- Two subcommands are new: `verify` re-hashes against the manifest's
+  `Algorithm:` header and reports `Changed`/`Unsure`, exiting 2 when there is
+  a difference, where the original had to re-hash and compare two manifests
+  with `cmp`; `algo` describes a single algorithm's digest length and key
+  rules. `-V` prints the version and `-C` a completion word list.
+
+- There is no separate deduplication mode; size filtering, `--focus`,
+  `--plain-list`, `--test` dry runs, `--balance` sorting,
+  `--buffer-size`/`--max-buffer-size` and `stdin-plain-list` are gone; a plain
+  path list must be written as `<NONE> <path>`, given to `-` or placed in a
+  file passed to `-l`. Threads now default to the hardware concurrency; the
+  original only started them above 1 GiB total and defaulted to one.
 
 - Most old `sum` command lines still work: the order of
   `sum <algorithm> <paths>` is unchanged, and `--exclude`, `-v`,
   `--force-rescan` and `--allow-symlinks` keep their names; `--thd-amount`
   became `--thread`, and the `stdin` positional became `-`.
+
+- The report fields and exit codes became a contract: field names are frozen,
+  where the original treated the block as layout; error entries became the
+  uniform `Value`/`Message`/`Operation` lines. Exit codes grew from 0/1 to the
+  sysexits 64/66/70/73, `verify`'s 2, and 130/250 on interrupt.
 
 - In most cases, the manifests are readable by either version; only the report
   fields were renamed.
@@ -189,23 +210,22 @@ algorithms from a compile-time list into loadable modules.
 The name predates the rewrite: it comes from Tsubaki Sawabe in _Your Lie in
 April_ — purely personal preference — which has nothing to do with checksumming.
 
-## Status
+## Testing
 
-A single-author project; there has been no security audit, and no fuzzing
-has been added yet. The tests cover basic behavior, the provider ABI contract,
-and differential checks of the built-in algorithms. The test program's own
-usage and output are not guaranteed to stay stable. Two invariants stand:
-manifest lines match coreutils, and the report keys are frozen. The built-in
-algorithms all go through OpenSSL; dynamic providers are third-party code, so
-read a module's `Source:` line and its script with `tsubaki algo` before
-trusting it.
+A single-author project. The tests cover basic behavior, the provider ABI
+contract, and differential checks of the built-in algorithms.
 
 The test binary is built with `-DBUILD_TESTING=ON` and run with `ctest`.
 
+The test program's own usage and output are not guaranteed to stay stable, and
+there has been no security audit or fuzzing.
+
 `dev` is where the work happens: commits land as they are, sometimes untested,
-and a push to it starts no CI. `main` usually fast-forwards from `dev` when a
-version is tagged, so a release usually corresponds to a build from `main`.
-Follow the work on `dev`; build a release from `main`.
+and a push to it starts no CI. `main` is different: every push and pull request
+goes through GitHub Actions, building and testing the tree. `main` usually
+fast-forwards from `dev` when a version is tagged, so a release usually
+corresponds to a build from `main`. Follow the work on `dev`; build a release
+from `main`.
 
 ## License
 

@@ -186,7 +186,7 @@ std::string openssl_ver_prober()
 
 std::string builtin_mac_prober()
 {
-#if defined(TSUBAKI_SSL_NOMAC) || defined(TSUBAKI_NOSSL)
+#if defined(TSUBAKI_NOMAC) || defined(TSUBAKI_NOSSL)
     return "no";
 #else
     return "yes";

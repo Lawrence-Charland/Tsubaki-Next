@@ -123,7 +123,7 @@ std::string_view get_info_builtin(algorithm algo)
                "Key:        none\n"
                "Note:       SHA3-384 (FIPS 202). The sponge sized between\n"
                "            sha3_256 and sha3_512.";
-#if !defined(TSUBAKI_SSL_NOMAC)
+#if !defined(TSUBAKI_NOMAC)
     case algorithm::hmac_md5:
         return "Digest:     16 bytes\n"
                "Key:        any length\n"

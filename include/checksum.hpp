@@ -14,6 +14,7 @@
 namespace tsubaki
 {
 // enum name, EVP_MAC name, digest parameter, max key length
+#if !defined(TSUBAKI_NOSSL)
 #define ALGORITHM_LIST_DIGEST(X)                                               \
     X(md5, , , )                                                               \
     X(sha1, , , )                                                              \
@@ -29,7 +30,11 @@ namespace tsubaki
     X(sha3_512, , , )                                                          \
     X(blake2b512, , , )                                                        \
     X(blake2s256, , , )
+#else
+#define ALGORITHM_LIST_DIGEST(X)
+#endif
 
+#if !defined(TSUBAKI_NOSSL) && !defined(TSUBAKI_NOMAC)
 #define ALGORITHM_LIST_MAC(X)                                                  \
     X(hmac_md5, "HMAC", "MD5", 0)                                              \
     X(hmac_sha1, "HMAC", "SHA1", 0)                                            \
@@ -45,18 +50,13 @@ namespace tsubaki
     X(hmac_sha3_512, "HMAC", "SHA3-512", 0)                                    \
     X(blake2b512_mac, "BLAKE2BMAC", nullptr, 64)                               \
     X(blake2s256_mac, "BLAKE2SMAC", nullptr, 32)
+#else
+#define ALGORITHM_LIST_MAC(X)
+#endif
 
 // Join the 'none', digest list and mac list into a whole list.
-#if !defined(TSUBAKI_NOSSL)
-#if !defined(TSUBAKI_SSL_NOMAC)
 #define ALGORITHM_LIST(X)                                                      \
-    ALGORITHM_LIST_DIGEST(X) ALGORITHM_LIST_MAC(X) X(none, , , )
-#else
-#define ALGORITHM_LIST(X) ALGORITHM_LIST_DIGEST(X) X(none, , , )
-#endif
-#else
-#define ALGORITHM_LIST(X) X(none, , , )
-#endif
+    X(none, , , ) ALGORITHM_LIST_DIGEST(X) ALGORITHM_LIST_MAC(X)
 
 // Algorithm enumeration
 enum class algorithm
@@ -86,7 +86,7 @@ inline constexpr std::string_view none_checksum = "<NONE>";
 checksum_result checksum_file(const std::filesystem::path &path,
                               algorithm algo);
 
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
+#if !defined(TSUBAKI_NOMAC) && !defined(TSUBAKI_NOSSL)
 checksum_result checksum_file_key(const std::filesystem::path &path,
                                   const std::string &key, algorithm algo);
 #endif

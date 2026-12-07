@@ -175,7 +175,7 @@ void test_text_key(tsubakit::test_instance &test)
 {
     test_label label("TEXTKEY");
     tsubakit::section("Read a key file as text");
-#if defined(TSUBAKI_SSL_NOMAC)
+#if defined(TSUBAKI_NOMAC)
     skip(test, ++label, "key files read with --text", no_mac_reason);
 #else
     const auto &root = test.root();
