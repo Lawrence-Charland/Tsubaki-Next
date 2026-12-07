@@ -34,22 +34,11 @@ Subcommands:
   cmp       compare two manifests
   algo      print what an algorithm is and how to key it
 
-Built-in Algorithms:)HELP"
-#if !defined(TSUBAKI_NOSSL)
-    R"HELP(
-  none  md5  sha1  sha224  sha256  sha384  sha512  sha3_256  sha3_512
-  blake2b512  blake2s256)HELP"
-#else
-    R"HELP(
-  none)HELP"
-#endif
-#if !defined(TSUBAKI_SSL_NOMAC) && !defined(TSUBAKI_NOSSL)
-    R"HELP(
-  hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512
-  hmac_sha3_256  hmac_sha3_512  blake2b512_mac  blake2s256_mac)HELP"
-#endif
-    R"HELP(
-  (Try "{program} -a" to see the whole list, which includes dynamic providers.)
+Algorithms:
+  Built-in names depend on the build configuration, dynamic names on the
+  modules installed. "{program} -a" lists both, "{program} -V" shows the
+  build configuration. See USAGE.md (English) or USAGE.zh-cn.md (Chinese) to
+  install provider modules.
 
 General:
   -h, --help                  print this help
