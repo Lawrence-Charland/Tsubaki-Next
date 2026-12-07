@@ -50,6 +50,6 @@ void print_completion(std::ostream &os)
     auto completions = option_words();
     for (auto &comp : completions)
         os << comp << ' ';
-    os << std::endl;
+    os << '\n';
 }
 } // namespace tsubaki

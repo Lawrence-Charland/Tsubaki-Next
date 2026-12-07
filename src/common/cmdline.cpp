@@ -15,7 +15,7 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
         if (err.second == argparser::ap_result::invalid_arguments)
         {
             if (!ignore_redundant)
-                os << "Error: invalid argument: " << err.first << std::endl;
+                os << "Error: invalid argument: " << err.first << '\n';
             continue;
         }
         os << "Error: " << argparser::describe(err.second) << ": "
@@ -25,13 +25,13 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
             if (entry.explanations.empty())
                 return entry.name;
             return entry.explanations.at(0);
-        }() << std::endl;
+        }() << '\n';
     }
     if (hint)
     {
         const std::string self = from_fs_path(
             to_fs_path(std::string(cmdline.argv_zero())).filename());
-        os << "Try '" << self << " --help' for more information." << std::endl;
+        os << "Try '" << self << " --help' for more information." << '\n';
     }
 }
 

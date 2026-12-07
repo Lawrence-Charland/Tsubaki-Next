@@ -34,57 +34,57 @@ void work_result::print(std::ostream &os, bool in_details)
 {
     os << "# ---------- Summary ----------\n";
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Algorithm:" << algorithm_name << std::endl;
+       << "Algorithm:" << algorithm_name << '\n';
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Processed:" << success + failed << std::endl;
+       << "Processed:" << success + failed << '\n';
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Hashed:" << success << std::endl;
+       << "Hashed:" << success << '\n';
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Failed:" << failed << std::endl;
+       << "Failed:" << failed << '\n';
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Not hashed:" << unprocessed << std::endl;
+       << "Not hashed:" << unprocessed << '\n';
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
        << "Duration:" << std::chrono::duration<double>(duration).count()
-       << " seconds" << std::endl;
+       << " seconds" << '\n';
     if (verify)
     {
         os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-           << "Changed:" << changed.size() << std::endl;
+           << "Changed:" << changed.size() << '\n';
         if (in_details)
         {
             if (!changed.empty())
             {
-                os << "#\n# Changed files:" << std::endl;
+                os << "#\n# Changed files:" << '\n';
                 for (auto &files : changed)
                     os << "# " << shown_name(from_fs_path(files.p))
-                       << std::endl;
+                       << '\n';
                 os << "#\n";
             }
         }
         os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-           << "Unsure:" << unsure.size() << std::endl;
+           << "Unsure:" << unsure.size() << '\n';
         if (in_details)
         {
             if (!unsure.empty())
             {
-                os << "#\n# Unsure files:" << std::endl;
+                os << "#\n# Unsure files:" << '\n';
                 for (auto &files : unsure)
                     os << "# " << shown_name(from_fs_path(files.p))
-                       << std::endl;
+                       << '\n';
                 os << "#\n";
             }
         }
     }
     os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-       << "Errors:" << errors.size() << std::endl;
+       << "Errors:" << errors.size() << '\n';
     if (interrupted)
         os << "#\n# Warning: The process was interrupted halfway through."
-           << std::endl;
+           << '\n';
     if (!in_details || errors.empty())
         return;
-    os << "#\n# Error messages:" << std::endl;
+    os << "#\n# Error messages:" << '\n';
     for (auto &it : errors)
-        os << "# " << it << std::endl;
+        os << "# " << it << '\n';
 }
 
 namespace
@@ -278,7 +278,7 @@ work_result work_manager::run(unsigned thread_count)
     }
     workers.reserve(thread_count);
     auto steady_start = std::chrono::steady_clock::now();
-    os << "# tsubaki checksum result" << std::endl;
+    os << "# tsubaki checksum result" << '\n';
     for (unsigned i = 0; i < thread_count; ++i)
         workers.emplace_back(&work_manager::worker, this, verify);
     progress = std::thread(&work_manager::printer, this);

@@ -292,7 +292,7 @@ bool openssl_has_evp_mac(tsubakit::test_instance &test)
 int run_differential(const char *argv0, const std::string &)
 {
     tsubakit::test_instance test(argv0);
-    std::cout << "tsubaki: " << argv0 << std::endl;
+    std::cout << "tsubaki: " << argv0 << '\n';
 
     std::set<std::string> tools;
     for (const auto &algo : algorithms)
@@ -303,7 +303,7 @@ int run_differential(const char *argv0, const std::string &)
     {
         const auto line = version_of(test, tool);
         if (shown.insert(line).second)
-            std::cout << "reference: " << line << std::endl;
+            std::cout << "reference: " << line << '\n';
     }
 
     size_t matched = 0;
@@ -337,7 +337,7 @@ int run_differential(const char *argv0, const std::string &)
         {
             std::cout << "  " << yellow << "SKIP" << reset << "  " << std::left
                       << std::setw(16) << algo.name << "built without EVP_MAC"
-                      << std::endl;
+                      << '\n';
             ++skipped;
             continue;
         }
@@ -351,7 +351,7 @@ int run_differential(const char *argv0, const std::string &)
                       << (openssl_problem
                               ? std::string("openssl has no EVP_MAC")
                               : std::string(algo.tool) + " not found")
-                      << std::endl;
+                      << '\n';
             ++skipped;
             continue;
         }
@@ -359,7 +359,7 @@ int run_differential(const char *argv0, const std::string &)
         if (reference(test, algo, samples.front().second, why).empty())
         {
             std::cout << "  " << yellow << "SKIP" << reset << "  " << std::left
-                      << std::setw(16) << algo.name << why << std::endl;
+                      << std::setw(16) << algo.name << why << '\n';
             ++skipped;
             continue;
         }
@@ -411,14 +411,14 @@ int run_differential(const char *argv0, const std::string &)
         std::cout << "  " << (bad.empty() ? green : red)
                   << (bad.empty() ? "OK  " : "FAIL") << reset << "  "
                   << std::left << std::setw(16) << algo.name << cases.size()
-                  << " cases, " << algo.tool << std::endl;
+                  << " cases, " << algo.tool << '\n';
         for (const auto &detail : bad)
-            std::cout << "        " << detail << std::endl;
+            std::cout << "        " << detail << '\n';
     }
 
     std::cout << "\n--------------------------------\n";
     std::cout << matched << " matched, " << mismatched << " mismatched, "
-              << skipped << " algorithms skipped" << std::endl;
+              << skipped << " algorithms skipped" << '\n';
     if (mismatched != 0)
         return 1;
     return matched != 0 ? 0 : 2;

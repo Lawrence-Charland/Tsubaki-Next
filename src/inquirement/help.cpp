@@ -121,7 +121,7 @@ void print_help(std::ostream &os, const std::string &program)
 
 void list_algorithm(std::ostream &os)
 {
-    os << "---------- Built-in ----------" << std::endl;
+    os << "---------- Built-in ----------" << '\n';
     size_t w = std::string("ALGORITHM").length();
     for (const auto &it : mapper)
         if (it != "none")
@@ -133,11 +133,11 @@ void list_algorithm(std::ostream &os)
             os << std::left << std::setw(w) << it
                << (is_keyed(str_to_alg(it)) ? "YES" : "NO") << '\n';
     os << "(" << mapper.size() - 1 << " built-in algorithms in total)"
-       << std::endl;
+       << '\n';
     const auto &providers = dpf_instance::ins().show_mapper();
     if (providers.empty())
         return;
-    os << std::endl << "---------- Dynamic providers ----------" << std::endl;
+    os << '\n' << "---------- Dynamic providers ----------" << '\n';
     size_t sw = std::string("ALGORITHM").length();
     size_t kw = std::string("KEYED").length() + 2;
     size_t mw = std::string("EXTRA ARGS").length() + 2;
@@ -157,12 +157,12 @@ void list_algorithm(std::ostream &os)
         sw = std::max(sw, it.first.length());
     sw += 2;
     os << std::setw(sw) << "ALGORITHM" << std::setw(kw) << "KEYED"
-       << std::setw(mw) << "EXTRA ARGS" << "SOURCE" << std::endl;
+       << std::setw(mw) << "EXTRA ARGS" << "SOURCE" << '\n';
     for (auto &it : pros)
         os << std::setw(sw) << it.first << std::setw(kw)
            << (it.second.is_keyed() ? "YES" : "NO") << std::setw(mw)
            << (it.second.need_args() ? "YES" : "NO")
-           << from_fs_path(it.second.display_path) << std::endl;
-    os << "(" << pros.size() << " dynamic algorithms loaded)" << std::endl;
+           << from_fs_path(it.second.display_path) << '\n';
+    os << "(" << pros.size() << " dynamic algorithms loaded)" << '\n';
 }
 } // namespace tsubaki

@@ -45,7 +45,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     // Early argument check
     if (args.empty())
     {
-        es << "Error: argc is 0, refuses to run." << std::endl;
+        es << "Error: argc is 0, refuses to run." << '\n';
         return TSUBAKI_FATAL;
     }
 #if defined(_WIN32)
@@ -71,11 +71,11 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         auto dpf_errors = dpf_instance::ins().show_errors();
         if (!dpf_errors.empty())
             for (auto error : dpf_errors)
-                es << "DPF Error: " << error << std::endl;
+                es << "DPF Error: " << error << '\n';
     }
     catch (const std::exception &e)
     {
-        es << "DPF Error: what(): " << e.what() << std::endl;
+        es << "DPF Error: what(): " << e.what() << '\n';
         dpf_instance::allow = false;
     }
 
@@ -118,7 +118,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         for (auto &arg : record)
         {
             oss << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-                << "Argument:" << arg << std::endl;
+                << "Argument:" << arg << '\n';
         }
         auto record_quote_off = [&]()
         {
@@ -140,7 +140,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         if (!record.empty())
         {
             es << "Error: -r or --record is only available in sum mode."
-               << std::endl;
+               << '\n';
             return TSUBAKI_INVALID_OPERATION;
         }
         if (subcommand == subcommands::verify)
@@ -152,9 +152,9 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         else
         {
             es << "Error: unknown subcommand \"" << subcommand << "\""
-               << std::endl;
+               << '\n';
             es << "Try '" << program << " --help' for more information."
-               << std::endl;
+               << '\n';
             return TSUBAKI_INVALID_OPERATION;
         }
     }

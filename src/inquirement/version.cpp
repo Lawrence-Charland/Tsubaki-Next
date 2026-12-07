@@ -216,20 +216,20 @@ void show_version(std::ostream &os)
 {
     // First line stays machine-parseable: "<name> <version>".
     os << "Tsubaki " << version << '\n';
-    os << "     Commit:         " << commit_prober() << std::endl;
-    os << "     Branch:         " << branch_prober() << std::endl;
-    os << "     C++ Standard:   " << cxxstd_prober() << std::endl;
-    os << "     Compiler:       " << compiler_prober() << std::endl;
-    os << "     Build config:   " << build_config_prober() << std::endl;
-    os << "     OpenSSL:        " << openssl_ver_prober() << std::endl;
-    os << "     Built-in MAC:   " << builtin_mac_prober() << std::endl;
-    os << "     Platform:       " << platform_prober() << std::endl;
-    os << "     CPU features:   " << cpu_feature_prober() << std::endl;
+    os << "     Commit:         " << commit_prober() << '\n';
+    os << "     Branch:         " << branch_prober() << '\n';
+    os << "     C++ Standard:   " << cxxstd_prober() << '\n';
+    os << "     Compiler:       " << compiler_prober() << '\n';
+    os << "     Build config:   " << build_config_prober() << '\n';
+    os << "     OpenSSL:        " << openssl_ver_prober() << '\n';
+    os << "     Built-in MAC:   " << builtin_mac_prober() << '\n';
+    os << "     Platform:       " << platform_prober() << '\n';
+    os << "     CPU features:   " << cpu_feature_prober() << '\n';
     os << "     CPU threads:    "
-       << std::to_string(std::thread::hardware_concurrency()) << std::endl;
-    os << "     License:        GPL-2.0-only" << std::endl;
+       << std::to_string(std::thread::hardware_concurrency()) << '\n';
+    os << "     License:        GPL-2.0-only" << '\n';
     os << "     Homepage:       "
           "https://github.com/Lawrence-Charland/Tsubaki-Next"
-       << std::endl;
+       << '\n';
 }
 } // namespace tsubaki

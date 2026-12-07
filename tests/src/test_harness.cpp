@@ -449,14 +449,14 @@ void check(test_instance &test, const std::string &id, const std::string &name,
     {
         ++test.passed;
         std::cout << "  " << green << "PASS" << reset << "  " << label
-                  << std::endl;
+                  << '\n';
         return;
     }
     ++test.failed;
     test.failed_names.push_back(label);
-    std::cout << "  " << red << "FAIL" << reset << "  " << label << std::endl;
+    std::cout << "  " << red << "FAIL" << reset << "  " << label << '\n';
     if (!detail.empty())
-        std::cout << "        " << detail << std::endl;
+        std::cout << "        " << detail << '\n';
 }
 
 void skip(test_instance &test, const std::string &id, const std::string &name,
@@ -467,7 +467,7 @@ void skip(test_instance &test, const std::string &id, const std::string &name,
     ++test.skipped;
     test.skipped_names.push_back(label + " (" + reason + ")");
     std::cout << "  " << cyan << "SKIP" << reset << "  " << label << "  ("
-              << reason << ")" << std::endl;
+              << reason << ")" << '\n';
 }
 
 void check(test_instance &test, const test_label &label,
@@ -493,18 +493,18 @@ int report(const test_instance &test)
 {
     std::cout << "\n--------------------------------\n";
     std::cout << test.passed << " passed, " << test.failed << " failed, "
-              << test.skipped << " skipped" << std::endl;
+              << test.skipped << " skipped" << '\n';
     if (!test.skipped_names.empty())
     {
-        std::cout << "skipped cases:" << std::endl;
+        std::cout << "skipped cases:" << '\n';
         for (const auto &item : test.skipped_names)
-            std::cout << "  - " << item << std::endl;
+            std::cout << "  - " << item << '\n';
     }
     if (!test.failed_names.empty())
     {
-        std::cout << "failed cases:" << std::endl;
+        std::cout << "failed cases:" << '\n';
         for (const auto &item : test.failed_names)
-            std::cout << "  - " << item << std::endl;
+            std::cout << "  - " << item << '\n';
         return 1;
     }
     return 0;

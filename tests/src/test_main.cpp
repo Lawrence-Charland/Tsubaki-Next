@@ -64,10 +64,10 @@ void report_errors(argparser::ap_instance &cmdline)
     for (const auto &[name, result] : cmdline.errors())
     {
         if (result == argparser::ap_result::invalid_arguments)
-            std::cerr << "Error: invalid argument: " << name << std::endl;
+            std::cerr << "Error: invalid argument: " << name << '\n';
         else
             std::cerr << "Error: " << argparser::describe(result) << ": "
-                      << cmdline.entry(name).explanations.front() << std::endl;
+                      << cmdline.entry(name).explanations.front() << '\n';
     }
 }
 } // namespace
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
         suite = value.front();
     if (!known_suite(suite))
     {
-        std::cerr << "unknown argument: " << suite << std::endl;
+        std::cerr << "unknown argument: " << suite << '\n';
         return 1;
     }
 
@@ -124,7 +124,7 @@ int main(int argc, char **argv)
         compiler = value.front();
     else if (std::find(args.begin() + 1, args.end(), "--cxx") != args.end())
     {
-        std::cerr << "Error: --cxx needs a value" << std::endl;
+        std::cerr << "Error: --cxx needs a value" << '\n';
         return 1;
     }
 
@@ -136,7 +136,7 @@ int main(int argc, char **argv)
     {
         if (!everything && suite != entry.name)
             continue;
-        std::cout << "\n== " << entry.name << " ==" << std::endl;
+        std::cout << "\n== " << entry.name << " ==" << '\n';
         const int rc = entry.run(argv0, compiler);
         results.emplace_back(entry.name, rc);
         if (rc == 1)
@@ -147,14 +147,14 @@ int main(int argc, char **argv)
 
     if (everything)
     {
-        std::cout << "\n--------------------------------" << std::endl;
+        std::cout << "\n--------------------------------" << '\n';
         for (const auto &[name, rc] : results)
         {
             const char *verdict = rc == 0   ? "pass"
                                   : rc == 1 ? "fail"
                                             : "incomplete";
             std::cout << std::left << std::setw(16) << name << std::setw(11)
-                      << verdict << std::endl;
+                      << verdict << '\n';
         }
     }
     return status;

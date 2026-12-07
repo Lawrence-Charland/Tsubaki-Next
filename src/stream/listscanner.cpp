@@ -39,8 +39,8 @@ std::optional<task_token> listscanner::pop_raw()
         {
             tsubaki::osyncstream(os)
                 << "# Kept: " << shown_name(from_fs_path(parsed->p))
-                << std::endl
-                << line << std::endl;
+                << '\n'
+                << line << '\n';
         }
     }
     if (is.fail() && !is.eof())

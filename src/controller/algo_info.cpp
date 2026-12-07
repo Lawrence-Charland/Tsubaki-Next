@@ -253,18 +253,18 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
         cmdline.entry(cmdline_entry::algo_to_info).content.at(0);
     if (auto if_builtin = str_to_alg(algo); if_builtin != algorithm::error)
     {
-        os << "Source:     built-in" << std::endl;
-        os << get_info_builtin(if_builtin) << std::endl;
+        os << "Source:     built-in" << '\n';
+        os << get_info_builtin(if_builtin) << '\n';
         return TSUBAKI_SUCCESS;
     }
     auto find_pro = dpf_instance::ins().find_provider(algo);
     if (find_pro.error != provider_msg::success)
     {
-        es << "Error: invalid algorithm: \"" << algo << "\"." << std::endl;
+        es << "Error: invalid algorithm: \"" << algo << "\"." << '\n';
         return TSUBAKI_INVALID_OPERATION;
     }
-    os << "Source:     " << from_fs_path(find_pro.display_path) << std::endl;
-    os << find_pro.algo_info() << std::endl;
+    os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';
+    os << find_pro.algo_info() << '\n';
     if (!find_pro.need_args())
         return TSUBAKI_SUCCESS;
     const char *defined = find_pro.arg_def();
@@ -272,13 +272,13 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     {
         es << "Fatal: the provider needs more args but didn't define "
               "the ArgParser script."
-           << std::endl;
+           << '\n';
         return TSUBAKI_FATAL;
     }
     std::string argdef(defined);
-    os << "ArgParser script:" << std::endl << argdef;
+    os << "ArgParser script:" << '\n' << argdef;
     if (argdef.empty() || argdef.back() != '\n')
-        os << std::endl;
+        os << '\n';
     return TSUBAKI_SUCCESS;
 }
 } // namespace tsubaki

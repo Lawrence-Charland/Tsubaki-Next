@@ -46,7 +46,7 @@ struct cmp_entry
             if (!ifs_input.good())                                             \
             {                                                                  \
                 es << "Error: cannot read file list \"" << (SRC) << "\"."      \
-                   << std::endl;                                               \
+                   << '\n';                                               \
                 return TSUBAKI_FILE_READ_FAILED;                               \
             }                                                                  \
             input = &ifs_input;                                                \
@@ -127,7 +127,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                     {
                         es << "Error: the output file must not be one "
                               "of the input files."
-                           << std::endl;
+                           << '\n';
                         return TSUBAKI_INVALID_OPERATION;
                     }
                 }
@@ -135,12 +135,12 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (!ofs_output.good())
                 {
                     es << "Error: cannot write to \""
-                       << from_fs_path(output_filepath) << "\"." << std::endl;
+                       << from_fs_path(output_filepath) << "\"." << '\n';
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 output = &ofs_output;
                 es << "The output file will be \""
-                   << from_fs_path(output_filepath) << "\"." << std::endl;
+                   << from_fs_path(output_filepath) << "\"." << '\n';
             }
         }
         // Import the file lists
@@ -149,7 +149,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
             {
                 es << "Error: the left and right list cannot be stdin at "
                       "the same time."
-                   << std::endl;
+                   << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
             TSUBAKI_IMPORT_LIST(L_src, true);
@@ -174,7 +174,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                     es << "Error: \"" << from_fs_path(entries.at(i).p)
                        << "\" appears in one side more than once with "
                           "multiple checksums."
-                       << std::endl;
+                       << '\n';
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 else
@@ -184,9 +184,9 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         // This line should be out of any scope.
         // But clang-format has a bug -_-
         {
-            *output << "# tsubaki comparison result" << std::endl;
+            *output << "# tsubaki comparison result" << '\n';
             es << "# L = " << (L_src == "-" ? "stdin" : L_src)
-               << ", R = " << (R_src == "-" ? "stdin" : R_src) << std::endl;
+               << ", R = " << (R_src == "-" ? "stdin" : R_src) << '\n';
         }
     }
     // Compare the imported lists
@@ -226,13 +226,13 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                 rest.push_back(entries[i]);
         }
 
-        *output << "# [!] Modified:" << std::endl;
+        *output << "# [!] Modified:" << '\n';
         for (const auto &it : modified)
-            *output << "[!] " << it << std::endl;
-        *output << std::endl
+            *output << "[!] " << it << '\n';
+        *output << '\n'
                 << "# L = " << (L_src == "-" ? "stdin" : L_src)
-                << ", R = " << (R_src == "-" ? "stdin" : R_src) << std::endl;
-        *output << "# [D] Moved,copied,merged or renamed:" << std::endl;
+                << ", R = " << (R_src == "-" ? "stdin" : R_src) << '\n';
+        *output << "# [D] Moved,copied,merged or renamed:" << '\n';
 
         // Phase 2: whatever is left is grouped by checksum. A checksum held by
         // only one side was deleted or added; one held by both sides names the
@@ -272,38 +272,38 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
             else
             {
                 const unsigned id = ++groups;
-                *output << "# [D][" << id << ']' << std::endl
-                        << "# [D][" << id << "][L]" << std::endl;
+                *output << "# [D][" << id << ']' << '\n'
+                        << "# [D][" << id << "][L]" << '\n';
                 for (const auto &it : left_paths)
-                    *output << "[D][" << id << "][L]" << it << std::endl;
-                *output << "# [D][" << id << "][R]" << std::endl;
+                    *output << "[D][" << id << "][L]" << it << '\n';
+                *output << "# [D][" << id << "][R]" << '\n';
                 for (const auto &it : right_paths)
-                    *output << "[D][" << id << "][R]" << it << std::endl;
-                *output << std::endl;
+                    *output << "[D][" << id << "][R]" << it << '\n';
+                *output << '\n';
             }
             first = last;
         }
 
-        *output << std::endl
+        *output << '\n'
                 << "# L = " << (L_src == "-" ? "stdin" : L_src)
-                << ", R = " << (R_src == "-" ? "stdin" : R_src) << std::endl;
-        *output << "# [U] Deleted or added:" << std::endl
-                << "# [U][L]" << std::endl;
+                << ", R = " << (R_src == "-" ? "stdin" : R_src) << '\n';
+        *output << "# [U] Deleted or added:" << '\n'
+                << "# [U][L]" << '\n';
         for (const auto &it : left_only)
-            *output << "[U][L]" << it << std::endl;
-        *output << "# [U][R]" << std::endl;
+            *output << "[U][L]" << it << '\n';
+        *output << "# [U][R]" << '\n';
         for (const auto &it : right_only)
-            *output << "[U][R]" << it << std::endl;
+            *output << "[U][R]" << it << '\n';
 
-        *output << std::endl << "# [=] Matched:" << std::endl;
+        *output << '\n' << "# [=] Matched:" << '\n';
         for (const auto &it : matched)
-            *output << "[=] " << it << std::endl;
+            *output << "[=] " << it << '\n';
 
         if (!errors.empty())
         {
-            *output << std::endl << "# [E] Error messages:" << std::endl;
+            *output << '\n' << "# [E] Error messages:" << '\n';
             for (const auto &error : errors)
-                *output << "[E] " << error << std::endl;
+                *output << "[E] " << error << '\n';
         }
     }
 
@@ -311,14 +311,14 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
     if (output->fail())
     {
         es << "Error: failed to write output; it may be incomplete."
-           << std::endl;
+           << '\n';
         return TSUBAKI_FILE_WRITE_FAILED;
     }
     if (errors.size() > 0)
     {
         es << "Error: several problems were reported; the collected "
               "messages are at the end of the output."
-           << std::endl;
+           << '\n';
         return TSUBAKI_HASH_ERROR;
     }
     return TSUBAKI_SUCCESS;

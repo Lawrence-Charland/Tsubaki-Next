@@ -186,12 +186,12 @@ int run_abi(const char *argv0, const std::string &compiler)
     {
         std::cerr << "no C++ compiler found; the ABI suite needs one. "
                      "Pass --cxx or set CXX=/path/to/c++."
-                  << std::endl;
+                  << '\n';
         return tsubakit::incomplete;
     }
     tsubakit::test_instance test(argv0);
-    std::cout << "tsubaki: " << argv0 << std::endl;
-    std::cout << "compiler: " << compiler << std::endl;
+    std::cout << "tsubaki: " << argv0 << '\n';
+    std::cout << "compiler: " << compiler << '\n';
 
     std::map<std::string, std::filesystem::path> mods;
     try
@@ -203,7 +203,7 @@ int run_abi(const char *argv0, const std::string &compiler)
     catch (const abi::build_error &e)
     {
         std::cerr << "Error: a fixture failed to compile: " << e.what()
-                  << std::endl;
+                  << '\n';
         return 1;
     }
 

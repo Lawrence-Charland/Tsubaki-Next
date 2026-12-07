@@ -48,7 +48,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
             if (!exists(in_path, ec) || is_directory(in_path, ec))
             {
                 es << "Error: cannot read the input file \"" << input << "\"."
-                   << std::endl;
+                   << '\n';
                 return TSUBAKI_FILE_READ_FAILED;
             }
             // A stream can be read only once.
@@ -64,17 +64,17 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
             if (!resolved.ok())
             {
                 es << "Error: invalid algorithm: \"" << content.at(0) << "\"."
-                   << std::endl;
+                   << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
             es << "Forced to use algorithm " << content.at(0) << "."
-               << std::endl;
+               << '\n';
         }
         else if (!prefetchable)
         {
             es << "Error: cannot prefetch the \"Algorithm:\" header "
                   "from a stream.\nPlease use -u to specify the algorithm."
-               << std::endl;
+               << '\n';
             return TSUBAKI_INVALID_OPERATION;
         }
         else
@@ -82,27 +82,27 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
             if (manifest_algo.empty())
             {
                 es << "Error: no \"Algorithm:\" header in \"" << input << "\"."
-                   << std::endl;
+                   << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
             else if (manifest_algo.size() >= 2)
             {
                 es << "Error: multiple \"Algorithm:\" headers in \"" << input
-                   << "\"." << std::endl;
+                   << "\"." << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
             resolved.set_algo(manifest_algo.at(0));
             if (!resolved.ok())
             {
                 es << "Error: unknown algorithm: \"" << manifest_algo.at(0)
-                   << "\"." << std::endl;
+                   << "\"." << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
             if (!resolved.hashing())
             {
                 es << "Error: a listing made with algorithm \"none\" has "
                       "no checksums to verify."
-                   << std::endl;
+                   << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
         }
@@ -120,7 +120,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         if (equivalent(to_fs_path(input), to_fs_path(output), ec))
         {
             es << "Error: the output file must not be the input file."
-               << std::endl;
+               << '\n';
             return TSUBAKI_INVALID_OPERATION;
         }
     }
@@ -175,13 +175,13 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
     std::ostringstream append;
     for (auto &append_arg : manifest_args)
         append << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
-               << arg_key + ':' << quote_if(append_arg) << std::endl;
+               << arg_key + ':' << quote_if(append_arg) << '\n';
     if (cmdline.entry(cmdline_entry::show_command).repetition)
     {
         ls << "Internal command: sum";
         for (size_t i = 1; i < sum_cmd.size(); ++i)
             ls << " " << quote_if(sum_cmd.at(i));
-        ls << std::endl;
+        ls << '\n';
     }
 
     ap_instance sum_cmd_ap = def_args();

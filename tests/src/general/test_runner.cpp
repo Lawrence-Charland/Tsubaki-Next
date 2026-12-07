@@ -12,7 +12,7 @@ int run_general(const char *argv0, const std::string &)
 {
     using namespace tsubakit::general;
     tsubakit::test_instance test(argv0);
-    std::cout << "tsubaki: " << argv0 << std::endl;
+    std::cout << "tsubaki: " << argv0 << '\n';
 #define GENERAL_TESTER_RUN(name) test_##name(test);
     GENERAL_TESTER_LIST(GENERAL_TESTER_RUN)
 #undef GENERAL_TESTER_RUN

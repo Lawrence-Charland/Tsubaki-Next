@@ -14,7 +14,7 @@ namespace tsubakit
 {
 void section(const std::string &title)
 {
-    std::cout << "\n" << title << std::endl;
+    std::cout << "\n" << title << '\n';
 }
 
 std::string field(const std::string &text, const std::string &name)
