@@ -165,7 +165,7 @@ tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 
 - `-e` 和 `-l` 贪婪，会一直取后面的普通参数，直到碰上下一个开关：
   `tsubaki sum sha256 . -e a b c -l list1 list2` 是三个排除项、两个列表。`-e` 在
-  `-l` 前停住，因为 `excludes` 排在 `lists` 之前评估；文件列表排在最后，所以这两项
+  `-l` 前停住，因为 `-l` 本身就是一个已注册的选项；文件列表排在最后，所以这两项
   筛剩下的路径仍会走到它。
 - tsubaki 不认识的开关不是选项错误，而是被当成普通参数，最后按“文件不存在”报错。
   敲成 `--exlude=build` 时，错误出现在报告的错误块里。
@@ -452,7 +452,9 @@ README 支持表划分的两条轴。`Built-in MAC` 在检测到 OpenSSL 低于 
 或子命令一起写，单独给出时仍需要子命令。
 
 发行包里的 provider 已经按目标构建好，放在二进制旁边的 `providers/` 目录，把上面
-那个变量指向它就全都有了。
+那个变量指向它就全都有了。不过建议按需取用：搜索路径里的每个模块都会在每次启动时
+被打开、解析符号，装得越多，启动越慢，连 `--help` 也不例外。把要用的挑进单独一个
+目录，再指向那个目录。
 
 现成的 provider 在
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)

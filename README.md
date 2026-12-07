@@ -161,8 +161,8 @@ not the program's actual behavior; the author reserves the right to change them.
 This project is the spiritual successor of the original
 [Tsubaki](https://github.com/Lawrence-Charland/Tsubaki). The original was
 written in C++17 against OpenSSL and packed three modes into one source file —
-computing checksums, finding duplicates, and comparing two result files; that
-repository is now archived.
+computing checksums, finding duplicates, and comparing two result files. That
+code lives on the repository's `old` branch; the repository is now archived.
 
 The rewrite is modular: scanning, hashing, providers and the subcommands each
 sit in their own layer, input reaches the workers as a task stream, and the
@@ -215,7 +215,8 @@ April_ — purely personal preference — which has nothing to do with checksumm
 A single-author project. The tests cover basic behavior, the provider ABI
 contract, and differential checks of the built-in algorithms.
 
-The test binary is built with `-DBUILD_TESTING=ON` and run with `ctest`.
+The test binary is built with `-DBUILD_TESTING=ON`. Use `ctest`, or run
+`tsubaki-tests` from the build directory.
 
 The test program's own usage and output are not guaranteed to stay stable, and
 there has been no security audit or fuzzing.

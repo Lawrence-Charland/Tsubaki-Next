@@ -183,9 +183,9 @@ Only two things break with convention:
 
 - `-e` and `-l` are greedy: they keep taking plain arguments until the next
   switch. `tsubaki sum sha256 . -e a b c -l list1 list2` is three excludes and
-  two lists. `-e` stops before `-l` because `excludes` is evaluated before
-  `lists`; the file list comes last, so whatever those two leave behind still
-  reaches it.
+  two lists. `-e` stops before `-l` because `-l` is a registered option name;
+  the file list comes last, so whatever those two leave behind still reaches
+  it.
 - A switch tsubaki does not know is not an option error. It stays a plain
   argument and is reported as a missing file, so `--exlude=build` shows up in
   the error block.
@@ -536,7 +536,10 @@ subcommand, and on its own still needs a subcommand.
 
 Release tarballs carry the providers already built for the target, in a
 `providers/` directory next to the binary, so pointing that variable at it is
-enough to get every one of them.
+enough to get every one of them. Pick only what you need instead: every module
+in a searched directory is opened and its symbols resolved on each run, so the
+more there are, the slower startup gets — `--help` included. Put the ones you
+want in a directory of their own and point the variable there.
 
 Ready-made providers live in
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
