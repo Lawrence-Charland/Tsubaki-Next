@@ -92,6 +92,10 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     {
         return provider_mapper;
     }
+    const std::vector<std::string> &show_paths() const
+    {
+        return search_paths;
+    }
 };
 
 void dpf_instantiate(std::ostream &es);

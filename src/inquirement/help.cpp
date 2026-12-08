@@ -196,6 +196,10 @@ void list_algorithm(std::ostream &os)
            << (it.second.is_keyed() ? "YES" : "NO") << std::setw(mw)
            << (it.second.need_args() ? "YES" : "NO")
            << from_fs_path(it.second.display_path) << '\n';
-    os << "(" << pros.size() << " dynamic algorithms loaded)" << '\n';
+    os << "(" << pros.size() << " dynamic algorithms loaded, from "
+       << dpf_instance::ins().show_paths().size()
+       << (dpf_instance::ins().show_paths().size() == 1 ? " directory)"
+                                                        : " directories)")
+       << '\n';
 }
 } // namespace tsubaki

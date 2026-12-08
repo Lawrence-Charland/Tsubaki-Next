@@ -283,5 +283,6 @@ endif()
 # ---- install ----------------------------------------------------------------
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES docs/tsubaki.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
 
 # This CMake script is partially assisted by DeepSeek.

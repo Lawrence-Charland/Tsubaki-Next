@@ -1,0 +1,880 @@
+.TH TSUBAKI 1 "2026-12-08" "Tsubaki-Next 2.5.0" "User Commands"
+.SH NAME
+tsubaki \- generate, verify and compare checksum manifests
+.SH SYNOPSIS
+.nf
+\fBtsubaki sum\fP [\fIoptions\fP] \fIalgorithm\fP [\fIfile\fP|\fIdir\fP|\fB\-\fP]...
+\fBtsubaki verify\fP [\fIoptions\fP] \fImanifest\fP|\fB\-\fP
+\fBtsubaki cmp\fP [\fIoptions\fP] \fIleft\fP \fIright\fP
+\fBtsubaki algo\fP \fIalgorithm\fP
+\fBtsubaki \-\-help\fP
+\fBtsubaki \-\-version\fP
+\fBtsubaki \-\-algorithm\fP
+\fBtsubaki \-\-completions\fP
+.fi
+.SH DESCRIPTION
+.B tsubaki
+hashes files and directories in parallel and writes a manifest: one
+<checksum> <path>
+line per file, followed by a block of
+.B #
+report lines naming the algorithm, the counts, the duration and the errors.
+The manifest format interoperates with the GNU coreutils hash tools; a file
+written by
+.BR sha256sum ,
+.BR b2sum
+or
+.B cksum
+can be read as a listing, and
+.B sha256sum \-c
+accepts what this program writes.
+.PP
+There are four subcommands:
+.B sum
+writes a manifest,
+.B verify
+re-hashes the paths a manifest names and reports what changed,
+.B cmp
+compares two manifests, and
+.B algo
+describes one algorithm.
+A subcommand is required unless one of
+.BR \-\-help ,
+.BR \-\-version ,
+.B \-\-algorithm
+or
+.B \-\-completions
+is given.
+.PP
+.IR algorithm
+is a positional, and every input after it is one too. An input may be a
+regular file, a directory, a device, a FIFO, or
+.B \-
+for standard input; the kinds can be mixed in one command. There is no
+required input:
+.B tsubaki sum sha256
+runs on an empty stream and prints only the report, with every counter at 0.
+.PP
+Options may be written before, between or after positionals, but a separated
+option value is safest at the end of the command line; see
+.BR "OPTION FORMS" .
+.SH SUBCOMMANDS
+.TP
+.B sum
+Calculate checksums for all inputs and write the result stream and report
+block. The algorithm is mandatory. With no input it hashes nothing and still
+writes the report.
+.TP
+.B verify
+Re-read a manifest written by
+.B sum
+and recompute every path it names. The result is a refreshed manifest with the
+same shape, plus
+.B Changed
+and
+.B Unsure
+counts in the report. The algorithm comes from the manifest's
+.B "# Algorithm:"
+header unless
+.B \-u
+names one. Verification always implies
+.BR \-\-force\-rescan .
+.TP
+.B cmp
+Compare two manifests and print the differences. It never hashes, walks or
+scans anything; it only reads the two files. Its two positionals are the
+manifests, not paths to hash.
+.TP
+.B algo
+Print the source, digest width, key format and a short note for one
+algorithm. Provider names are accepted too. When the provider declares its own
+arguments, the ArgParser script it accepts is printed verbatim. It takes no
+options of its own and no file.
+.SH GENERAL OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Print help and exit with status 0.
+.TP
+.BR \-V ", " \-\-version
+Print the version and build diagnostics, then exit 0. The first line,
+\fBTsubaki version\fP, is the part to parse; the following
+.BI Key ": value"
+lines are for diagnosing a build.
+.TP
+.BR \-a ", " \-\-algorithm
+Print the built-in algorithms, whether each is keyed, and the provider table
+with the module path and whether the provider takes extra arguments. The
+provider total names the number of directories searched, as in
+\fB(2 dynamic algorithms loaded, from 1 directory)\fR, with \fBdirectory\fR
+in the singular at one. Then exit 0. Needs no subcommand.
+.TP
+.BR \-C ", " \-\-completions
+Print one line of words for shell completion: all option names, all built-in
+algorithms and every loaded provider, separated by spaces. Needs no
+subcommand.
+.TP
+.BR \-\-restrict ", " \-\-no\-dpf
+Skip the dynamic provider scan for this run. The environment variable is not
+read, no module is loaded, and no
+.B DPF Error:
+line is printed. Accepted by every subcommand and beside the four general
+flags.
+.PP
+The four general flags are checked before argument validation, so they win
+over every argument error. If several are given,
+.B \-\-help
+wins over
+.BR \-\-version ,
+both win over
+.BR \-\-algorithm ,
+which wins over
+.BR \-\-completions .
+.SH OPTIONS FOR SUM AND VERIFY
+.TP
+.BR \-v ", " \-\-verbose
+Show a live progress indicator on standard error. It never goes into the
+result stream.
+.TP
+.B \-t \fIn\fP, \-\-thread=\fIn\fP
+Use
+.I n
+worker threads; must be a positive integer. Defaults to the hardware
+concurrency, or 1 when that cannot be determined.
+.TP
+.B \-k \fIkey\fP, \-\-key=\fIkey\fP
+Use
+.I key
+as the secret key for a keyed algorithm. The bytes of the argument are used
+exactly as written; there is no hex or escape decoding. Ignored with a warning
+by a plain digest.
+.TP
+.B \-K \fIfile\fP, \-\-key-file=\fIfile\fP
+Read the key from
+.IR file ,
+or from standard input when
+.I file
+is
+.BR \- .
+The whole stream is read byte for byte. A missing, unreadable or empty file
+exits 66. Ignored by a plain digest.
+.TP
+.BR \-T ", " \-\-text
+Read the key file as text: every CRLF folds to LF, every trailing CR or LF is
+dropped, and any other CR stays. Makes
+.B secret\er\en
+and
+.B secret\er
+both yield
+.BR secret .
+Ignored by a plain digest.
+.TP
+.B \-o \fIfile\fP, \-\-output=\fIfile\fP
+Write results to
+.IR file ,
+creating or truncating it, instead of standard output.
+.B \-
+means standard output and is the default. In
+.B verify
+the file must not be the input manifest (exit 64).
+.TP
+.B \-\-crlf
+.B sum
+only, Windows only: write the output file with CRLF line endings instead of
+LF. Ignored when the output is standard output.
+.SH SUM OPTIONS
+.TP
+.B \-e \fIpath\fP, \-\-exclude=\fIpath\fP
+Skip
+.I path
+and everything below it when walking a directory. Repeatable. Excludes name
+paths, not patterns: they are compared literally against entries met during a
+walk, so
+.B \-e build
+drops that tree while
+.B \-e '*.tmp'
+matches nothing. A file named on the command line or read from a list is
+hashed even when excluded. An exclude equal to the scanned directory, or to a
+parent of it, matches nothing.
+.TP
+.B \-l \fIfile\fP, \-\-list=\fIfile\fP
+Read a
+<checksum> <path>
+listing from
+.IR file ,
+or from standard input when
+.I file
+is
+.BR \- .
+Repeatable.
+.TP
+.BR \-s ", " \-\-follow\-symlinks ", " \-\-allow\-symlinks
+Follow symbolic links to directories during a walk.
+.TP
+.BR \-f ", " \-\-force\-rescan
+Recompute checksums already present on a listing line instead of keeping them.
+.TP
+.B \-r \fIarg\fP, \-\-record=\fIarg\fP
+Record
+.I arg
+as one
+.B "# Argument:"
+line in the manifest. Repeatable. The value also takes part in the current
+run. Belongs to
+.B sum
+alone; the other subcommands reject it with exit 64. Glue the value to the
+switch when it is a switch tsubaki itself knows:
+.B \-r\-v
+and
+.BR \-r\-\-length=32 ;
+a separate word is recorded only when tsubaki does not recognise it as its own
+option. Never record a secret: a recorded
+.B \-k
+is written in plain text.
+.SH VERIFY OPTIONS
+.TP
+.B \-u \fIalgo\fP, \-\-use-algo=\fIalgo\fP
+Verify with
+.I algo
+instead of the manifest's
+.B "# Algorithm:"
+header. The forced name is announced on standard error and replaces the
+header entirely; it also accepts a manifest with no header or with a stale
+header. An unknown name exits 64.
+.B \-u none
+is accepted, but nothing is then hashed and every path counts as unsure.
+.TP
+.B \-\-show\-cmd
+Print the internal
+.B sum
+command line that
+.B verify
+rebuilds from the manifest, on standard error, and otherwise do nothing
+different. Intended for troubleshooting; it prints any recorded key as well.
+.PP
+A manifest that is
+.B \-
+or any other non-regular input is streamed. Its
+.B "# Algorithm:"
+header cannot be read without consuming the stream, so such an input requires
+.BR \-u .
+Standard input may be named only once, so
+.B \-K \-
+is refused alongside a
+.B \-
+manifest. A manifest whose header says
+.B none
+is rejected with exit 64, because it holds no checksums to compare.
+.B "# Argument:"
+lines are read from regular files only; in a streamed manifest they are
+dropped without a message.
+.PP
+.B verify
+takes no algorithm or file positional and rejects
+.BR \-e ,
+.BR \-l ,
+.B \-s
+and
+.B \-f
+with exit 64, plus
+.BR \-r ,
+which belongs to
+.BR sum .
+The paths, the algorithm when
+.B \-u
+is absent, and the unconditional rescan all come from the manifest.
+.SH CMP OPTIONS
+.TP
+.BR \-c ", " \-\-canonical
+Make both paths absolute, resolve symlinks and normalize separators before
+comparing. Canonicalization needs the path to exist; a deleted file is compared
+with its uncanonicalized path and an error is recorded.
+.TP
+.B \-o \fIfile\fP, \-\-output=\fIfile\fP
+Write the comparison to
+.IR file
+instead of standard output. The file must not be either input (exit 64).
+.PP
+One of the two manifests may be
+.B \-
+for standard input, but not both. A path repeated in one manifest with the
+same checksum is compared once; the same path with different checksums in one
+manifest is refused with exit 64.
+.PP
+.B cmp
+never hashes, so it accepts no algorithm, key, thread or scan option:
+.BR \-v ,
+.BR \-t ,
+.BR \-k ,
+.BR \-K ,
+.BR \-T ,
+.BR \-e ,
+.BR \-l ,
+.B \-s
+and
+.B \-f
+are rejected with exit 64.
+.SH OPTION FORMS
+Values may be glued to a short option or separated from it, and may follow a
+long option after
+.B =
+or as the next argument:
+.PP
+.nf
+\f[CR]-ksecret   -k secret   --key=secret   --key secret\fP
+\f[CR]-llist1    -l list1 list2   --list=list1   --list list1 list2\fP
+.fi
+.PP
+An option that takes no value consumes the one argument after it.
+.B \-e
+and
+.B \-l
+are greedy: they keep taking plain arguments until the next registered option
+name.
+.PP
+A switch tsubaki does not know is not an option error. It stays a plain
+argument and is later reported as a missing file, usually only after the report
+block has been printed. The program does not guess which switch was meant;
+word-list completion from
+.B \-C
+is the defence against typos.
+.PP
+The safe shape is algorithm first, then every input in one go, then the
+options:
+.PP
+.nf
+\f[CR]tsubaki sum sha256 dir1 file2 - -e build -l old.txt\fP
+.fi
+.SH ALGORITHMS
+The 14 built-in digests are:
+.PP
+.nf
+\f[CR]md5  sha1  sha224  sha256  sha384  sha512  sha512_224  sha512_256\fP
+\f[CR]sha3_224  sha3_256  sha3_384  sha3_512  blake2b512  blake2s256\fP
+.fi
+.PP
+The 14 built-in keyed hashes are:
+.PP
+.nf
+\f[CR]hmac_md5  hmac_sha1  hmac_sha224  hmac_sha256  hmac_sha384  hmac_sha512\fP
+\f[CR]hmac_sha512_224  hmac_sha512_256  hmac_sha3_224  hmac_sha3_256\fP
+\f[CR]hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac\fP
+.fi
+.PP
+These 28 names are permanent; none will be removed or renamed. An
+.B hmac_
+name is HMAC with the digest that follows the prefix.
+.B blake2b512_mac
+and
+.B blake2s256_mac
+are keyed BLAKE2; the key seeds the compression function, so a keyed value
+differs from the unkeyed one. A keyed algorithm without a key is rejected with
+exit 64. Keyed BLAKE2 caps the key at 64 bytes (BLAKE2b) or 32 bytes (BLAKE2s);
+HMAC accepts any length.
+.PP
+.B none
+only lists files: nothing is hashed and every file counts as
+.BR "Not hashed" .
+.PP
+A build against OpenSSL older than 3.0 carries no
+.B EVP_MAC
+support and therefore none of the keyed names; those names are rejected as
+unknown algorithms.
+.PP
+Output is lowercase hexadecimal, and its length is set by the algorithm. The
+digests agree with
+.BR "openssl dgst \-name" ,
+the HMACs with
+.BR "openssl dgst \-digest \-hmac key" ,
+and the BLAKE2 MACs with
+.BR "openssl mac" .
+.SH KEYS
+A key comes from
+.B \-k
+or
+.BR \-K ,
+never both; giving both exits 64. One run uses one key for every file.
+.B \-K \-
+and a
+.B \-
+input may not both be named, because standard input is then used twice.
+.PP
+With
+.BR \-K ,
+the key is exactly what the file holds, including a trailing newline; use
+.B \-T
+when the file may have been written on Windows.
+.PP
+.B \-k
+puts the key on the command line, where it is visible in
+.B ps
+and in the shell history. Prefer
+.B \-K
+with a file whose permissions are
+.BR 600 .
+.PP
+A plain digest ignores
+.BR \-k ,
+.B \-K
+and
+.B \-T
+with a warning and does not even open the key file.
+.SH INPUT FORMAT
+Files and directories on the command line are scanned directly. A list file
+.RB ( \-l
+or standard input via
+.BR \- )
+is read line by line, and every line is a
+<checksum> <path>
+pair. A lone
+.B \-
+and
+.B \-l \-
+are the same: both read standard input.
+.PP
+Lines are read as coreutils reads them, so a path keeps its own leading and
+trailing spaces:
+.TP
+\(bu
+An empty line, or a line whose first non-blank character is
+.BR # ,
+is ignored.
+.TP
+\(bu
+A line starting with
+.B <NONE>
+followed by whitespace names the path after the separator.
+.TP
+\(bu
+A
+<checksum> <path>
+line keeps the checksum as it is, writes
+.B "# Kept:"
+and the original line to the output, and rescans the path only with
+.BR \-f .
+.TP
+\(bu
+Anything else is reported as an error and skipped.
+.PP
+The checksum ends at the first space or tab; one whitespace character is
+consumed, and one more only when it is a space or the
+.B *
+binary marker. The
+.B *
+is never part of the path. A trailing CR is dropped before parsing, so CRLF
+listings read like LF ones. Every list entry is treated as a file: a directory
+on a list line is rejected, not expanded. A line beginning with
+.B #
+is a comment even if it was meant as a path, so a file named
+.B #name
+must be written
+.B ./#name
+or by an absolute path.
+.PP
+A name containing a newline, a carriage return or a backslash is written the
+way coreutils writes it: the line starts with
+.B \e
+and those characters become
+.BR \en ,
+.B \er
+and
+.BR \e\e .
+Any other
+.B \ex
+sequence makes the line invalid.
+.PP
+A device or FIFO named on the command line or in a list is opened and read as
+a stream; a socket is an error. A directory walk yields regular files only:
+devices, FIFOs and sockets met during the walk are skipped silently. Duplicate
+entries are not merged; the same path named twice is processed twice. Sparse
+files are hashed over their logical length.
+.SH OUTPUT
+Results go to standard output unless
+.B \-o
+names a file. The result stream starts with
+.B "# tsubaki checksum result"
+and then writes one line per file:
+.PP
+.nf
+\f[CR]<checksum> <path>\fP
+.fi
+.PP
+The two fields are separated by two spaces. Paths are UTF-8 and always use
+.B /
+as the separator. Line endings are LF on every platform; on Windows,
+.B sum \-\-crlf
+writes CRLF, and only to a file named with
+.BR \-o .
+.PP
+Lines appear in completion order, not input order, so the order changes
+between runs with more than one worker. A path is printed as its scanner
+produced it:
+.B ./name
+for entries found under
+.BR . ,
+as written for a list entry.
+.PP
+A file that was interrupted, or hashed with
+.B none
+or could not be opened, read or hashed, is written as
+.BR "<NONE> <path>" .
+A missing path produces no result line and no counter, only an error entry;
+the run still exits 1.
+.PP
+The report block follows, with every line starting
+.BR # :
+.PP
+.nf
+\f[CR]#\fP
+\f[CR]# ---------- Summary ----------\fP
+\f[CR]# Algorithm:         sha256\fP
+\f[CR]# Processed:         3\fP
+\f[CR]# Hashed:            3\fP
+\f[CR]# Failed:            0\fP
+\f[CR]# Not hashed:        0\fP
+\f[CR]# Duration:          1.23456 seconds\fP
+\f[CR]# Errors:            0\fP
+.fi
+.PP
+.B verify
+adds
+.B Changed
+and
+.B Unsure
+counts and lists the affected paths below them in the result stream. An
+interrupted run adds a
+.B Warning:
+line under the error count. Recorded errors add an
+.B "# Error messages:"
+block with one
+.BI Value: " number, Message: " text ", Operation: " text
+line per entry.
+.PP
+When
+.B \-o
+names a file, the report block is also written to standard error, without
+the per-entry error messages, so the summary stays visible on the terminal.
+A failed write exits 73; a closed pipe may instead kill the process with
+.B SIGPIPE
+(the shell reports 141).
+.SS Report keys
+The key names are fixed. The first seven are written by both
+.B sum
+and
+.BR verify ;
+.B Changed
+and
+.B Unsure
+come from
+.BR verify ,
+and
+.B Errors
+is always written.
+.TP
+.B Algorithm
+The algorithm the run used; written even when the run was interrupted.
+.TP
+.B Processed
+The sum of
+.B Hashed
+and
+.BR Failed .
+.TP
+.B Hashed
+Files whose checksum was computed in this run.
+.TP
+.B Failed
+Files that could not be opened, read or hashed.
+.TP
+.B "Not hashed"
+Files left without a checksum: interrupted, or the
+.B none
+algorithm.
+.TP
+.B Duration
+Seconds spent by the workers, as a decimal number. Argument parsing and
+scanner setup are excluded.
+.TP
+.B Changed
+Paths whose checksum differs from the manifest (verify only).
+.TP
+.B Unsure
+Paths that could not be decided: missing, unreadable, or not hashed (verify
+only).
+.TP
+.B Errors
+Recorded errors.
+.PP
+The headings inside the block are fixed too:
+.BR "Changed files:" ,
+.BR "Unsure files:" ,
+.BR "Error messages:" .
+Everything else about the block is formatting, not contract: the spaces after
+the colon, the way
+.B Duration
+prints, and the order of the result lines.
+.SH COMPARISON OUTPUT
+.B cmp
+writes
+.B "# tsubaki comparison result"
+and one section per kind of difference:
+.TP
+.B "[!] Modified"
+The same path in both manifests with a different checksum. The left spelling
+is printed.
+.TP
+.B "[D][n] Moved, copied, merged or renamed"
+One group per checksum held by both sides at different paths.
+.B [D][n][L]
+lists the left paths and
+.B [D][n][R]
+the right ones. A checksum held by only one side produces no group; its paths
+fall under deleted or added.
+.TP
+.B "[U] Deleted or added"
+Paths named only by the left
+.RB ( [U][L] )
+or only by the right
+.RB ( [U][R] )
+manifest, with no matching checksum on the other side.
+.TP
+.B "[=] Matched"
+The same path in both manifests with the same checksum.
+.TP
+.B "[E] Error messages"
+Only when something was recorded: a line without a checksum, a path
+.B \-c
+could not canonicalize, or a manifest read error. The comparison continues and
+the exit status is then 1.
+.PP
+Checksums are compared as lowercase hexadecimal, so an uppercase spelling is
+not a change. Only checksum strings are compared: manifests written with
+different algorithms or with different keys share no checksums, so every path
+reads as modified and nothing as matched, moved or deleted. Without
+.BR \-c ,
+paths are compared exactly as written.
+.SH EXIT STATUS
+.TP
+.B 0
+No error was recorded. For
+.B verify
+this also means
+.B Changed: 0
+and
+.BR "Unsure: 0" .
+A
+.B cmp
+run reports differences without treating them as errors.
+.TP
+.B 1
+At least one error was recorded: a checksum failure, a missing path, an
+unopenable list file or a missing exclude.
+.B cmp
+also records a list line without a checksum, or a path
+.B \-c
+could not canonicalize.
+.TP
+.B 2
+.B verify
+found a changed or unsure path. Reported only when the run was not
+interrupted and recorded no error, so 130 and 1 take precedence.
+.TP
+.B 64
+Invalid command line: unknown subcommand or algorithm, a keyed algorithm
+without a key or with a key too long for it,
+.B \-k
+with
+.BR \-K ,
+.B \-K \-
+with a
+.B \-
+input, a bad thread count,
+.B \-r
+outside
+.BR sum ,
+or leftover arguments.
+.B verify
+also uses 64 for a streamed manifest without
+.BR \-u ,
+a header written with
+.BR none ,
+disagreeing headers, an unknown
+.B \-u
+name, an output equal to the input, or a repeated single-value
+.B "# Argument:"
+line.
+.B cmp
+uses 64 when both manifests are standard input, when the output names an
+input, or when one manifest names the same path twice with different
+checksums.
+.TP
+.B 66
+The
+.B \-\-key\-file
+cannot be read, holds no key, the
+.B verify
+input is missing or a directory, or a
+.B cmp
+manifest cannot be read.
+.TP
+.B 70
+Fatal start-up failure:
+.B argc
+is 0, or a provider declares arguments without a usable argument script.
+.TP
+.B 73
+The
+.B \-\-output
+file cannot be opened for writing, or the output stream fails.
+.TP
+.B 130
+The run was interrupted with
+.BR Ctrl\-C .
+.TP
+.B 250
+.B Ctrl\-C
+was pressed five times; the process aborted immediately, so the output can end
+without its report block.
+.TP
+.B 255
+An unexpected exception escaped
+.BR main() .
+.PP
+Codes 64, 66, 70 and 73 are the sysexits values
+.BR EX_USAGE ,
+.BR EX_NOINPUT ,
+.B EX_SOFTWARE
+and
+.BR EX_CANTCREAT .
+Code 130 is the shell convention
+.BR "128 + SIGINT" .
+A command line with no arguments at all is rejected as a missing subcommand
+with status 64; on Windows the executable prints a two-line hint, waits for a
+key, and then exits 64.
+.SH INTERRUPT
+The first
+.B Ctrl\-C
+stops the run. A worker that has not started a file yet stops before touching
+it; the path is written as
+.B <NONE>
+and counted as
+.BR "Not hashed" .
+A built-in algorithm also gives up mid-file because the signal is checked
+before every 64 KiB chunk; that file too is
+.B <NONE>
+and
+.BR "Not hashed" ,
+not failed, and no error is recorded for it. A dynamic provider cannot be
+stopped this way, because its ABI carries no signal, so the run waits for the
+current file to finish. A worker blocked in
+.BR open ()
+or in a read that never returns gets no chance to check.
+.PP
+Pressing
+.B Ctrl\-C
+five times gives up altogether: the handler writes a fixed message to standard
+error and calls
+.BR _Exit (250)
+on the spot. Nothing is flushed, so the counters can be lost.
+.PP
+An interrupted run is resumable: feed the output file back as a
+.B \-l
+input. Lines that already carry a checksum are kept unchanged, and
+.B <NONE>
+lines are hashed again. The report block starts with
+.B #
+and is ignored, so the file can be used as it is. An interrupted run exits 130
+even when nothing actually failed.
+.SH ENVIRONMENT
+.TP
+.B TSUBAKI_DYNAMIC_PROVIDER_PATHS
+Directories searched for dynamic provider modules, separated by
+.B :
+.RB ( ;
+on Windows). Each directory is walked recursively and every file whose
+extension matches
+.B .so
+on POSIX or
+.B .dll
+on Windows is tried as a provider.
+.B libx.so.1
+and similar versioned names are skipped; empty segments are ignored.
+.PP
+Every module in a searched directory is opened and its symbols resolved at
+startup, so filtering the list costs less than a large directory. The scan
+runs once per process and happens for every invocation that can resolve a
+provider, including
+.BR \-\-help ,
+.BR \-a ,
+.BR \-C ,
+.BR algo ,
+.B sum
+and
+.BR verify ;
+.B \-\-version
+and
+.B cmp
+return before the scan. Each load problem is one
+.B DPF Error:
+line on standard error. A missing algorithm still fails normally with its
+missing-algorithm error and exit 64. A built-in name always wins: a module
+reporting one is refused while it loads and never reaches the table.
+.B \-\-restrict
+skips all of it.
+.SH EXAMPLES
+Generate a manifest for the current tree:
+.PP
+.nf
+\f[CR]tsubaki sum sha256 . -o sums.txt\fP
+.fi
+.PP
+Re-hash the paths and write the refreshed manifest:
+.PP
+.nf
+\f[CR]tsubaki verify sums.txt -o new.txt\fP
+.fi
+.PP
+Compare two manifests:
+.PP
+.nf
+\f[CR]tsubaki cmp old.txt new.txt\fP
+.fi
+.PP
+Use an HMAC with a key file:
+.PP
+.nf
+\f[CR]tsubaki sum hmac_sha256 . -K key\fP
+.fi
+.PP
+Verify a manifest that arrives on standard input, with a forced algorithm:
+.PP
+.nf
+\f[CR]cat sums.txt | tsubaki verify \- \-u sha256\fP
+.fi
+.PP
+Record a provider parameter so that a later
+.B verify
+reuses it:
+.PP
+.nf
+\f[CR]tsubaki sum blake2b image.bin \-r\-\-length=32 \-o sums.txt\fP
+.fi
+.PP
+Enable bash completion:
+.PP
+.nf
+\f[CR]complete \-o default \-W "$(tsubaki \-C)" tsubaki\fP
+.fi
+.SH SEE ALSO
+.BR sha256sum (1),
+.BR b2sum (1),
+.BR cksum (1),
+.BR openssl (1).
+.PP
+The full usage text is in
+.I docs/USAGE.md
+in the source tree; the provider contract is in
+.IR docs/PROVIDER\-ABI.md .
+.SH NOTES
+This page is a condensed copy of
+.IR docs/USAGE.md ;
+where the two disagree, USAGE is what counts.

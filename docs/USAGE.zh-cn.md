@@ -106,8 +106,9 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 
 `tsubaki -a`（`--algorithm`）把除 `none` 以外的内建名字打成两列表格（`ALGORITHM`、
 `KEYED`），末尾给出总数。后面总会跟一张 `ALGORITHM`、`KEYED`、`EXTRA ARGS`、
-`SOURCE` 表，即使没有加载任何 provider：表头照常打印，只是没有数据行，总数写作
-`(0 dynamic algorithms loaded)`，见[动态算法](#动态算法)。
+`SOURCE` 表，即使没有加载任何 provider：表头照常打印，只是没有数据行，搜索路径
+为空时总数写作 `(0 dynamic algorithms loaded, from 0 directories)`。`from` 后面
+是搜索目录的数量，只有一个时名词写作 `directory`；见[动态算法](#动态算法)。
 
 `tsubaki --help` 也会列出这些名字，分成内建摘要、内建 MAC 和动态算法三组。动态这组
 在没有加载任何模块时是空的，但这一组本身不会省略。
@@ -525,10 +526,13 @@ algo <名字>` 会把说明这些开关的脚本原样打印出来。开关写�
 ALGORITHM          KEYED  EXTRA ARGS  SOURCE
 blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
 cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
+(2 dynamic algorithms loaded, from 1 directory)
 ```
 
-无论有没有找到模块，这张表都会打印；一个模块都没有时只剩表头和
-`(0 dynamic algorithms loaded)` 一行。
+无论有没有找到模块，这张表都会打印；一个模块都没有、变量也没设置时，只剩表头和
+`(0 dynamic algorithms loaded, from 0 directories)` 一行。`from` 统计的是
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS` 里的目录项，不是找回来的模块数，所以变量
+未设置或 `--restrict` 跳过扫描时为 `0`。
 
 `SOURCE` 是模块路径，所以同一个算法的两份旧构建分处两个目录时，一眼就能看出重复。
 `EXTRA ARGS` 为 `YES` 表示模块导出了 `tsubaki_need_more_args()`，有自己的命令行

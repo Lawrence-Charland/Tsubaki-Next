@@ -158,6 +158,8 @@ fallback at C++20, since libc++ does not ship `std::osyncstream`.
   exit status, interrupts
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
+- [Man page](docs/tsubaki.1): the command-line reference in man form, installed
+  with the binary
 
 Each rule usually has one home across these documents — user-visible behaviour in
 Usage, the module contract in Provider contract — and the other document links

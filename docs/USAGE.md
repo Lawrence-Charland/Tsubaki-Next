@@ -117,9 +117,10 @@ lowercase hexadecimal, and its length is set by the algorithm.
 `tsubaki -a` (or `--algorithm`) prints every built-in name except `none` as a
 two-column table (`ALGORITHM`, `KEYED`), then the total. A second `ALGORITHM`,
 `KEYED`, `EXTRA ARGS`, `SOURCE` table always follows, even when no provider
-module was loaded: it keeps its header, has no rows, and its total reads
-`(0 dynamic algorithms loaded)`; see
-[Dynamic algorithms](#dynamic-algorithms).
+module was loaded: it keeps its header, has no rows, and with an empty search
+path its total reads `(0 dynamic algorithms loaded, from 0 directories)`. The
+second count is the number of directories searched, written `directory` when
+only one was searched; see [Dynamic algorithms](#dynamic-algorithms).
 
 `tsubaki --help` lists the names too, grouped as built-in digests, built-in
 MACs and dynamic algorithms. The dynamic group is empty when nothing is
@@ -633,10 +634,14 @@ requirements and the argument-script syntax — is described in
 ALGORITHM          KEYED  EXTRA ARGS  SOURCE
 blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
 cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
+(2 dynamic algorithms loaded, from 1 directory)
 ```
 
 The table is printed whether or not anything was found: with no provider
-loaded it holds only the header and the `(0 dynamic algorithms loaded)` line.
+loaded and the variable unset it holds only the header and the
+`(0 dynamic algorithms loaded, from 0 directories)` line. `from` counts the
+entries in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, not the modules that were found,
+so it is `0` when the variable is unset or `--restrict` skips the scan.
 
 `SOURCE` is the module path, which makes a stale duplicate easy to spot when two
 directories both hold a build of the same algorithm. `EXTRA ARGS` is `YES` for a
