@@ -599,9 +599,10 @@ module unless you know where the file came from.
   it would have produced without the module. What it does do is announce itself
   on every run, so the user cannot miss it. Once
   `TSUBAKI_DYNAMIC_PROVIDER_PATHS` is set and `--restrict` is absent, every
-  invocation scans those directories at startup — `--help`, `--version`, `-a`,
-  `-C` and runs that stay on a built-in algorithm included — and each problem
-  is one `DPF Error:` line
+  invocation that can resolve a provider scans those directories at startup —
+  `--help`, `-a`, `-C`, `algo`, `sum`, `verify` and runs that stay on a built-in
+  algorithm included; `--version` and `cmp` return before the scan — and each
+  problem is one `DPF Error:` line
   on stderr, printed before any other output, shaped
   `Value: <code>, Message: <standard text>, Operation: <what failed>`. The code
   is a `std::errc` value chosen for the failure: `invalid_argument` for a path
@@ -874,13 +875,17 @@ subcommand, with the same `64`.
 
 ## Interrupt
 
-The first `Ctrl-C` stops the run. Workers stop before hashing the next path:
-files that have not started yet are still popped, written as `<NONE>` and
-counted as `Not hashed`, so the report accounts for every file the scanners
-produced. A file that has already entered the hashing call is not abandoned;
-for a device or a FIFO that means it keeps reading until EOF. A worker blocked
-in `open()` or in an endless read never gets back to the check, so a single
-`Ctrl-C` cannot stop it.
+The first `Ctrl-C` stops the run. A worker that has not started a file yet stops
+before touching it: the path is still popped, written as `<NONE>` and counted as
+`Not hashed`, so the report accounts for every file the scanners produced. A
+built-in algorithm also gives up mid-file, because the signal is checked before
+every 64 KiB chunk, so a large file, a device or a FIFO ends at once; that file
+is written as `<NONE>` and counted as `Not hashed` too, not as failed, and no
+error is recorded for it. A dynamic provider cannot be stopped this way — the
+provider ABI carries no signal — so the run waits for the file it is hashing to
+finish. A worker
+blocked in `open()`, or in a read that never returns, gets no chance to check,
+so a single `Ctrl-C` cannot stop it.
 
 Pressing `Ctrl-C` five times gives up altogether: the handler writes a fixed
 message to stderr and calls `_Exit(250)` on the spot. Nothing is flushed after

@@ -70,6 +70,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)
     {
+        dpf_instantiate(es);
         print_help(os, program);
         return TSUBAKI_SUCCESS;
     }
@@ -108,7 +109,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         std::ostringstream oss;
         for (auto &arg : record)
         {
-            oss << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+            oss << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
                 << "Argument:" << arg << '\n';
         }
         auto record_quote_off = [&]()

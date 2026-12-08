@@ -65,6 +65,11 @@ mac_spec mac_for(tsubaki::algorithm algo)
     return {nullptr, nullptr};
 }
 
+std::error_code crypto_interrupted()
+{
+    return std::make_error_code(std::errc::interrupted);
+}
+
 std::error_code crypto_failure()
 {
     return std::make_error_code(std::errc::operation_not_supported);
@@ -77,8 +82,6 @@ std::error_code bad_algorithm()
 
 constexpr size_t buffer_size = 64 * 1024;
 
-// Streams the whole file through `update`, which reports false when the crypto
-// context rejects a chunk. Shared by the digest and the MAC paths.
 template <typename Update>
 std::error_code stream_file(const std::filesystem::path &path, Update &&update)
 {
@@ -115,8 +118,12 @@ std::error_code stream_file(const std::filesystem::path &path, Update &&update)
         }
         if (read_size == 0)
             return std::error_code();
-        if (!update(buffer.data(), static_cast<size_t>(read_size)))
-            return crypto_failure();
+        // if (!update(buffer.data(), static_cast<size_t>(read_size)))
+        //     return crypto_failure();
+        auto update_result =
+            update(buffer.data(), static_cast<size_t>(read_size));
+        if (update_result)
+            return update_result;
     }
 }
 
@@ -176,7 +183,8 @@ bool check_key_validity(const std::string &key, const algorithm &alg)
 }
 
 #if !defined(TSUBAKI_NOSSL)
-checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
+checksum_result checksum_file(const std::filesystem::path &path, algorithm algo,
+                              std::atomic<bool> *signal)
 {
     if (algo == algorithm::none)
         return std::string(none_checksum);
@@ -193,9 +201,18 @@ checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
     if (EVP_DigestInit_ex(ctx.get(), md, nullptr) != 1)
         return crypto_failure();
 
+    
     const std::error_code pumped =
-        stream_file(path, [&ctx](const unsigned char *data, size_t len)
-                    { return EVP_DigestUpdate(ctx.get(), data, len) == 1; });
+        stream_file(path,
+                    [&ctx, &signal](const unsigned char *data, size_t len)
+                    {
+                        if (signal != nullptr &&
+                            signal->load(std::memory_order_relaxed) == true)
+                            return crypto_interrupted();
+                        return (EVP_DigestUpdate(ctx.get(), data, len) == 1
+                                    ? std::error_code()
+                                    : crypto_failure());
+                    });
     if (pumped)
         return pumped;
 
@@ -209,7 +226,8 @@ checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
 
 #if !defined(TSUBAKI_NOMAC)
 checksum_result checksum_file_key(const std::filesystem::path &path,
-                                  const std::string &key, algorithm algo)
+                                  const std::string &key, algorithm algo,
+                                  std::atomic<bool> *signal)
 {
     if (algo == algorithm::none)
         return std::string(none_checksum);
@@ -245,8 +263,16 @@ checksum_result checksum_file_key(const std::filesystem::path &path,
         return crypto_failure();
 
     const std::error_code pumped =
-        stream_file(path, [&ctx](const unsigned char *data, size_t len)
-                    { return EVP_MAC_update(ctx.get(), data, len) == 1; });
+        stream_file(path,
+                    [&ctx, &signal](const unsigned char *data, size_t len)
+                    {
+                        if (signal != nullptr &&
+                            signal->load(std::memory_order_relaxed) == true)
+                            return crypto_interrupted();
+                        return (EVP_MAC_update(ctx.get(), data, len) == 1
+                                    ? std::error_code()
+                                    : crypto_failure());
+                    });
     if (pumped)
         return pumped;
 
@@ -257,10 +283,10 @@ checksum_result checksum_file_key(const std::filesystem::path &path,
 
     return to_hex(out, out_len);
 }
-#else
 #endif
 #else
-checksum_result checksum_file(const std::filesystem::path &path, algorithm algo)
+checksum_result checksum_file(const std::filesystem::path &path, algorithm algo,
+                              std::atomic<bool> *signal)
 {
     return std::string(none_checksum);
 }

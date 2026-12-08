@@ -27,7 +27,7 @@
 #endif
 
 // The key column of the report block, without the leading "# ".
-#define TSUBAKI_COMMENT_KEYW 19
+#define TSUBAKI_COMMENT_KEY_WIDTH 19
 
 namespace tsubaki
 {
@@ -108,6 +108,34 @@ void trim_str(std::string &target);
 void quote_off(std::string &target);
 
 std::string quote_if(const std::string &target);
+
+template <typename T, typename LT, typename RT, typename LHEADT>
+std::string auto_endl(const T &arr, size_t width, LT lseparator, RT rseparator,
+                      LHEADT line_head)
+{
+    std::ostringstream oss;
+    if (arr.empty())
+        oss << '\n';
+    else
+    {
+        oss << line_head;
+        size_t base_len = oss.str().length();
+        for (auto i : arr)
+        {
+            std::ostringstream tmposs;
+            tmposs << i;
+            if (oss.str().length() > base_len &&
+                oss.str().length() + tmposs.str().length() - base_len >= width)
+                oss << '\n'
+                    << (&i == &arr.back() ? "" : line_head),
+                    base_len = oss.str().length();
+            oss << lseparator << i << rseparator;
+        }
+        if (oss.str().back() != '\n')
+            oss << '\n';
+    }
+    return oss.str();
+}
 
 std::vector<std::string> get_env_arr(const std::string &env_name,
                                      char separator);

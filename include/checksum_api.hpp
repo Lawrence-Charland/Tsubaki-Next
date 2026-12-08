@@ -8,6 +8,7 @@
 #include "checksum.hpp"
 #include "dpframework.hpp"
 
+#include <atomic>
 #include <filesystem>
 #include <optional>
 #include <ostream>
@@ -31,7 +32,7 @@ class checksum_api
     std::string display_algo_name;
     std::string key;
     checksum_error err = checksum_error::none;
-    provider pro = dpf_instance::not_found;
+    provider pro = dpf_instance::ins().not_found;
 
   public:
     checksum_api() = default;
@@ -48,7 +49,8 @@ class checksum_api
     std::optional<std::string> check_args(argparser::ap_instance &cmdline,
                                           std::ostream &os);
 
-    checksum_result calc(const std::filesystem::path &target) const;
+    checksum_result calc(const std::filesystem::path &target,
+                         std::atomic<bool> *signal = nullptr) const;
 };
 } // namespace tsubaki
 

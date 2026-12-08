@@ -33,22 +33,22 @@ namespace tsubaki
 void work_result::print(std::ostream &os, bool in_details)
 {
     os << "# ---------- Summary ----------\n";
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Algorithm:" << algorithm_name << '\n';
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Processed:" << success + failed << '\n';
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Hashed:" << success << '\n';
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Failed:" << failed << '\n';
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Not hashed:" << unprocessed << '\n';
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Duration:" << std::chrono::duration<double>(duration).count()
        << " seconds" << '\n';
     if (verify)
     {
-        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
            << "Changed:" << changed.size() << '\n';
         if (in_details)
         {
@@ -56,12 +56,11 @@ void work_result::print(std::ostream &os, bool in_details)
             {
                 os << "#\n# Changed files:" << '\n';
                 for (auto &files : changed)
-                    os << "# " << shown_name(from_fs_path(files.p))
-                       << '\n';
+                    os << "# " << shown_name(from_fs_path(files.p)) << '\n';
                 os << "#\n";
             }
         }
-        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+        os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
            << "Unsure:" << unsure.size() << '\n';
         if (in_details)
         {
@@ -69,13 +68,12 @@ void work_result::print(std::ostream &os, bool in_details)
             {
                 os << "#\n# Unsure files:" << '\n';
                 for (auto &files : unsure)
-                    os << "# " << shown_name(from_fs_path(files.p))
-                       << '\n';
+                    os << "# " << shown_name(from_fs_path(files.p)) << '\n';
                 os << "#\n";
             }
         }
     }
-    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+    os << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
        << "Errors:" << errors.size() << '\n';
     if (interrupted)
         os << "#\n# Warning: The process was interrupted halfway through."
@@ -151,8 +149,18 @@ void work_manager::worker(bool verify)
             continue;
         }
 
-        auto checksum = api.calc(target->p);
-        if (!checksum)
+        auto checksum = api.calc(target->p, g_interrupt);
+        if (checksum.error() == std::errc::interrupted)
+        {
+            unprocessed.fetch_add(1, std::memory_order_relaxed);
+            {
+                tsubaki::osyncstream out(os);
+                write_line(none_sum, target->p, out);
+            }
+            if (verify)
+                _unsure.push_back(target.value());
+        }
+        else if (!checksum)
         {
             tasks.report_error(
                 error_entry(checksum.error(), "calculating the checksum of " +

@@ -11,6 +11,7 @@
 #include "exit_codes.hpp"
 #include "utilities.hpp"
 
+#include <atomic>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -151,7 +152,8 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
     return check;
 }
 
-checksum_result checksum_api::calc(const std::filesystem::path &target) const
+checksum_result checksum_api::calc(const std::filesystem::path &target,
+                                   std::atomic<bool> *signal) const
 {
     if (algo == algorithm::error)
         return std::make_error_code(std::errc::invalid_argument);
@@ -159,9 +161,9 @@ checksum_result checksum_api::calc(const std::filesystem::path &target) const
     {
 #if !defined(TSUBAKI_NOMAC) && !defined(TSUBAKI_NOSSL)
         if (keyed())
-            return checksum_file_key(target, key, algo);
+            return checksum_file_key(target, key, algo, signal);
 #endif
-        return checksum_file(target, algo);
+        return checksum_file(target, algo, signal);
     }
     if (pro.implement == nullptr)
         return std::make_error_code(std::errc::operation_not_supported);

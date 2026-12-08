@@ -112,6 +112,9 @@ struct tsubaki_pass_content
 的：tsubaki 交给模块的是定长缓冲，读的时候只读到 NUL 为止，所以摘要放不下的算法
 必须通过 `errcode` 报错；写出边界之外是未定义行为，不是截断。
 
+整个文件在一次 `tsubaki_checksum_file()` 调用里算完，ABI 也没有取消回调：
+`Ctrl-C` 传不进模块，运行只能等当前文件算完。能在文件中途停下的只有内建算法。
+
 ## 报错
 
 `result.errcode` 成功时为 0，失败时为 errno 值，这是报错的唯一途径。两个字段在每条

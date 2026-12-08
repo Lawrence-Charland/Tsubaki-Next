@@ -229,14 +229,15 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 返�
 程序其余部分只接触 `checksum_api`（`include/checksum_api.hpp`、`src/checksum/checksum_api.cpp`）
 这一个句柄：`set_algo()` 解析字面算法名，失败时记下 `unknown_algorithm` 而不是返回
 一个哨兵；`set_key()` 是提供密钥的唯一入口，失败时记下 `missing_key` 或
-`invalid_key`；`hashing()`、`keyed()`、`name()`、`calc(path)` 回答各 driver 需要的
-问题。调用方因此完全不碰 `algorithm` 枚举，provider 才能加入 `ALGORITHM_LIST` 里
-没有的算法。失败一律以携带 `std::error_code` 的 `checksum_result` 返回，不抛异常；
-`algorithm::none` 不打开文件，直接返回 `<NONE>`。
+`invalid_key`；`hashing()`、`keyed()`、`name()`、`calc(path, signal)` 回答各
+driver 需要的问题。调用方因此完全不碰 `algorithm` 枚举，provider 才能加入
+`ALGORITHM_LIST` 里没有的算法。失败一律以携带 `std::error_code` 的
+`checksum_result` 返回，不抛异常；`algorithm::none` 不打开文件，直接返回 `<NONE>`。
 
 文件用普通 `read()` 按逻辑长度读取，只经过一块 64 KiB 缓冲；这对稀疏文件、FIFO
-和设备意味着什么，见 [USAGE.zh-cn.md](USAGE.zh-cn.md#输入)。中断标志只在文件与
-文件之间检查。
+和设备意味着什么，见 [USAGE.zh-cn.md](USAGE.zh-cn.md#输入)。`calc()` 把中断标志
+当可选参数收下：内建路径每读一块就查一次，查到就返回 `std::errc::interrupted`；
+provider 那条路没有可查的东西，因为 ABI 里不传信号。
 
 ### 动态 provider
 
@@ -300,8 +301,9 @@ OpenSSL 的哈希调用都在 `src/checksum/checksum.cpp`：`digest_for()` 返�
 `checksum_api`（自己那个加上内部 `sum` 的那个）；`-a` 和 `-C` 也复用它，不再各自造
 一个。加载失败因此每个模块只记一次，而不是每次查找一次。但入口在越过空参数与双击
 检查之后先解析 `general` 组（扫描之前就得知道 `--restrict`），然后才调 `ins()`，所以
-扫描不再只属于需要 provider 的命令：`--help`、`--version`、
-`cmp` 和只用内建算法的运行同样会走这些目录，也照样打印那些 `DPF Error:` 行——一行是
+扫描不再只属于需要 provider 的命令：`--help`、`-a`、`-C`、`algo`、`sum`、
+`verify` 和只用内建算法的运行同样会走这些目录，也照样打印那些 `DPF Error:` 行；
+`--version` 和 `cmp` 在调用之前就返回了，从不扫描。一行是
 `DPF Error:` 加上 `error_entry` 的
 `Value: <码>, Message: <文本>, Operation: <失败在哪>`，码是按失败类型选的
 `std::errc`：目录走不了是 `invalid_argument`，撞内建名字是 `file_exists`，缺符号是
@@ -337,8 +339,10 @@ errno 风格的错误码，模块无论成败都必须填好。
 工作线程和进度线程，然后等待。
 
 - 工作线程取一条路径；已中断就打印 `<NONE>` 并计入未计算（校验模式下同时计为
-  unsure）；否则调用 `api.calc()`，经 `tsubaki::osyncstream` 写一行，并更新计数器、
-  `changed` 或 `unsure`。
+  unsure）；否则调用 `api.calc(path, g_interrupt)`，经 `tsubaki::osyncstream`
+  写一行，并更新计数器、`changed` 或 `unsure`。内建算法因标志而停下时返回
+  `std::errc::interrupted`，走的也是这条路：写 `<NONE>`、计入未计算、校验模式下
+  计为 unsure，不记错误。
 - 进度线程每 100 ms 往 stderr 重画一行——只在 `-v` 时启动，但所有算法都画，`none`
   也不例外——直到运行结束。行内给出已处理的文件数，指示器在终端宽度 80% 的范围里
   移动；一旦看到 `SIGINT`，指示器就换成 `Completing the output manifest, please
@@ -349,10 +353,12 @@ wait...`，直到运行结束。
 `work_result::print(os, details)` 写 [USAGE.zh-cn.md](USAGE.zh-cn.md#报告字段)
 里描述的报告块；`details` 为真时再写错误列表和各计数下的路径列表。
 
-`SIGINT` 只置管理器的标志，工作线程取下一条路径时就不再计算。工作线程仍会把流取空，
-所以扫描器产出的每条路径都有交代；进度线程一直重画到工作线程 join 完成，等待消息
-因此留在屏幕上。用户看到的行为——哪些文件还会算完、没开 `-v` 时第一次 `Ctrl-C`
-不打印、第五次 `Ctrl-C`——见 [USAGE.zh-cn.md](USAGE.zh-cn.md#中断)。
+`SIGINT` 只置管理器的标志：工作线程取到路径后先查一次，内建算法每读一块
+（64 KiB）再查一次，所以内建算法能当场停下；provider 没有这个检查，运行只能等它
+把手上的文件算完。工作线程仍会把流取空，所以扫描器产出的每条路径都有交代；进度线程
+一直重画到工作线程 join 完成，等待消息因此留在屏幕上。用户看到的行为——哪个文件
+中途停下、没开 `-v` 时第一次 `Ctrl-C` 不打印、第五次 `Ctrl-C`——见
+[USAGE.zh-cn.md](USAGE.zh-cn.md#中断)。
 
 ## 输出流
 

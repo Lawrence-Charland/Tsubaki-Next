@@ -264,15 +264,18 @@ a callback. `checksum_file()` runs that stream through `EVP_Digest*`, and
 handle the rest of the program uses. `set_algo()` resolves a literal algorithm
 name and records `unknown_algorithm` instead of handing back a sentinel;
 `set_key()` is the only way to supply a key and records `missing_key` or
-`invalid_key`; `hashing()`, `keyed()`, `name()` and `calc(path)` answer the
-questions the drivers ask. Callers never touch the `algorithm` enum, which is
-what lets a provider add an algorithm `ALGORITHM_LIST` does not name. Failures
-come back as a `checksum_result` carrying a `std::error_code`, never as
+`invalid_key`; `hashing()`, `keyed()`, `name()` and `calc(path, signal)` answer
+the questions the drivers ask. Callers never touch the `algorithm` enum, which
+is what lets a provider add an algorithm `ALGORITHM_LIST` does not name.
+Failures come back as a `checksum_result` carrying a `std::error_code`, never as
 exceptions, and `algorithm::none` returns `<NONE>` without opening the file.
 
 Files are read with plain `read()` calls over their logical length, through one
 64 KiB buffer; what that means for sparse files, FIFOs and devices is in
-[USAGE.md](USAGE.md#inputs). The interrupt flag is only checked between files.
+[USAGE.md](USAGE.md#inputs). `calc()` takes the interrupt flag as an optional
+argument: the built-in paths check it before each chunk and return
+`std::errc::interrupted`, while the provider path has nothing to check, because
+the ABI carries no signal.
 
 ### Dynamic providers
 
@@ -356,14 +359,14 @@ instead of building one of their own. That is also why a loader failure is
 recorded once per module and not once per lookup. The entrance parses the
 `general` group right after the empty-argument and double-click checks — it
 needs `--restrict` before the scan — and then calls `ins()`, so the scan is no
-longer limited to the commands
-that resolve a provider: `--help`, `--version`, `cmp` and runs that stay on
-built-in algorithms walk the same directories and print the same `DPF Error:`
-lines. Each line is `DPF Error:` followed by the `error_entry` form
-`Value: <code>, Message: <text>, Operation: <what failed>`, with a `std::errc`
-value chosen for the failure — `invalid_argument` for a search path that
-cannot be walked, `file_exists` for a built-in name, `executable_format_error`
-for a missing symbol. `show_errors()` does not consume the list, so a second
+longer limited to the commands that resolve a provider: `--help`, `-a`, `-C`,
+`algo`, `sum`, `verify` and runs that stay on built-in algorithms walk the same
+directories and print the same `DPF Error:` lines. `--version` and `cmp` return
+before that call and never scan. Each line is `DPF Error:` followed by the
+`error_entry` form `Value: <code>, Message: <text>, Operation: <what failed>`,
+with a `std::errc` value chosen for the failure — `invalid_argument` for a
+search path that cannot be walked, `file_exists` for a built-in name,
+`executable_format_error` for a missing symbol. `show_errors()` does not consume the list, so a second
 `tsubaki_entrance()` in the same process prints the same errors again. None of
 these lines changes an exit status or the results; they exist so the user knows
 a directory was not used.
@@ -403,9 +406,11 @@ installs the SIGINT handler when asked, writes the
 waits.
 
 - A worker pops a path; when interrupted it prints `<NONE>` and counts the file
-  as not hashed (and unsure in a verify run); otherwise it calls `api.calc()`,
-  writes one line through `tsubaki::osyncstream` and updates the counters,
-  `changed` or `unsure`.
+  as not hashed (and unsure in a verify run); otherwise it calls
+  `api.calc(path, g_interrupt)`, writes one line through `tsubaki::osyncstream`
+  and updates the counters, `changed` or `unsure`. A built-in hash that stops on
+  the flag returns `std::errc::interrupted`, which takes the same route:
+  `<NONE>`, not hashed, unsure in a verify run, and no error entry.
 - The printer repaints one stderr line every 100 ms — only under `-v`, but for
   every algorithm, `none` included — until the run finishes. The line counts the
   files handled so far and moves an indicator across 80 % of the terminal
@@ -419,11 +424,13 @@ output manifest, please wait...` until the run ends.
 [USAGE.md](USAGE.md#report-keys); `details` adds the error list and the
 per-count path lists.
 
-`SIGINT` sets the manager flag, so a worker stops hashing at its next path.
+`SIGINT` sets the manager flag: a worker checks it after popping a path, and
+built-in hashing checks it before every 64 KiB chunk, so a built-in file stops
+at once. A provider has no such check, so the run waits for the file it is on.
 Workers still drain the stream, so every path a scanner produced is accounted
 for; the printer keeps repainting until the workers are joined, which is what
-keeps the wait message on screen. What the user sees — which file still
-finishes, the silent first `Ctrl-C` without `-v`, the fifth `Ctrl-C` — is in
+keeps the wait message on screen. What the user sees — a file that stops
+mid-way, the silent first `Ctrl-C` without `-v`, the fifth `Ctrl-C` — is in
 [USAGE.md](USAGE.md#interrupt).
 
 ## Output streams

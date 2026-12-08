@@ -7,6 +7,7 @@
 #include "utilities.hpp"
 
 #include <array>
+#include <atomic>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -83,12 +84,13 @@ std::string_view alg_to_str(const algorithm &alg);
 
 inline constexpr std::string_view none_checksum = "<NONE>";
 
-checksum_result checksum_file(const std::filesystem::path &path,
-                              algorithm algo);
+checksum_result checksum_file(const std::filesystem::path &path, algorithm algo,
+                              std::atomic<bool> *signal = nullptr);
 
 #if !defined(TSUBAKI_NOMAC) && !defined(TSUBAKI_NOSSL)
 checksum_result checksum_file_key(const std::filesystem::path &path,
-                                  const std::string &key, algorithm algo);
+                                  const std::string &key, algorithm algo,
+                                  std::atomic<bool> *signal = nullptr);
 #endif
 
 bool is_keyed(const algorithm &alg);

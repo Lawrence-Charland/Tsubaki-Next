@@ -160,7 +160,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
 
     std::ostringstream append;
     for (auto &append_arg : manifest_args)
-        append << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEYW)
+        append << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
                << arg_key + ':' << quote_if(append_arg) << '\n';
     if (cmdline.entry(cmdline_entry::show_command).repetition)
     {

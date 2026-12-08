@@ -129,6 +129,10 @@ nothing beyond the NUL, so an algorithm whose digest would not fit has to report
 an error through `errcode`; writing past the end is undefined behaviour, not a
 truncation.
 
+The whole file is hashed inside one `tsubaki_checksum_file()` call, and the ABI
+has no cancellation hook: a `Ctrl-C` never reaches the module, so the run waits
+for the file it is on to finish. Only the built-in algorithms stop mid-file.
+
 ## Reporting failure
 
 `result.errcode` is 0 on success and an errno value otherwise, and it is the
