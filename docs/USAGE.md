@@ -268,14 +268,13 @@ goes to stdout unless `-o` names a file.
 The algorithm comes from the file's `# Algorithm:` header unless `-u` (or
 `--use-algo`) names one. A forced name is announced on stderr and replaces the
 header entirely, so `-u` also accepts a listing that has no header at all or
-one whose header is stale; an unknown name exits 64. A listing may hold more
-than one `# Algorithm:` header, as when two listings are concatenated: repeats
-that name the same algorithm are accepted, and headers that disagree exit 64.
-Forcing `none` is allowed, but nothing is then hashed: every path stays
-`Not hashed` and counts as unsure.
-Paths, `<NONE>` markers and comment lines are read exactly as `-l` would read
-them, except that every checksum is recomputed: `verify` implies
-`--force-rescan`.
+one whose header is stale; an unknown name exits 64. `-u` may name `none`, but
+nothing is then hashed: every path stays `Not hashed` and counts as unsure. A
+listing may hold more than one `# Algorithm:` header, as when two listings are
+concatenated: repeats that name the same algorithm are accepted, and headers
+that disagree exit 64. Paths, `<NONE>` markers and comment lines are read
+exactly as `-l` would read them, except that every checksum is recomputed:
+`verify` implies `--force-rescan`.
 
 The output has the same shape as a `sum` run: `<checksum> <path>` lines for
 every processed file, then the report block. The report gains two fields:
