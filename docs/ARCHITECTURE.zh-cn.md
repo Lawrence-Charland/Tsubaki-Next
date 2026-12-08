@@ -92,9 +92,10 @@ argv --> main --> entrance --> cmdline --> algo_info --> get_info_builtin()
 
 `verify_main()` 是套在 `sum` 上的薄驱动，而不是第二套流水线：
 
-- 它先确定算法——给了 `-u`/`--use-algo` 就用它，否则取第一条 `# Algorithm:`
-  注释（`get_comment_values()`）——再重新拼出内部 `sum` 命令行：已确定的算法、
-  `-l <输入>`、`--force-rescan`、隐藏的 `--verify` 标志，按原样转发的
+- 它先确定算法——给了 `-u`/`--use-algo` 就用它，否则取 `# Algorithm:`
+  注释（`get_comment_values()`），多次出现时必须同名，否则退出 64——再重新拼出内部
+  `sum` 命令行：已确定的算法、`-l <输入>`、`--force-rescan`、隐藏的 `--verify` 标志，
+  按原样转发的
   `-t`、`-k`、`-K`、`-T`、`-o`、`-v`，清单里的 `# Argument:` token（按文件顺序），
   最后是它没认出的位置参数（provider 自己的开关就是这样送进去的）。`--show-cmd`
   会把这条命令线打到 stderr。读到的 `# Argument:` token 还会交给 `sum_main()`

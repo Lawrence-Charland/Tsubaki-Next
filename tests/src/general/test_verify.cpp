@@ -137,6 +137,37 @@ void test_verify(tsubakit::test_instance &test)
               " none=" + std::to_string(r_none.rc) +
               " hidden=" + std::to_string(r_hidden.rc));
 
+    name = "repeated identical Algorithm headers: accepted, both listings "
+           "verified";
+    const auto repeated_header = root / "repeated-header.txt";
+    tsubakit::write(repeated_header,
+                    sha256_header + tsubakit::digest(file_b) + "  " +
+                        tsubakit::pstr(file_b) + "\n" + sha256_header +
+                        tsubakit::digest(file_a) + "  " +
+                        tsubakit::pstr(file_a) + "\n");
+    result = test.verify({repeated_header, "-o", "-"});
+    check(test, ++label, name,
+          result.rc == 0 &&
+              tsubakit::field(result.out, "Changed") == "0" &&
+              tsubakit::count_results(result.out) == 2,
+          result,
+          " changed=" + tsubakit::field(result.out, "Changed") +
+              " lines=" + std::to_string(tsubakit::count_results(result.out)));
+
+    name = "conflicting Algorithm headers: exit 64 and nothing verified";
+    const auto conflicted_header = root / "conflicted-header.txt";
+    tsubakit::write(conflicted_header,
+                    sha256_header + tsubakit::digest(file_b) + "  " +
+                        tsubakit::pstr(file_b) + "\n" +
+                        "# Algorithm:         md5\n");
+    result = test.verify({conflicted_header});
+    check(test, ++label, name,
+          result.rc == 64 &&
+              tsubakit::contains(result.err,
+                                 "conflicted \"Algorithm:\" headers") &&
+              tsubakit::count_results(result.out) == 0,
+          result);
+
     name = "keyed algorithms: right key Changed 0, wrong key Changed 1, no key "
            "exit 64";
 #if defined(TSUBAKI_NOMAC)

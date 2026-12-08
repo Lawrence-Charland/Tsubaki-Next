@@ -78,9 +78,18 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
                    << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
-            else if (manifest_algo.size() >= 2)
+            else if (manifest_algo.size() >= 2 &&
+                     [&manifest_algo]()
+                     {
+                         for (int i = 0;
+                              i < static_cast<int>(manifest_algo.size()) - 1;
+                              ++i)
+                             if (manifest_algo.at(i) != manifest_algo.at(i + 1))
+                                 return true;
+                         return false;
+                     }())
             {
-                es << "Error: multiple \"Algorithm:\" headers in \"" << input
+                es << "Error: conflicted \"Algorithm:\" headers in \"" << input
                    << "\"." << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }

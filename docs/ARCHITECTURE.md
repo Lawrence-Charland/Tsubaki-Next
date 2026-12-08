@@ -99,9 +99,10 @@ code as [USAGE.md](USAGE.md#exit-status) describes.
 
 `verify_main()` is a thin driver over `sum`, not a second pipeline:
 
-- It resolves the algorithm — `-u`/`--use-algo` when given, otherwise the first
-  `# Algorithm:` comment through `get_comment_values()` — then rebuilds an
-  internal `sum` command line: the resolved algorithm, `-l <input>`,
+- It resolves the algorithm — `-u`/`--use-algo` when given, otherwise the
+  `# Algorithm:` comments through `get_comment_values()`, which must all name
+  the same algorithm or the run exits 64 — then rebuilds an internal `sum`
+  command line: the resolved algorithm, `-l <input>`,
   `--force-rescan`, the hidden `--verify` flag, `-t`, `-k`, `-K`, `-T`, `-o`
   and `-v` as given, the listing's `# Argument:` tokens in file order, and
   finally whatever positional words it did not recognise, which is how a
