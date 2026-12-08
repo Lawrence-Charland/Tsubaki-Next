@@ -105,8 +105,12 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 一致。输出是小写十六进制，长度由算法决定。
 
 `tsubaki -a`（`--algorithm`）把除 `none` 以外的内建名字打成两列表格（`ALGORITHM`、
-`KEYED`），末尾给出总数。有 provider 模块被加载时，后面还会跟一张 `ALGORITHM`、
-`KEYED`、`EXTRA ARGS`、`SOURCE` 表，见[动态算法](#动态算法)。
+`KEYED`），末尾给出总数。后面总会跟一张 `ALGORITHM`、`KEYED`、`EXTRA ARGS`、
+`SOURCE` 表，即使没有加载任何 provider：表头照常打印，只是没有数据行，总数写作
+`(0 dynamic algorithms loaded)`，见[动态算法](#动态算法)。
+
+`tsubaki --help` 也会列出这些名字，分成内建摘要、内建 MAC 和动态算法三组。动态这组
+在没有加载任何模块时是空的，但这一组本身不会省略。
 
 `tsubaki algo <算法>` 把同一批事实按单个名字打出来：
 一行 `Source:`（内建是 `built-in`，动态算法是提供它的模块路径），然后是摘要宽度、
@@ -446,8 +450,9 @@ README 支持表划分的两条轴。`Built-in MAC` 在检测到 OpenSSL 低于 
 会被跳过）。空段直接忽略。
 
 `--restrict` 跳过本次运行的扫描：不读那个变量、不加载模块、也不打印 `DPF Error:`
-行；旧拼写 `--no-dpf` 效果相同。此时 `-a` 只列内建算法，`-C` 不再带 provider
-名字和它们的选项，`sum`、`verify`、`algo` 里 provider 名字也不再解析得出来。
+行；旧拼写 `--no-dpf` 效果相同。此时 `-a` 只列内建算法，provider 表保留表头但
+没有数据行，`-C` 不再带 provider 名字和它们的选项，`sum`、`verify`、`algo` 里
+provider 名字也不再解析得出来。
 它属于通用开关组：可以和 `--help`、`--version`、`--algorithm`、`--completions`
 或子命令一起写，单独给出时仍需要子命令。
 
@@ -518,6 +523,9 @@ ALGORITHM          KEYED  EXTRA ARGS  SOURCE
 blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
 cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 ```
+
+无论有没有找到模块，这张表都会打印；一个模块都没有时只剩表头和
+`(0 dynamic algorithms loaded)` 一行。
 
 `SOURCE` 是模块路径，所以同一个算法的两份旧构建分处两个目录时，一眼就能看出重复。
 `EXTRA ARGS` 为 `YES` 表示模块导出了 `tsubaki_need_more_args()`，有自己的命令行

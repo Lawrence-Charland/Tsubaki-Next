@@ -45,14 +45,14 @@ void test_argument_trio(test_instance &test,
     check(test, ++label,
           "need_more_args() true without a script fails the load",
           r_script.rc == 0 && r_script.err == want_script &&
-              !tsubakit::contains(r_script.out, "Dynamic providers"),
+              !provider_row(r_script.out, "args_no_script"),
           r_script);
 
     auto [r_take, want_take] = load_failure("args_no_take");
     check(test, ++label,
           "need_more_args() true without take_args fails the load",
           r_take.rc == 0 && r_take.err == want_take &&
-              !tsubakit::contains(r_take.out, "Dynamic providers"),
+              !provider_row(r_take.out, "args_no_take"),
           r_take);
 }
 

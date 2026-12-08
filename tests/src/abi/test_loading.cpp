@@ -108,7 +108,7 @@ void test_keyed_module(test_instance &test, const std::filesystem::path &keyed,
     check(test, ++label,
           "is_keyed() true without a checker fails the load loudly",
           result.rc == 0 && result.err == want &&
-              !tsubakit::contains(result.out, "Dynamic providers"),
+              !provider_row(result.out, "keyed_no_check"),
           result);
 
     result = test.sum({"keyed_no_check", root / "refused.txt"}, with_env);
@@ -161,7 +161,7 @@ void test_builtin_shadow(test_instance &test,
                   "claims the built-in name \"sha256\"");
     check(test, ++label, "a module claiming sha256 is refused at load",
           result.rc == 0 && result.err == want &&
-              !tsubakit::contains(result.out, "Dynamic providers"),
+              !provider_row(result.out, "shadow"),
           result);
 
     result = test.run({"algo", "sha256"}, with_env);
@@ -219,12 +219,12 @@ void test_scan(test_instance &test, const std::filesystem::path &plain,
         plain, dotted / ("libx" + std::string(ext) + ".1"), keep);
     with_env.env = env_of(dotted);
     result = test.run({"-a"}, with_env);
+    const auto dotted_count = loaded_count(result.out);
     check(test, ++label,
           std::string("a ") + ext + " that is not the last component is not "
                       "a provider",
-          result.rc == 0 &&
-              !tsubakit::contains(result.out, "Dynamic providers"),
-          result);
+          result.rc == 0 && dotted_count && *dotted_count == 0,
+          result, " count=" + std::to_string(dotted_count.value_or(-1)));
 
     const auto garbage = root / "load" / "garbage";
     std::filesystem::create_directories(garbage);

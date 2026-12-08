@@ -116,8 +116,14 @@ lowercase hexadecimal, and its length is set by the algorithm.
 
 `tsubaki -a` (or `--algorithm`) prints every built-in name except `none` as a
 two-column table (`ALGORITHM`, `KEYED`), then the total. A second `ALGORITHM`,
-`KEYED`, `EXTRA ARGS`, `SOURCE` table follows when provider modules were
-loaded; see [Dynamic algorithms](#dynamic-algorithms).
+`KEYED`, `EXTRA ARGS`, `SOURCE` table always follows, even when no provider
+module was loaded: it keeps its header, has no rows, and its total reads
+`(0 dynamic algorithms loaded)`; see
+[Dynamic algorithms](#dynamic-algorithms).
+
+`tsubaki --help` lists the names too, grouped as built-in digests, built-in
+MACs and dynamic algorithms. The dynamic group is empty when nothing is
+loaded; the group itself is never left out.
 
 `tsubaki algo <algorithm>` prints the same
 facts for one name: a `Source:` line (`built-in`, or the path of the module
@@ -528,11 +534,11 @@ provider (`libx.so.1` is skipped). Empty segments are ignored.
 
 `--restrict` skips the scan for this run: the variable is not read, no module is
 loaded and no `DPF Error:` line is printed. Its earlier spelling, `--no-dpf`,
-still does the same. `-a` then lists only the built-ins, `-C` leaves out
-provider names and their options, and a provider name no longer resolves in
-`sum`, `verify` or `algo`. It belongs to the general flag group: it may sit
-beside `--help`, `--version`, `--algorithm` and `--completions`, or a
-subcommand, and on its own still needs a subcommand.
+still does the same. `-a` then lists only the built-ins, in a provider table
+with no rows; `-C` leaves out provider names and their options, and a provider
+name no longer resolves in `sum`, `verify` or `algo`. It belongs to the general
+flag group: it may sit beside `--help`, `--version`, `--algorithm` and
+`--completions`, or a subcommand, and on its own still needs a subcommand.
 
 Release tarballs carry the providers already built for the target, in a
 `providers/` directory next to the binary, so pointing that variable at it is
@@ -625,6 +631,9 @@ ALGORITHM          KEYED  EXTRA ARGS  SOURCE
 blake3             NO     NO          /home/user/lib/tsubaki/blake3.so
 cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 ```
+
+The table is printed whether or not anything was found: with no provider
+loaded it holds only the header and the `(0 dynamic algorithms loaded)` line.
 
 `SOURCE` is the module path, which makes a stale duplicate easy to spot when two
 directories both hold a build of the same algorithm. `EXTRA ARGS` is `YES` for a

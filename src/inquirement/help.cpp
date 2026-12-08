@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#define TSUBAKI_ALG_LIST_WIDTH 80
+
 namespace tsubaki
 {
 const constexpr std::string_view help_body =
@@ -35,11 +37,12 @@ Subcommands:
   algo      print what an algorithm is and how to key it
 
 Algorithms:
-  Built-in names depend on the build configuration, dynamic names on the
-  modules installed. "{program} -a" lists both, "{program} -V" shows the
-  build configuration. See USAGE.md (English) or USAGE.zh-cn.md (Chinese) to
-  install provider modules.
-
+  Built-in digests:
+{digest-list}
+  Built-in mac:
+{mac-list}
+  Dynamic:
+{dynamic-list}
 General:
   -h, --help                  print this help
   -V, --version               print the version
@@ -114,9 +117,42 @@ std::string replace_placeholder(const std::string &body, const std::string &key,
 
 void print_help(std::ostream &os, const std::string &program)
 {
-    os << replace_placeholder(
-        replace_placeholder(std::string(help_body), "{program}", program),
-        "{version}", version);
+    std::vector<std::pair<std::string, std::string>> placeholders = {
+        {"{program}", program},
+        {"{version}", version},
+    };
+    std::vector<std::string> alg_list;
+    {
+        alg_list.clear();
+#define GEN_ALG_LIST_DIGEST(name, x, y, z) alg_list.push_back(#name);
+        ALGORITHM_LIST_DIGEST(GEN_ALG_LIST_DIGEST)
+#undef GEN_ALG_LIST_DIGEST
+        placeholders.emplace_back(
+            "{digest-list}",
+            auto_endl(alg_list, TSUBAKI_ALG_LIST_WIDTH, "", "  ", "    "));
+    }
+    {
+        alg_list.clear();
+#define GEN_ALG_LIST_MAC(name, x, y, z) alg_list.push_back(#name);
+        ALGORITHM_LIST_MAC(GEN_ALG_LIST_MAC)
+#undef GEN_ALG_LIST_MAC
+        placeholders.emplace_back(
+            "{mac-list}",
+            auto_endl(alg_list, TSUBAKI_ALG_LIST_WIDTH, "", "  ", "    "));
+    }
+    {
+        alg_list.clear();
+        for (auto name : dpf_instance::ins().show_mapper())
+            alg_list.push_back(name.first);
+        std::sort(alg_list.begin(), alg_list.end());
+        placeholders.emplace_back(
+            "{dynamic-list}",
+            auto_endl(alg_list, TSUBAKI_ALG_LIST_WIDTH, "", "  ", "    "));
+    }
+    std::string help(help_body);
+    for (auto &ph : placeholders)
+        help = replace_placeholder(help, ph.first, ph.second);
+    os << help;
 }
 
 void list_algorithm(std::ostream &os)
@@ -132,11 +168,8 @@ void list_algorithm(std::ostream &os)
         if (it != "none")
             os << std::left << std::setw(w) << it
                << (is_keyed(str_to_alg(it)) ? "YES" : "NO") << '\n';
-    os << "(" << mapper.size() - 1 << " built-in algorithms in total)"
-       << '\n';
+    os << "(" << mapper.size() - 1 << " built-in algorithms in total)" << '\n';
     const auto &providers = dpf_instance::ins().show_mapper();
-    if (providers.empty())
-        return;
     os << '\n' << "---------- Dynamic providers ----------" << '\n';
     size_t sw = std::string("ALGORITHM").length();
     size_t kw = std::string("KEYED").length() + 2;
