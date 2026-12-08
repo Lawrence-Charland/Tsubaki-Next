@@ -72,14 +72,15 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
 
   public:
     inline static bool allow = true;
-    const provider not_found;
+    inline static const provider not_found;
     inline static const dpf_instance &ins()
     {
-        const static dpf_instance result;
+        static const dpf_instance result;
         return result;
     }
 
     dpf_instance(const dpf_instance &) = delete;
+    dpf_instance(dpf_instance &&) = delete;
     dpf_instance &operator=(const dpf_instance &) = delete;
 
     const provider &find_provider(const std::string &key) const;
@@ -92,6 +93,8 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
         return provider_mapper;
     }
 };
+
+void dpf_instantiate(std::ostream &es);
 } // namespace tsubaki
 
 #endif

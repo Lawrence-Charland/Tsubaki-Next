@@ -66,18 +66,6 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
 
     dpf_instance::allow =
         !static_cast<bool>(cmdline.entry(cmdline_entry::no_dpf).repetition);
-    try
-    {
-        auto dpf_errors = dpf_instance::ins().show_errors();
-        if (!dpf_errors.empty())
-            for (auto error : dpf_errors)
-                es << "DPF Error: " << error << '\n';
-    }
-    catch (const std::exception &e)
-    {
-        es << "DPF Error: what(): " << e.what() << '\n';
-        dpf_instance::allow = false;
-    }
 
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)
@@ -92,11 +80,13 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     }
     if (cmdline.entry(cmdline_entry::list_alg).repetition)
     {
+        dpf_instantiate(es);
         list_algorithm(os);
         return TSUBAKI_SUCCESS;
     }
     if (cmdline.entry(cmdline_entry::comp).repetition)
     {
+        dpf_instantiate(es);
         print_completion(os);
         return TSUBAKI_SUCCESS;
     }
@@ -114,6 +104,7 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     const auto &record = cmdline.entry(cmdline_entry::record_arg).content;
     if (subcommand == subcommands::sum)
     {
+        dpf_instantiate(es);
         std::ostringstream oss;
         for (auto &arg : record)
         {
@@ -144,15 +135,20 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
             return TSUBAKI_INVALID_OPERATION;
         }
         if (subcommand == subcommands::verify)
+        {
+            dpf_instantiate(es);
             return verify_main(cmdline, is, os, es, ls);
+        }
         else if (subcommand == subcommands::cmp)
             return cmp_main(cmdline, is, os, es, ls);
         else if (subcommand == subcommands::algo)
+        {
+            dpf_instantiate(es);
             return algo_info(cmdline, is, os, es, ls);
+        }
         else
         {
-            es << "Error: unknown subcommand \"" << subcommand << "\""
-               << '\n';
+            es << "Error: unknown subcommand \"" << subcommand << "\"" << '\n';
             es << "Try '" << program << " --help' for more information."
                << '\n';
             return TSUBAKI_INVALID_OPERATION;
