@@ -14,10 +14,8 @@ is the same contract in code: **its declarations are normative for the
 signatures**, and this document is normative for the behaviour behind them. A
 provider vendors that header into its own tree.
 
-For the tsubaki side — how the loader walks directories, resolves symbols and
-registers a provider's arguments — see
-[ARCHITECTURE.md](ARCHITECTURE.md#dynamic-providers). For the user-facing side
-of installing providers, see [USAGE.md](USAGE.md#dynamic-algorithms).
+For the user-facing side of installing providers, see
+[USAGE.md](USAGE.md#dynamic-algorithms).
 
 The part of this contract a running process can observe — which symbols may be
 missing, what the loader rejects, how a failure becomes a `DPF Error:` line
@@ -353,8 +351,7 @@ unchanged; `--restrict` skips the scan and silences them), a file that cannot be
 loaded or lacks `tsubaki_provider_name` being
 skipped silently, the first of two duplicate names winning, and loaded modules
 never being unloaded — is in
-[Dynamic algorithms](USAGE.md#dynamic-algorithms). The loader's side is in
-[ARCHITECTURE.md](ARCHITECTURE.md#dynamic-providers).
+[Dynamic algorithms](USAGE.md#dynamic-algorithms).
 
 From the module's side the only consequence is that it may never be called.
 

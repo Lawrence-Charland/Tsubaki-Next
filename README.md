@@ -28,23 +28,7 @@ Prebuilt binaries for some platforms are available from the
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
 [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source, needing CMake 3.21+, a compiler for C++17 or newer (C++20 is
-the default), OpenSSL and Ninja. OpenSSL 3.0 or newer gives the full algorithm
-set; 1.1.1 also works, without the keyed algorithms:
-
-```sh
-git clone https://github.com/Lawrence-Charland/Tsubaki-Next
-cd ./Tsubaki-Next
-git submodule update --init
-cmake --preset linux-gcc-release
-cmake --build --preset linux-gcc-release
-```
-
-The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
-it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default). LC-ArgParser comes
-from the `external/LC-ArgParser` submodule, so clone with `git clone
---recursive`, or run `git submodule update --init` in an existing checkout;
-configure itself needs no network access.
+builds from source, see [Building](#building).
 
 A first run:
 
@@ -113,24 +97,6 @@ On FreeBSD and the other POSIX systems, configure by hand:
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`. That path only needs the
 3.13 floor, not the 3.21 the presets require.
 
-`linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
-same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
-and UndefinedBehaviorSanitizer to the Debug build for local runs.
-`linux-gcc-nomac-debug` forces `TSUBAKI_NOMAC` on, so the code path
-taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
-builds against a real 1.1.1w.
-
-A build with no OpenSSL at all, running dynamic providers only, is also
-possible; [Build system](docs/ARCHITECTURE.md#build-system) covers it.
-
-Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
-`std::osyncstream`, so the hand-written fallback is built instead:
-`linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` and
-`linux-clang-libcxx-cxx17-debug`. CI runs the first, so the C++17 floor is
-built and tested on every push; any other cell takes
-`-DCMAKE_CXX_STANDARD=17`. `linux-clang-libcxx-debug` already builds the
-fallback at C++20, since libc++ does not ship `std::osyncstream`.
-
 `windows-x86_64-debug` cross-compiles from a POSIX host, which is not how a
 Windows user gets a binary: take the prebuilt x86_64 tarball from the releases
 page, or build from source on Windows with your own toolchain (no preset
@@ -140,18 +106,62 @@ program: with Windows users' habits in mind, started with no arguments it
 prints a hint, waits for a key and exits `64`, so a double-clicked exe does not
 vanish without a word.
 
+## Building
+
+Every platform without a prebuilt tarball builds from source, needing CMake
+3.21+, a compiler for C++17 or newer (C++20 is the default), OpenSSL and Ninja.
+OpenSSL 3.0 or newer gives the full algorithm set; 1.1.1 also works, without the
+keyed algorithms:
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next --recursive
+cd ./Tsubaki-Next
+cmake --preset linux-gcc-release
+cmake --build --preset linux-gcc-release
+```
+
+The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
+it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default). LC-ArgParser comes
+from the `external/LC-ArgParser` submodule, so clone with `git clone
+--recursive`, or run `git submodule update --init` in an existing checkout;
+configure itself needs no network access.
+
+The presets differ in the details below; each name replaces `linux-gcc-release`
+in the two commands above.
+
+`linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
+same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
+and UndefinedBehaviorSanitizer to the Debug build for local runs.
+`linux-gcc-nomac-debug` forces `TSUBAKI_NOMAC` on, so the code path
+taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
+builds against a real 1.1.1w.
+
+A build with no OpenSSL at all, running dynamic providers only, is also
+possible: `-DTSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely, and the
+`linux-gcc-nossl-debug` and `linux-gcc-nossl-release` presets set it.
+That build leaves `tsubaki-tests` out, since the suites need the built-in
+algorithms; apart from those tables it compiles the same code as the other
+presets, whose tests therefore cover it too. You will rarely want it, unless
+you only use dynamic providers.
+
+Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
+`std::osyncstream`, so the hand-written fallback is built instead:
+`linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` and
+`linux-clang-libcxx-cxx17-debug`. CI runs the first, so the C++17 floor is
+built and tested on every push; any other cell takes
+`-DCMAKE_CXX_STANDARD=17`. `linux-clang-libcxx-debug` already builds the
+fallback at C++20, since libc++ does not ship `std::osyncstream`.
+
 ## Documentation
 
 - [Usage](docs/USAGE.md): subcommands, options, manifest format, report block,
   exit status, interrupts
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
-- [Architecture](docs/ARCHITECTURE.md): module layout, threading model, data
-  flow
 
 Each rule usually has one home across these documents — user-visible behaviour in
-Usage, the module contract in Provider contract, and the implementation in
-Architecture — and the other documents link to it.
+Usage, the module contract in Provider contract — and the other document links
+to it.
 
 Where these documents and the program disagree, the documents are what counts,
 not the program's actual behavior; the author reserves the right to change them.

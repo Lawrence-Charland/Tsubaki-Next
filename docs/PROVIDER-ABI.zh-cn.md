@@ -11,9 +11,7 @@ Tsubaki 从动态库里加载不在内建清单中的算法（POSIX 上是 `.so`
 同一份契约的代码形式：**签名以它的声明为准**，本文则以这些声明背后的行为为准。
 provider 把那个头文件复制进自己的源码树使用。
 
-tsubaki 这一侧——加载器怎么遍历目录、解析符号、注册 provider 的参数——见
-[ARCHITECTURE.zh-cn.md](ARCHITECTURE.zh-cn.md#动态-provider)；安装 provider 的用户
-视角见 [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
+安装 provider 的用户视角见 [USAGE.zh-cn.md](USAGE.zh-cn.md#动态算法)。
 
 这份契约里，一个运行中的进程能观察到的部分——哪些符号可以缺、加载器拒掉什么、失败
 怎么变成 `DPF Error:` 行而不改变退出码——由 `tsubaki-tests abi` 覆盖。
@@ -292,8 +290,7 @@ provider 条目又先于文件列表认领 token。
 `DPF Error:`（退出码不变；`--restrict` 跳过扫描，这些行都不会出现），加载不了或缺
 `tsubaki_provider_name` 的文件被静默跳过，
 两个重名模块先加载者胜，进了表的模块永不被卸载——见
-[动态算法](USAGE.zh-cn.md#动态算法)。加载器那一侧见
-[ARCHITECTURE.zh-cn.md](ARCHITECTURE.zh-cn.md#动态-provider)。
+[动态算法](USAGE.zh-cn.md#动态算法)。
 
 从模块的角度看，唯一的后果是它可能永远不会被调用。
 

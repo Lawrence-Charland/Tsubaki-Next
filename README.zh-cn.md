@@ -21,22 +21,7 @@
 部分平台提供预编译二进制，从
 [发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，需要 CMake
-3.21+、C++17 或更新的编译器（默认 C++20）、OpenSSL 和 Ninja。OpenSSL 3.0+
-给出完整的算法集；1.1.1 也能构建，只是没有密钥哈希：
-
-```sh
-git clone https://github.com/Lawrence-Charland/Tsubaki-Next
-cd ./Tsubaki-Next
-git submodule update --init
-cmake --preset linux-gcc-release
-cmake --build --preset linux-gcc-release
-```
-
-二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
-`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`）。LC-ArgParser 来自
-`external/LC-ArgParser` 子仓库：克隆时带 `--recursive`，已有检出里跑一次
-`git submodule update --init`；configure 本身不需要网络。
+[动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，见[构建](#构建)。
 
 跑一遍：
 
@@ -96,12 +81,42 @@ FreeBSD 和其它 POSIX 手工配置：
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`。这条路只需要 3.13 的下限，
 不用预设要求的 3.21。
 
+`windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
+直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建
+（Windows 宿主不对应任何预设）。预编译包和交叉构建的 exe 都静态链接运行时，
+只依赖系统 DLL。exe 是控制台程序：考虑到 Windows 用户的操作习惯，不带参数
+启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口不会一闪而过。
+
+## 构建
+
+没有预编译包的平台都从源码构建，需要 CMake 3.21+、C++17 或更新的编译器（默认
+C++20）、OpenSSL 和 Ninja。OpenSSL 3.0+ 给出完整的算法集；1.1.1 也能构建，只是没有
+密钥哈希：
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next --recursive
+cd ./Tsubaki-Next
+cmake --preset linux-gcc-release
+cmake --build --preset linux-gcc-release
+```
+
+二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
+`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`）。LC-ArgParser 来自
+`external/LC-ArgParser` 子仓库：克隆时带 `--recursive`，已有检出里跑一次
+`git submodule update --init`；configure 本身不需要网络。
+
+各个预设在下面这些地方有差别；名字直接替换上面两条命令里的 `linux-gcc-release`。
+
 `linux-clang-debug` 是 Clang 预设；`linux-clang-libcxx-debug` 用 libc++ 编同一份
 代码，只在本机跑。`linux-gcc-san` 在 Debug 构建上开着 ASan 和 UBSan，只用于
 本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_NOMAC`，用新的
 OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
-完全不装 OpenSSL、只跑动态 provider 的构建也可以，见[构建系统](docs/ARCHITECTURE.zh-cn.md#构建系统)。
+完全不装 OpenSSL、只跑动态 provider 的构建也不是不行：
+`-DTSUBAKI_NOSSL=ON` 整个跳过 `find_package(OpenSSL)`，`linux-gcc-nossl-debug`
+和 `linux-gcc-nossl-release` 预设就是这么配的。这条路径不构建 `tsubaki-tests`，
+因为测试套件要用内建算法；除此之外编的和其它预设是同一份代码，
+那边的测试同样覆盖这里。这个开关一般用不着——除非你只用动态 provider。
 
 有三个预设把 `CMAKE_CXX_STANDARD` 钉在 17：标准库里没有 `std::osyncstream`，于是
 改编译手写的回退实现——`linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` 和
@@ -110,20 +125,13 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 `linux-clang-libcxx-debug` 在 C++20 下本来就走回退实现，因为 libc++ 不提供
 `std::osyncstream`。
 
-`windows-x86_64-debug` 从 POSIX 宿主交叉编译，不是 Windows 用户拿二进制的方式：
-直接在发布页下载 x86_64 预编译包，或者用本机工具链在 Windows 上从源码构建
-（Windows 宿主不对应任何预设）。预编译包和交叉构建的 exe 都静态链接运行时，
-只依赖系统 DLL。exe 是控制台程序：考虑到 Windows 用户的操作习惯，不带参数
-启动时它会先给出提示、等一次按键，再以 `64` 退出，双击打开的窗口不会一闪而过。
-
 ## 文档
 
 - [用法](docs/USAGE.zh-cn.md)：子命令、选项、清单格式、报告块、退出状态、中断
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
-- [架构](docs/ARCHITECTURE.zh-cn.md)：模块划分、线程模型、数据流
 
 每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，模块契约在 provider
-契约，实现细节在架构——其它文档只做链接。
+契约——另一份文档只做链接。
 
 文档与程序实际行为不一致时，以文档的解释为准，而不是程序的实际行为；作者保留
 修改文档的权利。

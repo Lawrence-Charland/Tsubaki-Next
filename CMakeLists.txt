@@ -30,8 +30,6 @@ include(GNUInstallDirs)
 
 # ---- OpenSSL ----------------------------------------------------------------
 
-# Development-only: no OpenSSL headers, no libcrypto. The sources still need
-# TSUBAKI_NOSSL guards of their own.
 option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
 
 if(NOT TSUBAKI_NOSSL)
