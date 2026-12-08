@@ -33,7 +33,7 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
 
     std::string input = cmdline.entry(cmdline_entry::to_verify).content.at(0);
     std::string output;
-    checksum_api resolved;
+    std::string resolved;
     const std::string alg_key = "Algorithm";
     const std::string arg_key = "Argument";
     std::unordered_map<std::string, std::vector<std::string>> manifest{
@@ -60,15 +60,8 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         auto &content = cmdline.entry(cmdline_entry::use_algo).content;
         if (!content.empty())
         {
-            resolved.set_algo(content.at(0));
-            if (!resolved.ok())
-            {
-                es << "Error: invalid algorithm: \"" << content.at(0) << "\"."
-                   << '\n';
-                return TSUBAKI_INVALID_OPERATION;
-            }
-            es << "Forced to use algorithm " << content.at(0) << "."
-               << '\n';
+            resolved = content.at(0);
+            es << "Forced to use algorithm " << content.at(0) << "." << '\n';
         }
         else if (!prefetchable)
         {
@@ -91,14 +84,8 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
                    << "\"." << '\n';
                 return TSUBAKI_INVALID_OPERATION;
             }
-            resolved.set_algo(manifest_algo.at(0));
-            if (!resolved.ok())
-            {
-                es << "Error: unknown algorithm: \"" << manifest_algo.at(0)
-                   << "\"." << '\n';
-                return TSUBAKI_INVALID_OPERATION;
-            }
-            if (!resolved.hashing())
+            resolved = manifest_algo.at(0);
+            if (resolved == alg_to_str(algorithm::none))
             {
                 es << "Error: a listing made with algorithm \"none\" has "
                       "no checksums to verify."
@@ -119,14 +106,13 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         std::error_code ec;
         if (equivalent(to_fs_path(input), to_fs_path(output), ec))
         {
-            es << "Error: the output file must not be the input file."
-               << '\n';
+            es << "Error: the output file must not be the input file." << '\n';
             return TSUBAKI_INVALID_OPERATION;
         }
     }
 
     std::vector<std::string> sum_cmd = {std::string(cmdline.argv_zero())};
-    sum_cmd.push_back(resolved.name());
+    sum_cmd.push_back(resolved);
     sum_cmd.push_back("-l");
     sum_cmd.push_back(input);
     {

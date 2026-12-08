@@ -260,7 +260,7 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     auto find_pro = dpf_instance::ins().find_provider(algo);
     if (find_pro.error != provider_msg::success)
     {
-        es << "Error: invalid algorithm: \"" << algo << "\"." << '\n';
+        es << "Error: unknown algorithm: \"" << algo << "\"." << '\n';
         return TSUBAKI_INVALID_OPERATION;
     }
     os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';

@@ -76,7 +76,7 @@ void test_use_algo(tsubakit::test_instance &test)
     auto result = test.verify({manifest, "-u", "bogus", "-o", "-"});
     check(test, ++label, name,
           result.rc == 64 &&
-              tsubakit::contains(result.err, "invalid algorithm: \"bogus\""),
+              tsubakit::contains(result.err, "unknown algorithm: \"bogus\""),
           result);
 
     name = "-u none is accepted, hashes nothing, and leaves every path unsure";
