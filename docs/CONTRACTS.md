@@ -137,6 +137,11 @@ same way. Any other `\x` sequence makes the line invalid.
 Because `<NONE> <path>` is accepted as input as well, the output of one run can
 be fed back with `-l` to redo only the files that were not hashed.
 
+A listing that names one path with two different checksums is undefined
+behaviour: `sum` writes one without refusing or warning, nothing downstream is
+obliged to make sense of it, and `cmp` is the only reader with a fixed answer —
+exit 64 (see [Exit status](#exit-status)).
+
 ## Result stream
 
 Results go to stdout unless `--output` is given. The stream starts with a

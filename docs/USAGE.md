@@ -430,6 +430,9 @@ Windows has no `/dev`, so those names are ordinary paths there, and a named
 pipe is opened like any other path.
 
 Duplicate entries are not merged: the same path named twice is processed twice.
+Overlapping inputs are not prevented either, so one path can end up recorded
+with two checksums, which is undefined — see
+[CONTRACTS.md](CONTRACTS.md#checksum-file-format).
 Sparse files are hashed over their logical length: holes read as zeros, so a
 1 TB sparse image still costs 1 TB of reads even if it occupies a few megabytes
 on disk.
