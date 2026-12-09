@@ -40,8 +40,8 @@ tsubaki cmp old.txt new.txt          # compare them, printing the differences
 
 The output of `sum` is the manifest, and both `verify` and `cmp` consume it.
 Results go to stdout unless `-o` names a file; `-v` shows live progress on
-stderr. Put options after the inputs — [Usage](docs/USAGE.md#usage) explains
-what a separated value does.
+stderr. Put options after the inputs — [Argument
+parsing](docs/USAGE.md#argument-parsing) explains what a separated value does.
 
 ## More algorithms
 
@@ -121,10 +121,25 @@ cmake --build --preset linux-gcc-release
 ```
 
 The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
-it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default). LC-ArgParser comes
-from the `external/LC-ArgParser` submodule, so clone with `git clone
---recursive`, or run `git submodule update --init` in an existing checkout;
-configure itself needs no network access.
+it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default) and the man page to
+`CMAKE_INSTALL_PREFIX/share/man/man1`. LC-ArgParser comes from the
+`external/LC-ArgParser` submodule, so clone with `git clone --recursive`, or run
+`git submodule update --init` in an existing checkout; configure itself needs
+no network access.
+
+Installing into the system has a script: `tools/install.py` picks the release
+preset for the host (the no-OpenSSL configuration when OpenSSL is missing),
+reuses `build/<preset>` incrementally, builds, runs the tests and only then
+asks whether to install:
+
+```sh
+./tools/install.py            # into /usr/local
+./tools/install.py /opt/tsubaki
+```
+
+Its only argument is an optional prefix. It needs Python 3 and the same CMake
+3.21+, but not Ninja: a new build directory is configured with Unix Makefiles.
+It does not run on Windows, where there is no native preset.
 
 The presets differ in the details below; each name replaces `linux-gcc-release`
 in the two commands above.
@@ -154,16 +169,21 @@ fallback at C++20, since libc++ does not ship `std::osyncstream`.
 
 ## Documentation
 
-- [Usage](docs/USAGE.md): subcommands, options, manifest format, report block,
-  exit status, interrupts
+- [Usage](docs/USAGE.md): subcommands, options, worked examples
+- [Contracts](docs/CONTRACTS.md): the fixed shapes — algorithm names, the
+  checksum-file format, the result stream, report and comparison blocks,
+  diagnostic output, exit status
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
-- [Man page](docs/tsubaki.1): the command-line reference in man form, installed
-  with the binary
+
+The man page is generated from the English [Usage](docs/USAGE.md), so the two
+cannot drift apart: `tools/gen-manpage.py` renders it to `tsubaki.1` in the
+build tree on every build (`--target manpage` renders that one file), and
+`cmake --install` installs it.
 
 Each rule usually has one home across these documents — user-visible behaviour in
-Usage, the module contract in Provider contract — and the other document links
-to it.
+Usage, the fixed shapes in Contracts, the module contract in Provider contract —
+and the other documents link to it.
 
 Where these documents and the program disagree, the documents are what counts,
 not the program's actual behavior; the author reserves the right to change them.

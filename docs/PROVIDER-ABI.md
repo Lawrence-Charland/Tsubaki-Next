@@ -172,7 +172,7 @@ prefix or suffix, as you please.
 One module can hold several variants of one algorithm, and
 [ArgParser Script](#extra-command-line-arguments) injection rules let the user
 choose between them. Note that the program never automatically remembers any
-module-specific parameter in a listing — see [Verifying](USAGE.md#verifying).
+module-specific parameter in a listing — see [`verify`](USAGE.md#verify).
 
 ## The `algo-info` text
 
@@ -341,7 +341,8 @@ in `tsubaki_take_args` and return a message (exit 64).
 - One project may emit several modules, one per algorithm name, sharing the
   header and the file loop. Each directory has to be listed in
   `TSUBAKI_DYNAMIC_PROVIDER_PATHS`; what the loader does with it is in
-  [Dynamic algorithms](USAGE.md#dynamic-algorithms).
+  [Dynamic algorithms](USAGE.md#dynamic-algorithms) and in
+  [Diagnostic output](CONTRACTS.md#dpf-error-lines).
 
 ## How the loader treats a module
 
@@ -351,7 +352,8 @@ unchanged; `--restrict` skips the scan and silences them), a file that cannot be
 loaded or lacks `tsubaki_provider_name` being
 skipped silently, the first of two duplicate names winning, and loaded modules
 never being unloaded — is in
-[Dynamic algorithms](USAGE.md#dynamic-algorithms).
+[Diagnostic output](CONTRACTS.md#dpf-error-lines) and
+[Algorithm names](CONTRACTS.md#algorithm-names).
 
 From the module's side the only consequence is that it may never be called.
 

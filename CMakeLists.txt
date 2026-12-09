@@ -280,9 +280,33 @@ elseif(BUILD_TESTING)
     set_tests_properties(differential PROPERTIES SKIP_RETURN_CODE 2)
 endif()
 
+# ---- man page ---------------------------------------------------------------
+
+# Rendered from the English usage document so the page cannot drift from it.
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    set(TSUBAKI_MANPAGE "${CMAKE_CURRENT_BINARY_DIR}/tsubaki.1")
+    add_custom_command(
+        OUTPUT "${TSUBAKI_MANPAGE}"
+        COMMAND Python3::Interpreter
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen-manpage.py"
+                --input "${CMAKE_CURRENT_SOURCE_DIR}/docs/USAGE.md"
+                --output "${TSUBAKI_MANPAGE}"
+                --version "${PROJECT_VERSION}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/docs/USAGE.md"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tools/gen-manpage.py"
+        COMMENT "Generating tsubaki.1"
+        VERBATIM)
+    add_custom_target(manpage ALL DEPENDS "${TSUBAKI_MANPAGE}")
+
+    install(FILES "${TSUBAKI_MANPAGE}"
+            DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+else()
+    message(STATUS "Python 3 not found: no man page target")
+endif()
+
 # ---- install ----------------------------------------------------------------
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(FILES docs/tsubaki.1 DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
 
 # This CMake script is partially assisted by DeepSeek.

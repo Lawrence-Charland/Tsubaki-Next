@@ -33,7 +33,7 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 `sum` 的输出就是清单，`verify` 和 `cmp` 都吃这份清单。除非用 `-o` 指定文件，
 结果都打到 stdout；`-v` 在 stderr 上显示实时进度。选项写在输入之后，分离写出的值
-怎么取见[用法](docs/USAGE.zh-cn.md#用法)。
+怎么取见[参数解析](docs/USAGE.zh-cn.md#参数解析)。
 
 ## 更多的算法支持
 
@@ -101,9 +101,22 @@ cmake --build --preset linux-gcc-release
 ```
 
 二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
-`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`）。LC-ArgParser 来自
+`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`），man 页装到
+`CMAKE_INSTALL_PREFIX/share/man/man1`。LC-ArgParser 来自
 `external/LC-ArgParser` 子仓库：克隆时带 `--recursive`，已有检出里跑一次
 `git submodule update --init`；configure 本身不需要网络。
+
+装进系统有现成脚本：`tools/install.py` 按宿主挑 release 预设（没有 OpenSSL 时挑
+不带 OpenSSL 的那份），在 `build/<预设>` 里增量构建、跑测试，最后才问要不要安装：
+
+```sh
+./tools/install.py            # 装到 /usr/local
+./tools/install.py /opt/tsubaki
+```
+
+唯一的参数是安装前缀，省略就用 `/usr/local`。它需要 Python 3 和上面同样的
+CMake 3.21+，但不需要 Ninja：新建的构建目录用 Unix Makefiles 配置。
+Windows 上不跑它——那里没有可安装的原生预设。
 
 各个预设在下面这些地方有差别；名字直接替换上面两条命令里的 `linux-gcc-release`。
 
@@ -127,12 +140,17 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
 ## 文档
 
-- [用法](docs/USAGE.zh-cn.md)：子命令、选项、清单格式、报告块、退出状态、中断
+- [用法](docs/USAGE.zh-cn.md)：子命令、选项、示例
+- [契约](docs/CONTRACTS.zh-cn.md)：固定下来的形状——算法名、清单格式、结果流、报告块与
+  比较输出、诊断输出、退出状态
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
-- [手册页](docs/tsubaki.1)：man 格式的命令行参考，随程序一起安装
 
-每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，模块契约在 provider
-契约——另一份文档只做链接。
+man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：每次构建时
+`tools/gen-manpage.py` 把它渲染成构建目录里的 `tsubaki.1`（只渲染这一个文件用
+`--target manpage`），`cmake --install` 会把它装上。
+
+每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，固定的形状在契约，
+模块契约在 provider 契约——其它文档只做链接。
 
 文档与程序实际行为不一致时，以文档的解释为准，而不是程序的实际行为；作者保留
 修改文档的权利。
