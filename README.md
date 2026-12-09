@@ -27,8 +27,9 @@ Prebuilt binaries for some platforms are available from the
 [releases page](https://github.com/Lawrence-Charland/Tsubaki-Next/releases):
 statically linked with OpenSSL compiled in, so you unpack and run. Each tarball
 also carries the dynamic providers under `providers/` (see
-[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)). Every other platform
-builds from source, see [Building](#building).
+[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)) and the man page as
+`tsubaki.1` in its top directory. Every other platform builds from source, see
+[Building](#building).
 
 A first run:
 

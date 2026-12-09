@@ -21,7 +21,8 @@
 部分平台提供预编译二进制，从
 [发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)）。其它平台从源码构建，见[构建](#构建)。
+[动态算法](docs/USAGE.zh-cn.md#动态算法)）和顶层目录下的 man 页 `tsubaki.1`。
+其它平台从源码构建，见[构建](#构建)。
 
 跑一遍：
 
