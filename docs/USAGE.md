@@ -266,13 +266,13 @@ The four flags need no subcommand; `--restrict` may join them or a
 subcommand, and on its own still needs one. All of them are checked before
 argument validation.
 
-| Option | Meaning |
-| --- | --- |
-| `-h`, `--help` | print help and exit |
-| `-V`, `--version` | print the version and exit |
-| `-a`, `--algorithm` | print the algorithms, their keyed state and the [provider](#dynamic-algorithms) table (`EXTRA ARGS`, `SOURCE`), then exit |
-| `-C`, `--completions` | print the [shell-completion](#shell-completion) word list, then exit |
-| `--restrict` | skip the [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere |
+| Option                | Meaning                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `-h`, `--help`        | print help and exit                                                                                                       |
+| `-V`, `--version`     | print the version and exit                                                                                                |
+| `-a`, `--algorithm`   | print the algorithms, their keyed state and the [provider](#dynamic-algorithms) table (`EXTRA ARGS`, `SOURCE`), then exit |
+| `-C`, `--completions` | print the [shell-completion](#shell-completion) word list, then exit                                                      |
+| `--restrict`          | skip the [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere                         |
 
 `-V` prints `<name> <version>` on its first line, for example `Tsubaki 2.3.0` —
 the part to parse. The `Key: value` lines under it describe the build and are
@@ -283,30 +283,30 @@ which has no `EVP_MAC`, so the keyed algorithms are absent from `-a`.
 
 ### sum options
 
-| Option | Meaning |
-| --- | --- |
-| `-v`, `--verbose` | live progress indicator on stderr |
-| `-t<n>`, `--thread=<n>` | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown) |
-| `-k<key>`, `--key=<key>` | secret key for the keyed algorithms; ignored with a warning by the others |
-| `-K<file>`, `--key-file=<file>` | read the key from `<file>` (`-` for stdin), byte for byte; ignored by plain digests |
-| `-T`, `--text` | read the key file (or `-K -` stdin) as text: CRLF folds to LF, trailing CR/LF dropped, other CR kept; ignored by plain digests |
-| `-o<file>`, `--output=<file>` | write results to `<file>`, created or truncated, instead of stdout; `-` is stdout and the default |
-| `--crlf` | Windows only: write the output file with CRLF line endings; ignored when the output is stdout |
-| `-e<path>`, `--exclude=<path>` | skip `<path>` and everything below it when walking a directory; repeatable |
-| `-l<file>`, `--list=<file>` | read a `"<checksum> <path>"` listing from `<file>`; repeatable |
-| `-s`, `--follow-symlinks`, `--allow-symlinks` | follow symbolic links to directories |
-| `-f`, `--force-rescan` | recompute checksums already listed in the input |
-| `-r<arg>`, `--record=<arg>` | record an argument in the manifest (repeatable); see [sum](#sum) |
+| Option                                        | Meaning                                                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `-v`, `--verbose`                             | live progress indicator on stderr                                                                                              |
+| `-t<n>`, `--thread=<n>`                       | worker threads, a positive integer; defaults to hardware concurrency (1 if unknown)                                            |
+| `-k<key>`, `--key=<key>`                      | secret key for the keyed algorithms; ignored with a warning by the others                                                      |
+| `-K<file>`, `--key-file=<file>`               | read the key from `<file>` (`-` for stdin), byte for byte; ignored by plain digests                                            |
+| `-T`, `--text`                                | read the key file (or `-K -` stdin) as text: CRLF folds to LF, trailing CR/LF dropped, other CR kept; ignored by plain digests |
+| `-o<file>`, `--output=<file>`                 | write results to `<file>`, created or truncated, instead of stdout; `-` is stdout and the default                              |
+| `--crlf`                                      | Windows only: write the output file with CRLF line endings; ignored when the output is stdout                                  |
+| `-e<path>`, `--exclude=<path>`                | skip `<path>` and everything below it when walking a directory; repeatable                                                     |
+| `-l<file>`, `--list=<file>`                   | read a `"<checksum> <path>"` listing from `<file>`; repeatable                                                                 |
+| `-s`, `--follow-symlinks`, `--allow-symlinks` | follow symbolic links to directories                                                                                           |
+| `-f`, `--force-rescan`                        | recompute checksums already listed in the input                                                                                |
+| `-r<arg>`, `--record=<arg>`                   | record an argument in the manifest (repeatable); see [sum](#sum)                                                               |
 
 ### verify options
 
 `verify` accepts `-v`, `-t`, `-k`, `-K`, `-T` (`--text`) and `-o` with the same
 meanings as [sum options](#sum-options), plus:
 
-| Option | Meaning |
-| --- | --- |
-| `-u<algo>`, `--use-algo=<algo>` | verify with `<algo>` instead of the `Algorithm:` header |
-| `--show-cmd` | print the internal `sum` command line on stderr; troubleshooting aid |
+| Option                          | Meaning                                                              |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `-u<algo>`, `--use-algo=<algo>` | verify with `<algo>` instead of the `Algorithm:` header              |
+| `--show-cmd`                    | print the internal `sum` command line on stderr; troubleshooting aid |
 
 It takes no algorithm or file positional, and rejects `-e`, `-l`, `-s`, `-f`
 and `-r` with exit status 64: the paths, the algorithm when `-u` is absent and
@@ -314,10 +314,10 @@ the unconditional rescan all come from the checksum file.
 
 ### cmp options
 
-| Option | Meaning |
-| --- | --- |
-| `-c`, `--canonical` | make both paths absolute, resolve symlinks and normalize separators before comparing |
-| `-o<file>`, `--output=<file>` | write the comparison to `<file>` instead of stdout |
+| Option                        | Meaning                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| `-c`, `--canonical`           | make both paths absolute, resolve symlinks and normalize separators before comparing |
+| `-o<file>`, `--output=<file>` | write the comparison to `<file>` instead of stdout                                   |
 
 `cmp` accepts only `-o`, `-c` and the global `--restrict`, and rejects `-v`,
 `-t`, `-k`, `-K`, `-T`, `-e`, `-l`, `-s` and `-f` with exit status 64. It never
@@ -563,8 +563,8 @@ complete -o default -W "$(tsubaki -C)" tsubaki
 The quotes are part of the command. Without them the shell splits the output
 into one argument per word, `complete -W` keeps only the first of them, and
 nothing but a single algorithm name ends up completing. `-o default` keeps
-filename completion alive, which is what `sum` and `cmp` mostly take. Wrapped
-in a function, the same line is cheap to refresh:
+filename completion alive. Wrapped in a function, the same line is cheap to
+refresh:
 
 ```sh
 tsubaki_completion() {

@@ -251,8 +251,8 @@ contract, and differential checks of the built-in algorithms.
 The test binary is built with `-DBUILD_TESTING=ON`. Use `ctest`, or run
 `tsubaki-tests` from the build directory.
 
-The test program's own usage and output are not guaranteed to stay stable, and
-there has been no security audit or fuzzing.
+The test program's and the install script's own usage and output are not
+guaranteed to stay stable.
 
 `dev` is where the work happens: commits land as they are, sometimes untested,
 and a push to it starts no CI. `main` is different: every push and pull request
