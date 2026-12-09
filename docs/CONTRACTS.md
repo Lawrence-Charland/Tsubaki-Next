@@ -12,8 +12,7 @@ carries the examples. Where USAGE and this document disagree about one of the
 items below, this document is what was meant.
 
 Every item here is fixed: names are not renamed or removed, formats are not
-changed, and a meaning is not given to another thing. Additions are allowed
-where stated.
+changed, and a meaning is not given to another thing. Additions are allowed.
 
 ## Contents
 
@@ -31,18 +30,18 @@ where stated.
 ## Command line
 
 The four subcommand names are the contract: `sum`, `verify`, `cmp` and `algo`
-keep their spelling, and nothing is added in their place.
+keep their spelling, and a later subcommand may be added beside them.
 
 `--help` (`-h`) , `--version` (`-v`) , `--algorithm` (`-a`) and `--completions`
-(`-C`) are the only invocations that do not need a subcommand; any other word in the
-subcommand position is rejected as an unknown subcommand.
+(`-C`) do not need a subcommand; any other word in the subcommand position is
+rejected as an unknown subcommand.
 
 Those four flags are checked before argument validation, so they also win over
 every argument error: `tsubaki -a junk` prints the algorithm table and exits 0.
 When several are given, `--help` wins over `--version`, both win over
 `--algorithm`, and that one wins over `--completions`.
 
-`--restrict` is accepted by every subcommand and beside the four general flags.
+`--restrict` is accepted by every subcommand and beside the general flags.
 On its own it still needs a subcommand.
 
 ## Algorithm names
@@ -85,9 +84,9 @@ modules report the same name, the first loaded wins — the order in
 
 ## Checksum file format
 
-There is one format, not two: a file read with `-l`, a manifest written by
-`sum`, and the refreshed manifest written by `verify` all use it. A lone `-`
-and `-l -` are the same thing, and both read stdin.
+There is one format, not two: every listing this program reads and every
+manifest it writes use it. A lone `-` and `-l -` are the same thing, and both
+read stdin.
 
 A listing is read line by line. Lines are read the way coreutils reads them, so
 a path keeps its own leading and trailing spaces:
@@ -195,7 +194,7 @@ A report block follows the result stream, every line of which starts with `#`:
 
 The key names are fixed: they are not renamed, removed or given another
 meaning. `Changed` and `Unsure` come from `verify`; the other seven are written
-by both subcommands.
+by both subcommands, and a later subcommand may add keys of its own.
 
 | Key          | Meaning                                                               |
 | ------------ | --------------------------------------------------------------------- |
@@ -231,9 +230,10 @@ An error does not have to come from a checksum failure: a missing input path, an
 unopenable list file or an exclude that does not exist is recorded here as
 well, so a run can have `Failed: 0` and still exit 1.
 
-The headings inside the block are fixed too: `Changed files:`, `Unsure files:`,
-`Error messages:`, and each error line is `Value: <number>, Message: <text>,
-Operation: <text>`.
+The headings inside the block are fixed too: `Changed files:`, `Unsure files:`
+and `Error messages:` keep their spelling, a later heading may be added beside
+them, and each error line is `Value: <number>, Message: <text>, Operation:
+<text>`.
 
 Everything else about the block is formatting rather than contract: the spaces
 after the colon, the way `Duration` prints its value, and the order of the
@@ -244,7 +244,8 @@ without the per-entry error messages.
 
 ## Headers read back by verify
 
-Two `#` comment lines are meaningful to `verify` and to nothing else.
+Two `#` comment lines are meaningful: `# Algorithm:` and `# Argument:`. Every
+other line beginning with `#` is free-form.
 
 `# Algorithm:` names the algorithm the listing was written with. The algorithm
 comes from it unless `-u` names one. A listing may hold more than one such
