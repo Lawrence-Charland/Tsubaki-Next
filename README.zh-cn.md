@@ -107,7 +107,8 @@ cmake --build --preset linux-gcc-release
 `git submodule update --init`；configure 本身不需要网络。
 
 装进系统有现成脚本：`tools/install.py` 按宿主挑 release 预设（没有 OpenSSL 时挑
-不带 OpenSSL 的那份），在 `build/<预设>` 里增量构建、跑测试，最后才问要不要安装：
+不带 OpenSSL 的那份），子模块是空的就先拉取，然后在 `build/<预设>` 里增量构建、
+跑测试，最后才问要不要安装：
 
 ```sh
 ./tools/install.py            # 装到 /usr/local

@@ -129,8 +129,8 @@ no network access.
 
 Installing into the system has a script: `tools/install.py` picks the release
 preset for the host (the no-OpenSSL configuration when OpenSSL is missing),
-reuses `build/<preset>` incrementally, builds, runs the tests and only then
-asks whether to install:
+fetches `external/LC-ArgParser` when it is empty, reuses `build/<preset>`
+incrementally, builds, runs the tests and only then asks whether to install:
 
 ```sh
 ./tools/install.py            # into /usr/local

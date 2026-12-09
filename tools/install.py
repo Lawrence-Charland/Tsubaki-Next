@@ -8,9 +8,9 @@
 
 Picks the release preset for this machine -- linux-gcc-release or
 macos-release, or the matching configuration with TSUBAKI_NOSSL when there is
-no usable OpenSSL -- configures it into build/<preset>, builds, runs ctest and
-only then asks whether to install.  The build directory is kept, so a second
-run is incremental.
+no usable OpenSSL -- fetches an empty submodule, configures the preset into
+build/<preset>, builds, runs ctest and only then asks whether to install.  The
+build directory is kept, so a second run is incremental.
 
 The only argument is the installation prefix.  There is deliberately no way
 to pass CMake options or to pick a build type: the preset decides, and the
@@ -174,6 +174,22 @@ def choose_preset(system, use_openssl):
     fail(f"this script installs on Linux and macOS only, not on {system}")
 
 
+def missing_submodules():
+    """Submodule paths from .gitmodules whose working tree is still empty."""
+    try:
+        text = (SOURCE_DIR / ".gitmodules").read_text()
+    except OSError:
+        return []
+    missing = []
+    for path in re.findall(r"^\s*path\s*=\s*(.+?)\s*$", text, re.MULTILINE):
+        try:
+            if not any((SOURCE_DIR / path).iterdir()):
+                missing.append(path)
+        except OSError:
+            missing.append(path)
+    return missing
+
+
 def choose_generator(build_dir):
     """Unix Makefiles instead of the presets' Ninja: make is on every POSIX
     machine, Ninja is not, and this script is for machines that are not set up
@@ -241,6 +257,14 @@ def main():
     compiler = check_toolchain(system)
     build_dir = SOURCE_DIR / "build" / preset
 
+    missing = missing_submodules()
+    if missing:
+        if not (SOURCE_DIR / ".git").exists():
+            fail(f"{', '.join(missing)} is empty and this is not a git "
+                 "checkout; clone with --recursive")
+        if not shutil.which("git"):
+            fail("git is not installed, so the submodule cannot be fetched")
+
     print("\nTsubaki-Next installer\n")
     print(f"  system     {system} ({machine})")
     print(f"  compiler   {compiler}")
@@ -250,6 +274,8 @@ def main():
         print(f"  options    {' '.join(extra_cache)}")
     print(f"  build      {build_dir}")
     print(f"  install    {prefix}")
+    if missing:
+        print(f"  submodule  {' '.join(missing)} is empty and will be fetched")
     if use_openssl:
         print("  tests      ctest")
     else:
@@ -265,10 +291,16 @@ def main():
 
     configure = ["cmake", "--preset", preset, "-G", choose_generator(build_dir)]
     configure += extra_cache
-    if not run(configure, cwd=SOURCE_DIR):
-        print("\ninstall.py: configure failed", file=sys.stderr)
-        build_ok = False
-    else:
+    build_ok = True
+    if missing:
+        build_ok = run(["git", "submodule", "update", "--init"], cwd=SOURCE_DIR)
+        if not build_ok:
+            print("\ninstall.py: git submodule update failed", file=sys.stderr)
+    if build_ok:
+        build_ok = run(configure, cwd=SOURCE_DIR)
+        if not build_ok:
+            print("\ninstall.py: configure failed", file=sys.stderr)
+    if build_ok:
         build_ok = build(build_dir, os.cpu_count() or 1)
         if not build_ok:
             print("\ninstall.py: build failed", file=sys.stderr)
