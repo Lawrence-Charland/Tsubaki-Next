@@ -45,7 +45,7 @@ class checksum_api
     bool keyed() const;
     const std::string &name() const;
     bool set_algo(const std::string &name);
-    bool set_key(std::string _key);
+    bool set_key(std::string key_);
     std::optional<std::string> check_args(argparser::ap_instance &cmdline,
                                           std::ostream &os);
 

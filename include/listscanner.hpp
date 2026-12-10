@@ -24,9 +24,9 @@ class listscanner : public basic_taskstream
     bool ended = false;
 
   public:
-    listscanner(const std::string &_name, std::istream &_is, std::ostream &_os,
-                bool _rescan, bool _trust)
-        : is(_is), os(_os), pretty_name(_name), rescan(_rescan), trust(_trust)
+    listscanner(const std::string &name_, std::istream &is_, std::ostream &os_,
+                bool rescan_, bool trust_)
+        : is(is_), os(os_), pretty_name(name_), rescan(rescan_), trust(trust_)
     {
     }
 

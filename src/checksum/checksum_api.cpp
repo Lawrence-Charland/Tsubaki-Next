@@ -73,13 +73,13 @@ bool checksum_api::set_algo(const std::string &name)
     return true;
 }
 
-bool checksum_api::set_key(std::string _key)
+bool checksum_api::set_key(std::string key_)
 {
     if (!ok())
         return false;
     if (!keyed())
         return true;
-    if (_key.empty())
+    if (key_.empty())
     {
         err = checksum_error::missing_key;
         return false;
@@ -87,18 +87,18 @@ bool checksum_api::set_key(std::string _key)
     if (algo == algorithm::dynamic)
     {
         if (pro.check_key == nullptr ||
-            !pro.check_key(_key.data(), _key.size()))
+            !pro.check_key(key_.data(), key_.size()))
         {
             err = checksum_error::invalid_key;
             return false;
         }
     }
-    else if (!check_key_validity(_key, algo))
+    else if (!check_key_validity(key_, algo))
     {
         err = checksum_error::invalid_key;
         return false;
     }
-    key = std::move(_key);
+    key = std::move(key_);
     return true;
 }
 

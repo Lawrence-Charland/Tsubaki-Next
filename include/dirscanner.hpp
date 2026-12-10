@@ -23,7 +23,7 @@ class dirscanner : public basic_taskstream
 
   public:
     dirscanner(const std::filesystem::path &dir,
-               const std::vector<std::filesystem::path> &_excludes,
+               const std::vector<std::filesystem::path> &excludes_,
                bool follow_symlink = false);
     std::optional<task_token> pop() override;
 

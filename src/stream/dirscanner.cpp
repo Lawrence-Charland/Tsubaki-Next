@@ -28,14 +28,14 @@ const path &checked_directory(const path &dir)
 } // namespace
 
 dirscanner::dirscanner(const std::filesystem::path &dir,
-                       const std::vector<path> &_excludes, bool follow_symlink)
+                       const std::vector<path> &excludes_, bool follow_symlink)
     : it(checked_directory(dir),
          directory_options::skip_permission_denied |
              (follow_symlink ? directory_options::follow_directory_symlink
                              : directory_options::none))
 {
     std::error_code ec;
-    for (auto &it : _excludes)
+    for (auto &it : excludes_)
     {
         if (!exists(it, ec))
         {

@@ -65,7 +65,7 @@ struct cmp_entry
             cmp_entry entry;                                                   \
             entry.shown = from_fs_path(token->p);                              \
             entry.p = token->p;                                                \
-            if (_canonical)                                                    \
+            if (canonical_)                                                    \
             {                                                                  \
                 std::error_code ec;                                            \
                 auto c_p = canonical(entry.p, ec);                             \
@@ -102,7 +102,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
     std::vector<error_entry> errors;
     std::ostream *output;
     std::ofstream ofs_output;
-    bool _canonical =
+    bool canonical_ =
         static_cast<bool>(cmdline.entry(cmdline_entry::canonical).repetition);
 
     std::string L_src = cmdline.entry(cmdline_entry::to_compare).content.at(0),

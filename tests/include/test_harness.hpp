@@ -116,7 +116,7 @@ struct test_label
     std::string connect = "-";
     unsigned counter = 0;
     unsigned counter_width = 2;
-    test_label(const std::string &_head) : head(_head)
+    test_label(const std::string &head_) : head(head_)
     {
     }
 

@@ -133,8 +133,8 @@ void on_interrupt(int)
 void work_manager::worker(bool verify)
 {
     std::optional<task_token> target;
-    std::vector<task_token> _changed;
-    std::vector<task_token> _unsure;
+    std::vector<task_token> changed_;
+    std::vector<task_token> unsure_;
     while ((target = tasks.pop(), target))
     {
         if (interrupted.load(std::memory_order_relaxed))
@@ -145,7 +145,7 @@ void work_manager::worker(bool verify)
             }
             unprocessed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
-                _unsure.push_back(target.value());
+                unsure_.push_back(target.value());
             continue;
         }
 
@@ -158,7 +158,7 @@ void work_manager::worker(bool verify)
                 write_line(none_sum, target->p, out);
             }
             if (verify)
-                _unsure.push_back(target.value());
+                unsure_.push_back(target.value());
         }
         else if (!checksum)
         {
@@ -171,7 +171,7 @@ void work_manager::worker(bool verify)
             }
             failed.fetch_add(1, std::memory_order_relaxed);
             if (verify)
-                _unsure.push_back(target.value());
+                unsure_.push_back(target.value());
         }
         else
         {
@@ -185,24 +185,26 @@ void work_manager::worker(bool verify)
                 if (verify)
                 {
                     if (target->sum.empty())
-                        _unsure.push_back(target.value());
+                        unsure_.push_back(target.value());
                     else if (!same_digest(checksum.value(), target->sum))
-                        _changed.push_back(target.value());
+                        changed_.push_back(target.value());
                 }
             }
             else
             {
                 unprocessed.fetch_add(1, std::memory_order_relaxed);
                 if (verify)
-                    _unsure.push_back(target.value());
+                    unsure_.push_back(target.value());
             }
         }
     }
     if (verify)
     {
-        std::lock_guard<std::mutex> lg(_mutex);
-        changed.insert(changed.end(), _changed.begin(), _changed.end());
-        unsure.insert(unsure.end(), _unsure.begin(), _unsure.end());
+        std::lock_guard<std::mutex> lg(mutex_);
+        result.changed.insert(result.changed.end(), changed_.begin(),
+                              changed_.end());
+        result.unsure.insert(result.unsure.end(), unsure_.begin(),
+                             unsure_.end());
     }
 }
 
@@ -288,7 +290,7 @@ work_result work_manager::run(unsigned thread_count)
     auto steady_start = std::chrono::steady_clock::now();
     os << "# tsubaki checksum result" << '\n';
     for (unsigned i = 0; i < thread_count; ++i)
-        workers.emplace_back(&work_manager::worker, this, verify);
+        workers.emplace_back(&work_manager::worker, this, result.verify);
     progress = std::thread(&work_manager::printer, this);
     wait();
     auto steady_finish = std::chrono::steady_clock::now();
@@ -298,10 +300,14 @@ work_result work_manager::run(unsigned thread_count)
         g_interrupt = nullptr;
         std::signal(SIGINT, previous);
     }
-    return work_result(api.name(), verify, tasks.take_errors(), changed, unsure,
-                       success.load(), failed.load(), unprocessed.load(),
-                       std::chrono::duration<double>(duration).count(),
-                       static_cast<bool>(int_count.load()));
+    result.algorithm_name = api.name();
+    result.errors = tasks.take_errors();
+    result.success = success.load();
+    result.failed = failed.load();
+    result.unprocessed = unprocessed.load();
+    result.interrupted = static_cast<bool>(int_count.load());
+    result.duration = std::chrono::duration<double>(duration).count();
+    return std::move(result);
 }
 
 } // namespace tsubaki

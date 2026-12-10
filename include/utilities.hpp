@@ -57,10 +57,10 @@ class checksum_result
     std::error_code err;
 
   public:
-    checksum_result(const std::string &_sum) : sum(_sum)
+    checksum_result(const std::string &sum_) : sum(sum_)
     {
     }
-    checksum_result(const std::error_code &_err) : err(_err)
+    checksum_result(const std::error_code &err_) : err(err_)
     {
     }
     explicit operator bool() const
@@ -81,8 +81,8 @@ struct error_entry
 {
     std::error_code ec;
     std::string op;
-    error_entry(const std::error_code &_ec, std::string _op)
-        : ec(_ec), op(_op) {};
+    error_entry(const std::error_code &ec_, std::string op_)
+        : ec(ec_), op(op_) {};
 };
 
 struct task_token
@@ -91,11 +91,11 @@ struct task_token
     std::string sum;
 
     task_token() = default;
-    task_token(const std::filesystem::path &_p) : p(_p)
+    task_token(const std::filesystem::path &p_) : p(p_)
     {
     }
-    task_token(const std::filesystem::path &_p, const std::string &_sum)
-        : p(_p), sum(_sum)
+    task_token(const std::filesystem::path &p_, const std::string &sum_)
+        : p(p_), sum(sum_)
     {
     }
 };

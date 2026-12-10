@@ -28,8 +28,8 @@
 namespace tsubaki
 {
 #if TSUBAKI_HAS_SYNCSTREAM == 0
-tsubaki_osyncstream::tsubaki_osyncstream(std::ostream &_os)
-    : std::ostream(nullptr), target(_os)
+tsubaki_osyncstream::tsubaki_osyncstream(std::ostream &os_)
+    : std::ostream(nullptr), target(os_)
 {
     rdbuf(buffer.rdbuf());
     clear();
