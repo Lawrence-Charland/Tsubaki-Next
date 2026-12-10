@@ -106,6 +106,42 @@ void test_lists(tsubakit::test_instance &test)
             tsubakit::contains(result.out, "# Kept: " + tsubakit::pstr(file_a)),
         result, " processed=" + tsubakit::field(result.out, "Processed"));
 
+    // The pair is one synchronized write. The kept line sits between two runs
+    // of hashed lines so that other emissions are in flight around it: with it
+    // first, nothing is queued yet and a split write can never be caught.
+    const std::string kept_line =
+        tsubakit::digest(file_a) + " " + tsubakit::pstr(file_a);
+    const std::string pair =
+        "# Kept: " + tsubakit::pstr(file_a) + "\n" + kept_line;
+    const auto bulk = fx / "adjacent";
+    std::string text;
+    for (int i = 0; i < 100; ++i)
+    {
+        if (i == 50)
+            text += kept_line + "\n";
+        const auto f = tsubakit::write(
+            bulk / ("f" + std::to_string(i) + ".txt"),
+            "r" + std::to_string(i) + "\n");
+        text += "<NONE> " + tsubakit::pstr(f) + "\n";
+    }
+    const auto adjacent_list = root / "adjacent.list";
+    tsubakit::write(adjacent_list, text);
+
+    name = "the # Kept: comment stays directly above its line while 100 "
+           "other files are hashed around it";
+    bool adjacent = true;
+    std::string why;
+    for (int round = 0; round < 40 && adjacent; ++round)
+    {
+        const auto r = test.sum({"sha256", "-l", adjacent_list, "-t", "8"});
+        adjacent = r.rc == 0 && tsubakit::field(r.out, "Hashed") == "100" &&
+                   count_of(r.out, pair) == 1;
+        if (!adjacent)
+            why = " round=" + std::to_string(round) +
+                  " hashed=" + tsubakit::field(r.out, "Hashed");
+    }
+    check(test, ++label, name, adjacent, why);
+
     const auto fx_none = root / "none";
     tsubakit::write(fx_none / "one.txt", "a\n");
     tsubakit::write(fx_none / "sub" / "two.txt", "b\n");

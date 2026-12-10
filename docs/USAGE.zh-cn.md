@@ -61,9 +61,10 @@ tsubaki --completions
 `sum` 算校验和，`verify` 复检 `sum` 写出的文件，`cmp` 比较两个这样的文件，
 `algo` 解释一个算法。
 
-- 一个输入是目录、文件或 `-`（stdin），三种可以混用。
+- 一个输入是目录、文件或 `-`（stdin），三种可以混用，前提是别覆盖同一批文件：
+  一棵树的遍历和同一棵树的清单是同一份记录的两次快照，不是两个输入。
 - 稳妥的形状是：算法在前，所有输入一次给完，选项放最后：
-  `tsubaki sum sha256 dir1 file2 - -e build -l old.txt`。
+  `tsubaki sum sha256 dir1 file2 - -e build -l another.txt`。
 - 输入可以完全不给：`tsubaki sum sha256` 对空流计算，只打印报告块，每个计数都
   是 0。
 - `verify` 复用校验和文件格式和 `-v`、`-t`、`-k`、`-K`、`-T`、`-o`、`-u`
@@ -286,7 +287,7 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 吞掉后面的那一个参数。
 
 ```sh
-tsubaki sum sha256 . --exclude=build -lold.txt
+tsubaki sum sha256 . --exclude=build -lanother.txt
 tsubaki sum hmac_sha256 . --key=secret
 tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 ```

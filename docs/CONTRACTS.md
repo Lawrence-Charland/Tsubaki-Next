@@ -101,7 +101,10 @@ a path keeps its own leading and trailing spaces:
 
 A kept line is decoupled from the hashing run: it is not hashed and does not
 show up in the report counts. It is written to the result stream while the list
-is being read, so it can appear between computed lines.
+is being read, so it can appear between computed lines. The `# Kept: <path>`
+comment and the kept line go out as one unit, comment first and the line
+directly after it with nothing between them; the kept line is the text to
+parse, because the comment's path is display text only.
 
 Every list entry is treated as a file. A directory on a list line is rejected,
 not expanded; only directory arguments on the command line are walked. A line
@@ -244,8 +247,8 @@ without the per-entry error messages.
 
 ## Headers read back by verify
 
-Two `#` comment lines are meaningful: `# Algorithm:` and `# Argument:`. Every
-other line beginning with `#` is free-form.
+Two `#` comment lines are read back: `# Algorithm:` and `# Argument:`. Every
+other comment line is skipped.
 
 `# Algorithm:` names the algorithm the listing was written with. The algorithm
 comes from it unless `-u` names one. A listing may hold more than one such

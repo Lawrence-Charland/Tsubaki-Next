@@ -65,9 +65,11 @@ table and exits 0.
 `sum` calculates checksums, `verify` re-checks a file written by `sum`, `cmp`
 compares two such files, and `algo` explains one algorithm.
 
-- An input is a directory, a file or `-` for stdin, and the kinds mix freely.
+- An input is a directory, a file or `-` for stdin, and the kinds mix freely
+  as long as they do not cover the same files: a walk and a listing of one tree
+  are two records of that tree, not two inputs.
 - The safe shape is algorithm first, every input in one go, options last:
-  `tsubaki sum sha256 dir1 file2 - -e build -l old.txt`.
+  `tsubaki sum sha256 dir1 file2 - -e build -l another.txt`.
 - No input is required: `tsubaki sum sha256` hashes an empty stream and prints
   the report block alone, every counter at 0.
 - `verify` reuses the checksum-file format and the `-v`, `-t`, `-k`, `-K`, `-T`,
@@ -330,7 +332,7 @@ carry its value sticky or be stacked. An option that takes no value consumes the
 one argument after it.
 
 ```sh
-tsubaki sum sha256 . --exclude=build -lold.txt
+tsubaki sum sha256 . --exclude=build -lanother.txt
 tsubaki sum hmac_sha256 . --key=secret
 tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 ```
