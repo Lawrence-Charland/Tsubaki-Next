@@ -38,8 +38,8 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 
 ## 更多的算法支持
 
-程序本体提供 28 种内建算法——14 种摘要加 14 种密钥哈希；这些名字是固定的，不会
-删除或改名。名单见[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本
+程序本体提供 28 种内建算法——14 种摘要加 14 种密钥哈希；这些名字在 3.x 内固定，
+不会删除或改名。名单见[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本
 构建时没有密钥哈希，它需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必
 改代码，交给动态 provider：附属工程
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
@@ -127,11 +127,11 @@ Windows 上不跑它——那里没有可安装的原生预设。
 本机跑。`linux-gcc-nomac-debug` 强制打开 `TSUBAKI_NOMAC`，用新的
 OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 
-完全不装 OpenSSL、只跑动态 provider 的构建也不是不行：
-`-DTSUBAKI_NOSSL=ON` 整个跳过 `find_package(OpenSSL)`，`linux-gcc-nossl-debug`
-和 `linux-gcc-nossl-release` 预设就是这么配的。这条路径不构建 `tsubaki-tests`，
-因为测试套件要用内建算法；除此之外编的和其它预设是同一份代码，
-那边的测试同样覆盖这里。这个开关一般用不着——除非你只用动态 provider。
+完全不装 OpenSSL 的构建是兼容性选项，不是正常的用法：它不带任何内建算法，能算什么
+全看动态 provider。`-DTSUBAKI_NOSSL=ON` 整个跳过 `find_package(OpenSSL)`，
+`linux-gcc-nossl-debug` 和 `linux-gcc-nossl-release` 预设就是这么配的。这条路径不
+构建 `tsubaki-tests`，因为测试套件要用内建算法；除此之外编的和其它预设是同一份代码，
+那边的测试同样覆盖这里。
 
 有三个预设把 `CMAKE_CXX_STANDARD` 钉在 17：标准库里没有 `std::osyncstream`，于是
 改编译手写的回退实现——`linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` 和

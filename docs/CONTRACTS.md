@@ -11,8 +11,19 @@ module may rely on is in [PROVIDER-ABI.md](PROVIDER-ABI.md);
 carries the examples. Where USAGE and this document disagree about one of the
 items below, this document is what was meant.
 
-Every item here is fixed: names are not renamed or removed, formats are not
-changed, and a meaning is not given to another thing. Additions are allowed.
+The word *contract* means this document and
+[PROVIDER-ABI.md](PROVIDER-ABI.md) together: the two halves of one promise.
+USAGE.md is not part of it.
+
+Every item here holds through 3.x: names are not renamed or removed, formats
+are not changed, and a meaning is not given to another thing. Additions are
+allowed. Nothing here binds 4.x, which may revisit any of it.
+
+A version is the commit its tag points to, not the commit that wrote that number
+into `CMakeLists.txt`. The contract has force only as it stands on `main` at a
+3.x tag: what `dev` carries binds nothing, and no contract written before 3.0.0
+binds anything, whatever it said. A build from an untagged commit that prints
+`3.0.0` is not `3.0.0`.
 
 ## Contents
 
@@ -32,7 +43,13 @@ changed, and a meaning is not given to another thing. Additions are allowed.
 The four subcommand names are the contract: `sum`, `verify`, `cmp` and `algo`
 keep their spelling, and a later subcommand may be added beside them.
 
-`--help` (`-h`) , `--version` (`-v`) , `--algorithm` (`-a`) and `--completions`
+The options of 3.0.0 are contract too: none is removed and none changes how it
+is parsed; a later release only adds beside them. The set is exactly the words
+that start with `-` in `tsubaki --restrict --completions` as 3.0.0 prints it on
+the platform at hand. The flag that `verify` hands to the `sum` command it
+rebuilds is not one of them and may be renamed at will.
+
+`--help` (`-h`), `--version` (`-V`), `--algorithm` (`-a`) and `--completions`
 (`-C`) do not need a subcommand; any other word in the subcommand position is
 rejected as an unknown subcommand.
 
@@ -44,10 +61,23 @@ When several are given, `--help` wins over `--version`, both win over
 `--restrict` is accepted by every subcommand and beside the general flags.
 On its own it still needs a subcommand.
 
+With `--restrict` no provider is touched at any point: no directory is walked,
+no module file is opened or loaded, and no provider code runs, not even a call
+to ask a module its name. The run behaves as if
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS` were unset.
+
 ## Algorithm names
 
-The 28 built-in names are permanent: a later release will not remove or rename
-any of them, so a manifest written with one keeps verifying.
+What a build carries among the built-in names is promised in two tiers, and a
+build may carry more than its tier promises:
+
+- OpenSSL 3.0 or newer: the 28 names below.
+- OpenSSL older than 3.0, or a build that turns the keyed half off: the 14
+  digests; no keyed name is promised.
+
+A build without OpenSSL is a compatibility option, not a way to use the
+program: it promises none of the 28, and beyond `none` anything it can hash
+comes from a provider.
 
 Plain digests:
 
@@ -69,17 +99,18 @@ An `hmac_*` name is HMAC with the digest that follows the prefix, so
 keyed BLAKE2b-512 and BLAKE2s-256; a keyed BLAKE2 value differs from the
 unkeyed one because the key seeds the compression function.
 
-`none` is also a name: it only lists files, nothing is hashed, and every file
-counts as `Not hashed`.
+`none` is also a name, and every build has it: it only lists files, nothing is
+hashed, and every file counts as `Not hashed`.
 
-A build against OpenSSL older than 3.0 has no `EVP_MAC` and carries none of the
-keyed half: those names are rejected as unknown algorithms.
+Within a tier, a name is not dropped or renamed and what it produces does not
+change, so a manifest written with one keeps verifying on any build whose
+built-in set carries it.
 
 Digest output is lowercase hexadecimal, and its width is set by the algorithm.
 
-A dynamic provider may add names. A built-in name always wins: a module that
-reports one is refused while it loads and never reaches the table. When two
-modules report the same name, the first loaded wins — the order in
+A dynamic provider may add names to any build. A built-in name always wins: a
+module that reports one is refused while it loads and never reaches the table.
+When two modules report the same name, the first loaded wins — the order in
 `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order inside each directory.
 
 ## Checksum file format
@@ -106,10 +137,14 @@ comment and the kept line go out as one unit, comment first and the line
 directly after it with nothing between them; the kept line is the text to
 parse, because the comment's path is display text only.
 
+`<NONE>` stands in place of a checksum: a line that carries it is read and
+written by the same rules as a digest line, escapes included.
+
 Every list entry is treated as a file. A directory on a list line is rejected,
 not expanded; only directory arguments on the command line are walked. A line
-beginning with `#` is a comment even if it was meant as a path, so a file named
-`#name` has to be written as `./#name` or by an absolute path.
+whose first non-blank character is `#` is a comment, even if it was meant as a
+path, so a file named `#name` has to be written as `./#name` or by an absolute
+path.
 
 The checksum may be any width, down to a single hexadecimal digit: every line
 has the same two-field shape, so a checksum can never be mistaken for a path and
@@ -155,11 +190,12 @@ Results go to stdout unless `--output` is given. The stream starts with a
 
 The two fields are separated by two spaces; a `*` binary marker is accepted on
 input but never written, so the output reads back unchanged even when a path
-starts with `*`.
+starts with `*`. A result line is a checksum-file line, escapes included; see
+[Checksum file format](#checksum-file-format).
 
-Paths are written as UTF-8 and always use `/` as the separator, including Windows.
-That's the way coreutils writes a path on Windows, so one listing reads the
-same on both platforms.
+Paths always use `/` as the separator, including Windows. That's the way
+coreutils writes a path on Windows, so one listing reads the same on both
+platforms.
 
 The line ending is LF on every platform. On Windows only, `sum --crlf` asks for
 CRLF instead, and then only for a file named with `-o`.
@@ -206,15 +242,15 @@ by both subcommands, and a later subcommand may add keys of its own.
 | `Hashed`     | files whose checksum was computed in this run                         |
 | `Failed`     | files that could not be opened, read or hashed                        |
 | `Not hashed` | files left without a checksum: interrupted, or the `none` algorithm   |
-| `Duration`   | seconds spent by the workers, as a decimal number                     |
+| `Duration`   | how long the run took                                                 |
 | `Changed`    | paths whose checksum differs from the manifest                        |
 | `Unsure`     | paths that could not be decided: missing, unreadable or not hashed    |
 | `Errors`     | recorded errors; this line is always written                          |
 
-`Duration` is measured from the moment the workers are started to the moment
-they are joined; argument parsing and scanner setup are not included.
-`Processed` is `Hashed + Failed`; files that were not hashed are not counted,
-and neither are kept lines or skipped paths.
+`Duration` is printed as a decimal number of seconds followed by the word
+`seconds`; how many digits it carries is formatting. `Processed` is
+`Hashed + Failed`; files that were not hashed are not counted, and neither are
+kept lines or skipped paths.
 
 An `# Errors:` count is always written, even when it is 0. An interrupted run
 adds a `#` separator line and a
@@ -235,12 +271,12 @@ well, so a run can have `Failed: 0` and still exit 1.
 
 The headings inside the block are fixed too: `Changed files:`, `Unsure files:`
 and `Error messages:` keep their spelling, a later heading may be added beside
-them, and each error line is `Value: <number>, Message: <text>, Operation:
-<text>`.
+them, and each error line is `Value: <code>, Message: <text>, Operation:
+<text>`, the code being a `std::errc` value.
 
 Everything else about the block is formatting rather than contract: the spaces
-after the colon, the way `Duration` prints its value, and the order of the
-result lines above the block.
+after the colon, the precision of `Duration`, and the order of the result lines
+above the block.
 
 When `--output` names a file, the block is additionally written to stderr,
 without the per-entry error messages.
@@ -250,14 +286,17 @@ without the per-entry error messages.
 Two `#` comment lines are read back: `# Algorithm:` and `# Argument:`. Every
 other comment line is skipped.
 
-`# Algorithm:` names the algorithm the listing was written with. The algorithm
-comes from it unless `-u` names one. A listing may hold more than one such
-header, as when two listings are concatenated: repeats that name the same
-algorithm are accepted, and headers that disagree exit 64. A header that says
-`none` is rejected, because the listing holds no checksums to compare. A
-listing that arrives on stdin or through a pipe is streamed, so its header
-cannot be read without consuming the stream the paths still have to come from:
-such an input requires `-u`.
+`# Algorithm:` names the algorithm the listing was written with. `sum` writes
+it as part of the report block, so a listing it produced describes itself even
+though the header sits at the end of the file; `verify` reads it from any
+comment line in the file, not only from the top. A header edited or written by
+hand is the writer's business. The algorithm comes from it unless `-u` names
+one. A listing may hold more than one such header, as when two listings are
+concatenated: repeats that name the same algorithm are accepted, and headers
+that disagree exit 64. A header that says `none` is rejected, because the
+listing holds no checksums to compare. A listing that arrives on stdin or
+through a pipe is streamed, so its header cannot be read without consuming the
+stream the paths still have to come from: such an input requires `-u`.
 
 `# Argument:` is one word of the `sum` command line that `verify` rebuilds
 internally. The words are appended in file order, after the options `verify`
@@ -331,11 +370,10 @@ Without `-c`, paths are compared exactly as written, so `./a.txt` and
 ### `-V`, `--version`
 
 The first line is `<name> <version>`, and that is the part to parse; for example
-`Tsubaki 2.3.0`. What follows is a block of `Key: value` lines for diagnosing a
+`Tsubaki-Next 2.3.0`. What follows is a block of `Key: value` lines for diagnosing a
 build: `Commit`, `Branch`, `C++ Standard`, `Compiler`, `Build config`,
 `OpenSSL`, `Built-in MAC`, `Platform`, `CPU features`, `CPU threads`, `License`
-and `Homepage`. `Built-in MAC` reads `no` on a build made against OpenSSL older
-than 3.0.
+and `Homepage`. `Built-in MAC` reads `no` on a build that carries no keyed half.
 
 ### `-a`, `--algorithm`
 
@@ -378,7 +416,7 @@ arguments also gets its ArgParser script printed verbatim, under an
 ones a provider declares — plus every built-in algorithm and every loaded
 provider, separated by spaces. With `--restrict` the option names are all still
 there; the provider names and their argument switches are not. Subcommand names
-are in the list; `--verify` is internal and is not.
+are in the list; internal flags are not.
 
 ### `DPF Error:` lines
 
@@ -423,12 +461,19 @@ symbol is found is released at once.
 | `73`  | the `--output` file cannot be opened for writing, or the output stream fails                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `130` | the run was interrupted with `Ctrl-C`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `250` | `Ctrl-C` was pressed five times; the process aborted immediately, so the output can end without its report block                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `255` | an unexpected exception escaped `main()`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `255` | an unexpected `std::exception` reached the handler at the top of `main()`; output may be incomplete                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 `--help` and `--version` exit with `0`. `64`, `66`, `70` and `73` are the
 sysexits values `EX_USAGE`, `EX_NOINPUT`, `EX_SOFTWARE` and `EX_CANTCREAT`;
-`130` is the shell convention `128 + SIGINT`; `250` is just below the `255`
-used for an unexpected exception, so the two cannot be confused.
+`130` is the shell convention `128 + SIGINT`. `250` and `255` are outside both
+conventions and outside sysexits: `250` means the run was ended on purpose
+after five `Ctrl-C` presses, `255` that something unexpected was caught. A
+crash is not `255`: a signal or `std::terminate` reports `128 + N`, and an
+exception that is not a `std::exception` never reaches the handler.
+
+A run that ends with `250` or `255`, or that crashes, can leave a listing that
+stops mid-line. That is not a manifest, and nothing here promises what a later
+run makes of it.
 
 An interrupted run exits `130` even when nothing actually failed, so a `1` still
 means a real error and a `2` only that `verify` had something to report.
@@ -440,9 +485,20 @@ same `64`.
 
 ## Interoperability
 
-A manifest written by `sum` is accepted by the GNU coreutils tools: the format is
-the one `sha256sum`, `b2sum` and `cksum` read, and `sha256sum -c` accepts what
-this program writes. A listing written by those tools reads back here.
+A line that carries a digest is written exactly as GNU coreutils writes it —
+two spaces, and a `\`-escaped name when the name holds a newline, a carriage
+return or a backslash — and `sha256sum -c` verifies it. That is the format
+`sha256sum`, `b2sum` and `cksum` read, and a listing written by those tools
+reads back here.
+
+Two kinds of line are this program's own, and nothing is promised about what
+coreutils makes of them:
+
+- `<NONE> <path>` has no coreutils meaning; `sha256sum -c` counts it as
+  improperly formatted. Escaping on such a line follows the same rule as on a
+  digest line.
+- a comment indented with blanks is ignored here and counted as malformed
+  there; a `#` in the first column is a comment for both, in coreutils 9.x.
 
 Digests agree with `openssl dgst -<name>`, HMACs with
 `openssl dgst -<digest> -hmac <key>`, and the BLAKE2 MACs with

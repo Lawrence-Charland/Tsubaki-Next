@@ -252,8 +252,10 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 
 A keyed algorithm without a key is rejected with exit status 64 and a
 `needs a key` message; a key given to a plain digest is ignored with a warning.
-A build against OpenSSL older than 3.0 has no `EVP_MAC` and carries none of the
-keyed half. The names are permanent, and what each one means is in
+A build carries one of two tiers of built-in names — all 28, or the 14 digests
+— and may carry more than its tier promises. A build without OpenSSL is a
+compatibility option rather than a way to use the program: it carries no
+built-in algorithm. What each name means is in
 [CONTRACTS.md](CONTRACTS.md#algorithm-names).
 
 `-a` (`--algorithm`) prints the built-in names and the provider table;
@@ -280,8 +282,9 @@ argument validation.
 the part to parse. The `Key: value` lines under it describe the build and are
 named in [CONTRACTS.md](CONTRACTS.md#diagnostic-output). `Platform` names the
 OS, the architecture, and the libc and standard library the build links
-against; `Built-in MAC` reads `no` on a build against OpenSSL older than 3.0,
-which has no `EVP_MAC`, so the keyed algorithms are absent from `-a`.
+against; `Built-in MAC` reads `no` when the keyed half is built out — OpenSSL
+older than 3.0, or no OpenSSL at all — and the keyed algorithms are then absent
+from `-a`.
 
 ### sum options
 

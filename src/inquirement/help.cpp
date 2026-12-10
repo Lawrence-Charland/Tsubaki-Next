@@ -71,6 +71,9 @@ Options (sum only):
     "endings\n"
 #endif
     R"HELP(
+Options (verify only):
+  --show-cmd                  print the internal sum command on stderr
+
 Options (cmp only):
   -c, --canonical             compare canonical paths
   -o<file>, --output=<file>   output file, "-" for stdout (the default)

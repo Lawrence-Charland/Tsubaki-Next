@@ -215,7 +215,7 @@ std::string branch_prober()
 void show_version(std::ostream &os)
 {
     // First line stays machine-parseable: "<name> <version>".
-    os << "Tsubaki " << version << '\n';
+    os << "Tsubaki-Next " << version << '\n';
     os << "     Commit:         " << commit_prober() << '\n';
     os << "     Branch:         " << branch_prober() << '\n';
     os << "     C++ Standard:   " << cxxstd_prober() << '\n';

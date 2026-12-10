@@ -212,9 +212,9 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 ```
 
 密钥型算法不带密钥会以 64 退出并给出 `needs a key` 消息；给普通摘要的密钥会被
-忽略并给出警告。用 OpenSSL 3.0 之前的版本构建没有 `EVP_MAC`，密钥型的那一半
-一个都不带。名字是永久的，每个名字的含义见
-[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#算法名)。
+忽略并给出警告。内建名字分两档——28 个全有、只有 14 个摘要——带得比这一档多也行。
+不带 OpenSSL 的构建只是兼容性选项，不是正常用法，它不带任何内建算法。每个名字的
+含义见 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#算法名)。
 
 `-a`（`--algorithm`）打印内建名字和 provider 表；`--help` 也会列出名字，按内建
 摘要、内建 MAC、动态算法分组。
@@ -237,8 +237,8 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 `-V` 第一行是 `<name> <version>`，例如 `Tsubaki 2.3.0`——要解析的就是这部分。
 下面那些 `Key: value` 行描述这次构建，名字列在
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。`Platform` 给出操作系统、
-架构，以及构建所链接的 libc 和标准库；`Built-in MAC` 在 OpenSSL 3.0 之前构建时
-读作 `no`，那个版本没有 `EVP_MAC`，所以密钥型算法不出现在 `-a` 里。
+架构，以及构建所链接的 libc 和标准库；构建不带密钥那一半时（OpenSSL 3.0 之前，
+或者干脆不用 OpenSSL），`Built-in MAC` 读作 `no`，密钥型算法也不出现在 `-a` 里。
 
 ### sum 选项
 

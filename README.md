@@ -47,7 +47,7 @@ parsing](docs/USAGE.md#argument-parsing) explains what a separated value does.
 ## More algorithms
 
 The program itself ships 28 built-in algorithms — 14 digests and 14 keyed
-hashes, and those names are permanent: none will be removed or renamed. The
+hashes, and those names are fixed for 3.x: none will be removed or renamed. The
 list is under [Algorithms](docs/USAGE.md#algorithms). A build against OpenSSL
 older than 3.0 has the digests only, since the keyed half needs `EVP_MAC`; see
 [Supported platforms](#supported-platforms). Anything else comes from a
@@ -152,13 +152,13 @@ and UndefinedBehaviorSanitizer to the Debug build for local runs.
 taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
 builds against a real 1.1.1w.
 
-A build with no OpenSSL at all, running dynamic providers only, is also
-possible: `-DTSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely, and the
-`linux-gcc-nossl-debug` and `linux-gcc-nossl-release` presets set it.
+A build with no OpenSSL at all is a compatibility option, not the normal way to
+run the program; it carries no built-in algorithm, so dynamic providers are all
+it can hash with. `-DTSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely,
+and the `linux-gcc-nossl-debug` and `linux-gcc-nossl-release` presets set it.
 That build leaves `tsubaki-tests` out, since the suites need the built-in
 algorithms; apart from those tables it compiles the same code as the other
-presets, whose tests therefore cover it too. You will rarely want it, unless
-you only use dynamic providers.
+presets, whose tests therefore cover it too.
 
 Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
 `std::osyncstream`, so the hand-written fallback is built instead:

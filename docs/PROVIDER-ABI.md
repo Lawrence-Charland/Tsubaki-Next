@@ -57,6 +57,15 @@ module's own source.
 | `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                            | the argument script                                       |
 | `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | receive the parsed values                                 |
 
+Five of these are constants that happen to be reached through a call:
+`tsubaki_provider_name`, `tsubaki_algo_info` and `tsubaki_arg_definition`
+return a string, `tsubaki_is_keyed` and `tsubaki_need_more_args` a `bool`,
+and that is all any of them may do. Making them functions instead of exported
+variables was a mistake, but the symbols stay as they are; a module has no say
+in it. In C and C++ the body is one `return` statement and nothing else; in
+any other language, whatever comes to the same thing. tsubaki calls them when it
+needs the value, more than once if it likes; a call may leave nothing behind.
+
 `tsubaki_need_more_args` is the switch. Leaving the symbol out is exactly the
 same as exporting it and returning `false`: in both cases the provider takes no
 arguments, the other two symbols are never looked up, and exporting them anyway
@@ -216,10 +225,10 @@ the trio described above.
   `docs/USAGE.md` under "Script language". `entry_name` and `entry_type`
   (positional, option or flag) are required; every other key names an `ap_entry`
   field. `external/LC-ArgParser` is pinned to one commit, so that commit's copy
-  of the document is the authority, not the repository's tip; from 2.1.3, a bump
-  of that pin does not change what an existing script means (see [The argument
-  script](#the-argument-script)). Return a literal; a null return is fatal, with
-  status 70.
+  of the document is the authority, not the repository's tip; from 3.0.0 on, a
+  bump of that pin does not change what an existing script means (see [The
+  argument script](#the-argument-script)). Return a literal; a null return is
+  fatal, with status 70.
 - `tsubaki_take_args` receives the parsed values. The array is guaranteed to
   hold exactly one entry per argument the script defines, in exactly the order
   the script defines them — index _i_ always describes script entry _i_, and
@@ -363,8 +372,12 @@ There is no ABI version symbol, and none is planned: the contract is small
 enough to stay stable, and a version check would only add a way for a module to
 refuse to load.
 
-From 2.1.3 onwards tsubaki makes a moderate backward-compatibility commitment.
-Across 2.x, the symbols above keep their names, signatures and meaning, and both
+A version here is the commit its tag points to; a commit that merely carries the
+number is not one, what `dev` carries binds nothing, and nothing written before
+3.0.0 binds anything.
+
+From 3.0.0 onwards tsubaki makes a moderate backward-compatibility commitment.
+Across 3.x, the symbols above keep their names, signatures and meaning, and both
 structures keep their layout, so a module built against 2.1.3 keeps loading.
 New capabilities arrive the way optional symbols already do: a module that does
 not export them simply does not get the feature. A relaxation runs the same way
@@ -391,8 +404,8 @@ is whatever commit the `external/LC-ArgParser` submodule records, and the
 may use — not the repository's latest.
 
 The pin is not frozen: it advances when the submodule moves to a newer commit.
-What is guaranteed, from 2.1.3 onwards, is per advance: a new pin does
-not change how the parser reads a provider's script. The grammar and the keys an
+What is guaranteed, from 3.0.0 onwards, is per advance: a new pin does not
+change how the parser reads a provider's script. The grammar and the keys an
 entry may use, how a value is split into arguments and counted against
 `min_value_count`, `max_value_count` and `max_repetition`, and where `--` cuts
 the command line short keep their behaviour, so a bump may bring fixes but never
