@@ -7,6 +7,7 @@
 #ifndef TSUBAKI_TESTS_ABI_HPP
 #define TSUBAKI_TESTS_ABI_HPP
 
+#include "dynamic_provider_header.hpp"
 #include "test_harness.hpp"
 
 #include <filesystem>
@@ -34,6 +35,9 @@ inline constexpr const char *args_script =
     "{ entry_name = lev; entry_type = option; short_name = L; "
     "max_value_count = 1; min_value_count = 1; }";
 
+// The five constants are data, so a module is a list of definitions; the
+// version block comes first in every generated module.
+std::string block_abi_version(int version);
 std::string block_name(const std::string &name);
 std::string block_is_keyed(bool value);
 std::string block_check_key(int length);
@@ -46,7 +50,8 @@ std::string block_digest(const std::string &digest);
 // The digest carries the key length, so a byte string is visible.
 std::string block_digest_key_length(const std::string &prefix);
 std::string module(const std::string &name,
-                   const std::vector<std::string> &blocks);
+                   const std::vector<std::string> &blocks,
+                   int abi_version = TSUBAKI_ABI_VERSION);
 
 // The file name a module gets once built.
 std::string module_file(const std::string &name);
@@ -98,6 +103,8 @@ void test_key_switch(test_instance &test,
 void test_keyed_module(test_instance &test,
                        const std::filesystem::path &keyed,
                        const std::filesystem::path &keyed_no_check);
+void test_abi_version(test_instance &test,
+                      const std::filesystem::path &old_abi);
 void test_builtin_shadow(test_instance &test,
                          const std::filesystem::path &shadow);
 void test_scan(test_instance &test,

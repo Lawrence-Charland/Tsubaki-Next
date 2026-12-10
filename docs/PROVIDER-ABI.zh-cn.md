@@ -36,38 +36,37 @@ provider 把那个头文件复制进自己的源码树使用。
 
 ## 符号
 
-所有符号都是 `extern "C"`，所以导出的名字就是函数名本身；头文件里的
+所有符号都是 `extern "C"`，所以导出的名字就是符号名本身；头文件里的
 `namespace tsubaki` 只是替模块自己的源码把声明归拢在一起。
 
 | 符号                     | 必需                 | 签名                                                                                 | 用途                                          |
 | ------------------------ | -------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------- |
-| `tsubaki_provider_name`  | 是                   | `const char *() noexcept`                                                            | 命令行、`-a` 与 `algo` 里用的名字             |
-| `tsubaki_is_keyed`       | 否                   | `bool() noexcept`                                                                    | 密钥开关；不导出与导出后返回 `false` 完全等价 |
-| `tsubaki_check_key`      | 密钥开关返回 true 时 | `bool(const char *key, size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
+| `tsubaki_abi_version`    | 是                   | `const int`                                                                          | 模块按哪一版 ABI 构建                         |
+| `tsubaki_provider_name`  | 是                   | `const char *const`                                                                  | 命令行、`-a` 与 `algo` 里用的名字             |
+| `tsubaki_is_keyed`       | 否                   | `const bool`                                                                         | 密钥开关；不导出与定义为 `false` 等价         |
+| `tsubaki_check_key`      | 密钥开关为 true 时   | `bool(const char *key, size_t length) noexcept`                                      | 接受或拒绝一个密钥                            |
 | `tsubaki_checksum_file`  | 是                   | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | 计算摘要                                      |
-| `tsubaki_algo_info`      | 否                   | `const char *() noexcept`                                                            | 给 `algo` 的三行说明                          |
-| `tsubaki_need_more_args` | 否                   | `bool() noexcept`                                                                    | 开关；不导出与导出后返回 `false` 完全等价     |
-| `tsubaki_arg_definition` | 开关返回 true 时     | `const char *() noexcept`                                                            | 参数脚本                                      |
-| `tsubaki_take_args`      | 开关返回 true 时     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | 接收解析好的取值                              |
+| `tsubaki_algo_info`      | 否                   | `const char *const`                                                                  | 给 `algo` 的三行说明                          |
+| `tsubaki_need_more_args` | 否                   | `const bool`                                                                         | 开关；不导出与定义为 `false` 等价             |
+| `tsubaki_arg_definition` | 开关为 true 时       | `const char *const`                                                                  | 参数脚本                                      |
+| `tsubaki_take_args`      | 开关为 true 时       | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | 接收解析好的取值                              |
 
-这五个符号是常量，只是要经过一次调用才能拿到：
+这六个符号是数据，不是调用：`tsubaki_abi_version` 是一个 `int`，
 `tsubaki_provider_name`、`tsubaki_algo_info`、`tsubaki_arg_definition`
-返回字符串，`tsubaki_is_keyed`、`tsubaki_need_more_args` 返回布尔，除此之外
-什么都不能做。当初做成函数而不是导出变量是决策失误，但符号保持原样，模块
-没有选择。用 C/C++ 写，就是函数体只有一条 `return` 语句、别的什么都没有；
-用别的语言写，就是做到同样的事。tsubaki 需要时就会调用它们，想调几次调几次，
-所以一次调用不得留下任何痕迹。
+是字符串，`tsubaki_is_keyed`、`tsubaki_need_more_args` 是布尔。3.0 之前那五个
+常量是函数，返回同样的值——那是决策失误，3.0 改成导出变量。模块为每个符号写
+一条初始化，除此之外什么都不能做；tsubaki 只在加载模块时各读一次。
 
-`tsubaki_need_more_args` 是开关。不导出这个符号，与导出它并返回 `false` 完全等价：
-两种情况下 provider 都不接受额外参数，另外两个符号根本不会被查找；即使导出了它们也
-没有影响。只有它返回 `true` 时这组三符号才具有约束力——此时缺了
+`tsubaki_need_more_args` 是开关。不导出这个符号，与把它定义为 `false` 完全等价：
+两种情况下 provider 都不接受额外参数，另外两个符号根本不会被查找；导出了也没有
+影响。只有它定义为 `true` 时这组三符号才具有约束力——此时缺了
 `tsubaki_arg_definition` 或 `tsubaki_take_args`，加载就会失败，和缺任何必需符号
 一样。
 
-`tsubaki_is_keyed` 是密钥开关，规则相同：不导出这个符号，与导出它并返回 `false`
-完全等价——此时 provider 不带密钥，`tsubaki_check_key` 根本不会被查找；即使导出了
-那个符号也没有影响。只有它返回 `true` 时 `tsubaki_check_key` 才具有约束力，此时
-缺了这个符号，加载就会失败。
+`tsubaki_is_keyed` 是密钥开关，规则相同：不导出这个符号，与把它定义为 `false`
+完全等价——此时 provider 不带密钥，`tsubaki_check_key` 根本不会被查找；导出了那个
+符号也没有影响。只有它定义为 `true` 时 `tsubaki_check_key` 才有约束力，
+此时缺了这个符号，加载就会失败。
 
 ## 数据类型
 
@@ -101,7 +100,7 @@ struct tsubaki_pass_content
   期间有效。模块不能保留其中任何一个。
 - 结果是按值返回的：模块自己填一个 `tsubaki_checksum_result` 再交回来，这次调用之后
   模块里的任何东西都不再被引用；也不要交回指向模块自有内存的指针。
-- 每个入口都守住 `noexcept`。任何可能抛异常的部分都在模块内部 catch 掉，什么都
+- 每个函数都守住 `noexcept`。任何可能抛异常的部分都在模块内部 catch 掉，什么都
   不能逃进 tsubaki。
 - `tsubaki_take_args` 只被调用一次，在任何文件开始计算之前，在主线程上。之后的
   计算回调会在多个工作线程上并发执行，所以摘要要用到的东西必须先从参数字符串里
@@ -135,7 +134,7 @@ struct tsubaki_pass_content
 `tsubaki_is_keyed` 决定算法是否需要密钥；没有这个符号就表示 provider 不带密钥。
 带密钥的 provider 索取密钥的方式与内建密钥算法一致（见
 [密钥哈希](USAGE.zh-cn.md#密钥哈希)），由 `tsubaki_check_key`——`tsubaki_is_keyed`
-返回 `true` 后它才成为必需——判断密钥是否可用。不带密钥的 provider 永远不会被询问，
+为 `true` 后它才成为必需——判断密钥是否可用。不带密钥的 provider 永远不会被询问，
 它的 `tsubaki_check_key` 也不会被查找，因此不必导出。tsubaki 只会拿非空密钥来问。
 
 密钥是字节串，不是 C 字符串：它不以 NUL 结尾，里面可以有 NUL 字节，长度只有
@@ -145,7 +144,7 @@ provider 拿到的 `length` 是 0。provider 不声明密钥长度上限；过�
 
 ## 名字
 
-`tsubaki_provider_name` 返回非空且稳定的字符串，而且不能是内建算法名字：加载时
+`tsubaki_provider_name` 是非空且稳定的字符串，而且不能是内建算法名字：加载时
 tsubaki 会拿它比对自己的内建清单，命中就在那里拒掉这个模块，其余符号根本不会被
 解析，所以模块抢不走 `sha256`。
 
@@ -163,7 +162,7 @@ tsubaki 会拿它比对自己的内建清单，命中就在那里拒掉这个模
 说明模块的出处——比如项目主页、代码仓库或某个网址（最少要让使用者知道这个模块是什么）
 ——这样用户拿到一个模块时，就能在运行模块前知道自己在做什么。
 
-导出它的模块返回一段静态的、给人读的说明，形状与内建算法一致：
+导出它的模块写一段静态的、给人读的说明，形状与内建算法一致：
 
 ```
 Digest:     32 bytes
@@ -182,7 +181,7 @@ tsubaki 自己打印，位于模块文本之上，永远写着模块的加载路
 
 需要文件之外参数的算法，用上面那组三符号声明自己的开关。
 
-- `tsubaki_need_more_args` 是开关，不导出它，与导出后返回 `false` 完全等价：provider
+- `tsubaki_need_more_args` 是开关，不导出它，与把它定义为 `false` 完全等价：provider
   不接受额外参数，tsubaki 也不会去看另外两个符号。
 - `tsubaki_arg_definition` 返回可接受的参数表，每个条目一个
   `{ entry_name = ...; entry_type = ...; ... }` 块，写法是
@@ -304,22 +303,23 @@ provider 条目又先于文件列表认领 token。
 
 ## 兼容性
 
-没有 ABI 版本符号，也不打算加：这份契约足够小、足够稳定，而版本校验只会多出一条
-“模块拒绝加载”的路径。
+`tsubaki_abi_version` 就是 ABI 版本：一个整数，取定义它的那个 tsubaki 的大版本号，
+所以本文描述的是 ABI 3。模块和其他符号一样导出它。跨大版本加载模块不受保护——
+那时发生什么不作规定，也不要从这个版本的实现里推断什么。
 
 这里的版本指 tag 指向的那次提交，只是带着版本号的提交不算。
 `dev` 上的内容不作数，3.0.0 之前的内容也一律无效。
 
-从 3.0.0 起，tsubaki 对向下兼容作出适度承诺：3.x 期间，上面这些符号的名称、签名与
-含义保持不变，两个结构体的布局保持不变，所以对着 2.1.3 编译的模块能继续加载。新增
+从 3.0.0 起，tsubaki 对向下兼容作出适度承诺：3.x 期间，上面这些符号的名称、类型与
+含义保持不变，两个结构体的布局保持不变，所以对着 3.0.0 编译的模块能继续加载。新增
 能力沿用可选符号那一套——模块不导出就不启用该能力，不会因此加载失败。放宽也走同一
 方向：原本必需的符号可以变成可选，因为按旧契约编译的模块本来就导出了它。名字的规则
 同理，见[名字](#名字)。
 
 这不是形式化保证：跨架构、跨调用约定、跨 glibc 代的构建不在承诺范围内，违反上述
 内存规则的模块也不受保护。确实无法兼容的改动会以新的符号名（或新的大版本）出现，
-而不是悄悄改变现有符号的行为。由于加载时什么都不校验，模块应当针对不比加载它的
-tsubaki 更新的头文件编译。
+而不是悄悄改变现有符号的行为。加载时除了 ABI 版本什么都不校验，模块仍然应当针对
+不比加载它的 tsubaki 更新的头文件编译。
 
 ### 参数脚本
 
@@ -344,7 +344,7 @@ tsubaki 自己的整合决定（见[额外的命令行参数](#额外的命令�
 
 下面是一个完整的 32 位 FNV-1a 摘要模块，可以当作起点。它没有导出
 `tsubaki_is_keyed` 和 `tsubaki_check_key`，因为 FNV-1a 不需要密钥：没有
-`tsubaki_is_keyed` 就表示不带密钥。带密钥的算法要导出它并返回 `true`，此时还必须
+`tsubaki_is_keyed` 就表示不带密钥。带密钥的算法要把它定义为 `true`，此时还必须
 一并导出 `tsubaki_check_key`。
 
 ```cpp
@@ -358,15 +358,15 @@ namespace tsubaki
 {
 extern "C"
 {
-    const char *tsubaki_provider_name() noexcept { return "fnv32"; }
+    const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-    const char *tsubaki_algo_info() noexcept
-    {
-        return "Digest:     8 hex characters (32-bit FNV-1a)\n"
-               "Key:        none\n"
-               "Note:       Example from the Tsubaki-Next docs.\n"
-               "Origin:     https://github.com/Lawrence-Charland/Tsubaki-Next";
-    }
+    const char *const tsubaki_provider_name = "fnv32";
+
+    const char *const tsubaki_algo_info =
+        "Digest:     8 hex characters (32-bit FNV-1a)\n"
+        "Key:        none\n"
+        "Note:       Example from the Tsubaki-Next docs.\n"
+        "Origin:     https://github.com/Lawrence-Charland/Tsubaki-Next";
 
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,

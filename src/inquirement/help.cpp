@@ -183,10 +183,10 @@ void list_algorithm(std::ostream &os)
               [](const std::pair<std::string, provider> &l,
                  const std::pair<std::string, provider> &r) -> bool
               {
-                  if (l.second.need_args() != r.second.need_args())
-                      return l.second.need_args() < r.second.need_args();
-                  if (l.second.is_keyed() != r.second.is_keyed())
-                      return l.second.is_keyed() < r.second.is_keyed();
+                  if (l.second.need_args != r.second.need_args)
+                      return l.second.need_args < r.second.need_args;
+                  if (l.second.is_keyed != r.second.is_keyed)
+                      return l.second.is_keyed < r.second.is_keyed;
                   return l.first < r.first;
               });
     for (auto &it : pros)
@@ -196,8 +196,8 @@ void list_algorithm(std::ostream &os)
        << std::setw(mw) << "EXTRA ARGS" << "SOURCE" << '\n';
     for (auto &it : pros)
         os << std::setw(sw) << it.first << std::setw(kw)
-           << (it.second.is_keyed() ? "YES" : "NO") << std::setw(mw)
-           << (it.second.need_args() ? "YES" : "NO")
+           << (it.second.is_keyed ? "YES" : "NO") << std::setw(mw)
+           << (it.second.need_args ? "YES" : "NO")
            << from_fs_path(it.second.display_path) << '\n';
     os << "(" << pros.size() << " dynamic algorithms loaded, from "
        << dpf_instance::ins().show_paths().size()

@@ -327,7 +327,8 @@ cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 (2 dynamic algorithms loaded, from 1 directory)
 ```
 
-`SOURCE` 是模块路径。模块导出 `tsubaki_need_more_args()` 时，`EXTRA ARGS` 为 `YES`。
+`SOURCE` 是模块路径。模块把 `tsubaki_need_more_args` 定义为 `true` 时，
+`EXTRA ARGS` 为 `YES`。
 
 `tsubaki --help` 也会列出名字，分为内建摘要、内建 MAC 和动态算法三组。没加载东西时
 动态那组为空，但组本身从不省掉。
@@ -335,7 +336,7 @@ cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 ### `algo`
 
 `tsubaki algo <算法>` 打印一行 `Source:`（`built-in` 或提供它的模块路径）、摘要
-宽度、密钥格式和一句简短说明。模块没有导出可选的 `tsubaki_algo_info()` 时，回退为
+宽度、密钥格式和一句简短说明。模块没有导出可选的 `tsubaki_algo_info` 时，回退为
 `No information provided.`。自带参数的 provider 还会原样打印它接受的 ArgParser
 脚本，放在 `ArgParser script:` 行下面。
 

@@ -57,6 +57,9 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
     mods["shadow"] =
         build("shadow", module("sha256", {abi::block_digest("0000abc5")}));
 
+    mods["old_abi"] =
+        build("old_abi", module("old_abi", {abi::block_digest("0000abf0")}, 2));
+
     mods["dupe_a"] =
         build("dupe_a", module("dupe", {abi::block_digest("0000d00a")}));
     mods["dupe_b"] =
@@ -212,6 +215,7 @@ int run_abi(const char *argv0, const std::string &compiler)
                          mods.at("laxness"));
     abi::test_keyed_module(test, mods.at("keyed"),
                            mods.at("keyed_no_check"));
+    abi::test_abi_version(test, mods.at("old_abi"));
     abi::test_builtin_shadow(test, mods.at("shadow"));
     abi::test_scan(test, mods.at("plain"), mods.at("alt"),
                    mods.at("dupe_a"), mods.at("dupe_b"));

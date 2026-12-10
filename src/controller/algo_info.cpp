@@ -264,11 +264,11 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INVALID_OPERATION;
     }
     os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';
-    os << find_pro.algo_info() << '\n';
-    if (!find_pro.need_args())
+    os << find_pro.algo_info << '\n';
+    if (!find_pro.need_args)
         return TSUBAKI_SUCCESS;
-    const char *defined = find_pro.arg_def();
-    if (defined == nullptr || find_pro.arg_def() == NULL)
+    const char *defined = find_pro.arg_def;
+    if (defined == nullptr)
     {
         es << "Fatal: the provider needs more args but didn't define "
               "the ArgParser script."

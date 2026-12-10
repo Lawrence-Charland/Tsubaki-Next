@@ -146,6 +146,24 @@ void test_keyed_module(test_instance &test, const std::filesystem::path &keyed,
           result);
 }
 
+void test_abi_version(test_instance &test,
+                      const std::filesystem::path &old_abi)
+{
+    test_label label("VERSION");
+    tsubakit::section("A module from another major version is not supported");
+    const auto staged = staging(test.root(), "old_abi", {old_abi});
+    run_options with_env;
+    with_env.env = env_of(staged);
+    auto result = test.run({"-a"}, with_env);
+    const std::string want = dpf_error(
+        std::errc::executable_format_error, staged / module_file("old_abi"),
+        "speaks ABI version 2, not " + std::to_string(TSUBAKI_ABI_VERSION));
+    check(test, ++label, "a module built for another major version does not load",
+          result.rc == 0 && result.err == want &&
+              !provider_row(result.out, "old_abi"),
+          result);
+}
+
 void test_builtin_shadow(test_instance &test,
                          const std::filesystem::path &shadow)
 {

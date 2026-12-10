@@ -30,16 +30,22 @@ constexpr const char *tail = R"(}
 )";
 } // namespace
 
+std::string block_abi_version(int version)
+{
+    return "    const int tsubaki_abi_version = " + std::to_string(version) +
+           ";\n\n";
+}
+
 std::string block_name(const std::string &name)
 {
-    return "    const char *tsubaki_provider_name() noexcept { return \"" +
-           name + "\"; }\n\n";
+    return "    const char *const tsubaki_provider_name = \"" + name +
+           "\";\n\n";
 }
 
 std::string block_is_keyed(bool value)
 {
-    return std::string("    bool tsubaki_is_keyed() noexcept { return ") +
-           (value ? "true" : "false") + "; }\n\n";
+    return std::string("    const bool tsubaki_is_keyed = ") +
+           (value ? "true" : "false") + ";\n\n";
 }
 
 std::string block_check_key(int length)
@@ -51,26 +57,21 @@ std::string block_check_key(int length)
 
 std::string block_algo_info(const std::string &text)
 {
-    return "    const char *tsubaki_algo_info() noexcept\n    {\n        "
-           "return \"" +
-           text + "\";\n    }\n\n";
+    return "    const char *const tsubaki_algo_info = \"" + text + "\";\n\n";
 }
 
 std::string block_need_args(bool value)
 {
-    return std::string(
-               "    bool tsubaki_need_more_args() noexcept { return ") +
-           (value ? "true" : "false") + "; }\n\n";
+    return std::string("    const bool tsubaki_need_more_args = ") +
+           (value ? "true" : "false") + ";\n\n";
 }
 
 std::string block_arg_def(const std::optional<std::string> &script)
 {
     if (!script)
-        return "    const char *tsubaki_arg_definition() noexcept"
-               " { return nullptr; }\n\n";
-    return "    const char *tsubaki_arg_definition() noexcept\n    {\n"
-           "        return \"" +
-           *script + "\";\n    }\n\n";
+        return "    const char *const tsubaki_arg_definition = nullptr;\n\n";
+    return "    const char *const tsubaki_arg_definition = \"" + *script +
+           "\";\n\n";
 }
 
 std::string block_take_args(const std::string &message)
@@ -113,9 +114,10 @@ std::string block_digest_key_length(const std::string &prefix)
 }
 
 std::string module(const std::string &name,
-                   const std::vector<std::string> &blocks)
+                   const std::vector<std::string> &blocks, int abi_version)
 {
     std::string source = head;
+    source += block_abi_version(abi_version);
     source += block_name(name);
     for (const auto &block : blocks)
         source += block;

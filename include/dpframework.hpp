@@ -15,6 +15,7 @@
 
 #define TSUBAKI_PROVIDERS_ENV_NAME "TSUBAKI_DYNAMIC_PROVIDER_PATHS"
 
+#define TSUBAKI_SYMBOL_ABI_VERSION "tsubaki_abi_version"
 #define TSUBAKI_SYMBOL_NAME "tsubaki_provider_name"
 #define TSUBAKI_SYMBOL_ALGO_INFO "tsubaki_algo_info"
 #define TSUBAKI_SYMBOL_IS_KEYED "tsubaki_is_keyed"
@@ -26,19 +27,12 @@
 
 namespace tsubaki
 {
-const char *no_algo_info() noexcept;
-
-bool dont_need_args() noexcept;
-
-bool not_keyed() noexcept;
-
-bool fake_check_key(const char *, size_t) noexcept;
-
 enum class provider_msg
 {
     unknown,
     not_a_provider,
     dlsym_fail,
+    bad_version,
     refused,
     success,
 };
@@ -48,14 +42,15 @@ struct provider
     provider_msg error = provider_msg::unknown;
     std::filesystem::path display_path;
     void *handle = nullptr;
-    const char *(*name)() = nullptr;
-    const char *(*algo_info)() = nullptr;
-    bool (*is_keyed)() = nullptr;
+    int abi_version = 0;
+    const char *name = nullptr;
+    const char *algo_info = "No information provided.";
+    bool is_keyed = false;
     bool (*check_key)(const char *, size_t) = nullptr;
     tsubaki_checksum_result (*implement)(const char *, const char *,
                                          size_t) = nullptr;
-    bool (*need_args)() = nullptr;
-    const char *(*arg_def)() = nullptr;
+    bool need_args = false;
+    const char *arg_def = nullptr;
     const char *(*take_args)(tsubaki_pass_content *, size_t) = nullptr;
 
     provider(const std::filesystem::path &path);

@@ -40,7 +40,7 @@ bool checksum_api::hashing() const
 bool checksum_api::keyed() const
 {
     if (algo == algorithm::dynamic)
-        return pro.is_keyed != nullptr && pro.is_keyed();
+        return pro.is_keyed;
     return is_keyed(algo);
 }
 
@@ -68,7 +68,7 @@ bool checksum_api::set_algo(const std::string &name)
     }
     algo = algorithm::dynamic;
     // algorithm::dynamic has no row in mapper; the provider names itself.
-    display_algo_name = pro.name();
+    display_algo_name = pro.name;
     err = checksum_error::none;
     return true;
 }
@@ -108,16 +108,16 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
 {
     if (algo != algorithm::dynamic)
         return {};
-    if (!pro.need_args()) // need_args()==true <=> arg_def!=nullptr
+    if (!pro.need_args) // need_args==true <=> arg_def!=nullptr
         return {};
-    if (pro.arg_def == nullptr || pro.arg_def() == NULL)
+    if (pro.arg_def == nullptr)
     {
         os << "Fatal: the provider needs more args but didn't define "
               "the ArgParser script."
            << '\n';
         _Exit(TSUBAKI_FATAL);
     }
-    auto get_argdef = argparser::parse_script(std::string(pro.arg_def()));
+    auto get_argdef = argparser::parse_script(std::string(pro.arg_def));
     std::vector<std::string> names;
     for (auto &entry : get_argdef)
         entry.name += "@dynamic", entry.group.insert("#dynamic"),

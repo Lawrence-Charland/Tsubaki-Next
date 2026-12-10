@@ -394,8 +394,8 @@ cshake128          NO     YES         /home/user/lib/tsubaki/cshake128.so
 (2 dynamic algorithms loaded, from 1 directory)
 ```
 
-`SOURCE` is the module path. `EXTRA ARGS` is `YES` for a module that exports
-`tsubaki_need_more_args()`.
+`SOURCE` is the module path. `EXTRA ARGS` is `YES` for a module that defines
+`tsubaki_need_more_args` as `true`.
 
 `tsubaki --help` lists the names too, grouped as built-in digests, built-in MACs
 and dynamic algorithms. The dynamic group is empty when nothing is loaded; the
@@ -406,7 +406,7 @@ group itself is never left out.
 `tsubaki algo <algorithm>` prints a `Source:` line (`built-in`, or the path of
 the module that supplied it), the digest width, the key format and a short
 note. It falls back to `No information provided.` for a module that does not
-export the optional `tsubaki_algo_info()`. A provider that declares its own
+export the optional `tsubaki_algo_info`. A provider that declares its own
 arguments also gets its ArgParser script printed verbatim, under an
 `ArgParser script:` line.
 

@@ -11,6 +11,11 @@
 
 #define TSUBAKI_MAX_RESULT_LENGTH 257
 
+// The revision of this contract: one integer, the major version of the tsubaki
+// that defines it. A module exports it as data; one built for another major
+// version is not supported.
+#define TSUBAKI_ABI_VERSION 3
+
 namespace tsubaki
 {
 extern "C"
@@ -30,20 +35,25 @@ extern "C"
         const char **contentv;
     };
 
-    const char *tsubaki_provider_name() noexcept;
+    extern const int tsubaki_abi_version;
 
-    // Optional at the ABI level, but a published provider exports it and states
-    // where the module comes from. Do not label that line `Source:`; tsubaki
-    // prints its own above this text.
-    const char *tsubaki_algo_info() noexcept;
+    // The five constants below are data, not calls: a module defines each with
+    // one initializer, and nothing else may happen there. Only the name is
+    // required; an optional one left out is the same as the default noted
+    // beside it.
+    extern const char *const tsubaki_provider_name;
 
-    // Optional. Leaving this symbol out is exactly equivalent to exporting it
-    // and returning false: the provider is unkeyed and the checker below is
-    // never looked up.
-    bool tsubaki_is_keyed() noexcept;
+    // Optional; the default is "No information provided." A published provider
+    // exports it and states where the module comes from. Do not label that
+    // line `Source:`; tsubaki prints its own above this text.
+    extern const char *const tsubaki_algo_info;
+
+    // Optional; the default is false, meaning unkeyed. Only a true value makes
+    // the checker below required.
+    extern const bool tsubaki_is_keyed;
 
     // `key` is a byte string of `length` bytes, not a C string. Required when
-    // tsubaki_is_keyed() returns true.
+    // tsubaki_is_keyed is true.
     bool tsubaki_check_key(const char *key, size_t length) noexcept;
 
     // `length` is 0 for a provider that ignores the key.
@@ -51,15 +61,14 @@ extern "C"
                                                   const char *key,
                                                   size_t length) noexcept;
 
-    // Optional. Leaving this symbol out is exactly equivalent to exporting it
-    // and returning false: the provider takes no arguments and the two symbols
-    // below are never looked up.
-    bool tsubaki_need_more_args() noexcept;
+    // Optional; the default is false, meaning no arguments. Only a true value
+    // makes the two constants and the function below required.
+    extern const bool tsubaki_need_more_args;
 
-    // Required when tsubaki_need_more_args() returns true; must not be null.
-    const char *tsubaki_arg_definition() noexcept;
+    // Required when tsubaki_need_more_args is true; must not be null.
+    extern const char *const tsubaki_arg_definition;
 
-    // Required when tsubaki_need_more_args() returns true. `content` holds one
+    // Required when tsubaki_need_more_args is true. `content` holds one
     // entry per argument the script defines, in that same order, `cnt` of them;
     // an entry that matched nothing has contentc == 0. An empty string accepts
     // the command line; anything else is printed as the error.

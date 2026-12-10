@@ -42,42 +42,42 @@ without changing an exit status — is covered by the `abi` suite of
 
 ## Symbols
 
-Every symbol is `extern "C"`, so the exported name is the plain function name;
+Every symbol is `extern "C"`, so the exported name is the plain symbol name;
 the `namespace tsubaki` in the header only groups the declarations for the
 module's own source.
 
 | Symbol                   | Required                       | Signature                                                                            | Purpose                                                   |
 | ------------------------ | ------------------------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| `tsubaki_provider_name`  | yes                            | `const char *() noexcept`                                                            | the name used on the command line, in `-a` and in `algo`  |
-| `tsubaki_is_keyed`       | no                             | `bool() noexcept`                                                                    | the key switch; absent is equivalent to returning `false` |
-| `tsubaki_check_key`      | if the key switch returns true | `bool(const char *key, size_t length) noexcept`                                      | accept or reject a key                                    |
+| `tsubaki_abi_version`    | yes                            | `const int`                                                                          | the ABI revision this module is built for                 |
+| `tsubaki_provider_name`  | yes                            | `const char *const`                                                                  | the name used on the command line, in `-a` and in `algo`  |
+| `tsubaki_is_keyed`       | no                             | `const bool`                                                                         | the key switch; absent is the same as `false`             |
+| `tsubaki_check_key`      | if the key switch is true      | `bool(const char *key, size_t length) noexcept`                                      | accept or reject a key                                    |
 | `tsubaki_checksum_file`  | yes                            | `tsubaki_checksum_result(const char *path, const char *key, size_t length) noexcept` | compute the digest                                        |
-| `tsubaki_algo_info`      | no                             | `const char *() noexcept`                                                            | three lines for `algo`                                    |
-| `tsubaki_need_more_args` | no                             | `bool() noexcept`                                                                    | the switch; absent is equivalent to returning `false`     |
-| `tsubaki_arg_definition` | if the switch returns true     | `const char *() noexcept`                                                            | the argument script                                       |
-| `tsubaki_take_args`      | if the switch returns true     | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | receive the parsed values                                 |
+| `tsubaki_algo_info`      | no                             | `const char *const`                                                                  | three lines for `algo`                                    |
+| `tsubaki_need_more_args` | no                             | `const bool`                                                                         | the switch; absent is the same as `false`                 |
+| `tsubaki_arg_definition` | if the switch is true          | `const char *const`                                                                  | the argument script                                       |
+| `tsubaki_take_args`      | if the switch is true          | `const char *(tsubaki_pass_content *content, size_t cnt) noexcept`                   | receive the parsed values                                 |
 
-Five of these are constants that happen to be reached through a call:
-`tsubaki_provider_name`, `tsubaki_algo_info` and `tsubaki_arg_definition`
-return a string, `tsubaki_is_keyed` and `tsubaki_need_more_args` a `bool`,
-and that is all any of them may do. Making them functions instead of exported
-variables was a mistake, but the symbols stay as they are; a module has no say
-in it. In C and C++ the body is one `return` statement and nothing else; in
-any other language, whatever comes to the same thing. tsubaki calls them when it
-needs the value, more than once if it likes; a call may leave nothing behind.
+Six of these are data, not calls: `tsubaki_abi_version` is an `int`,
+`tsubaki_provider_name`, `tsubaki_algo_info` and `tsubaki_arg_definition` are
+strings, `tsubaki_is_keyed` and `tsubaki_need_more_args` are `bool`s. Before
+3.0 the five constants were functions returning the same values; that was a
+mistake, and 3.0 exports them as variables instead. A module defines each with
+a single initializer and nothing else may happen there. tsubaki reads each
+once, when it loads the module.
 
 `tsubaki_need_more_args` is the switch. Leaving the symbol out is exactly the
-same as exporting it and returning `false`: in both cases the provider takes no
-arguments, the other two symbols are never looked up, and exporting them anyway
-is harmless. Only when it returns `true` does the trio become binding — a module
-that then omits `tsubaki_arg_definition` or `tsubaki_take_args` fails the load,
-like any other missing required symbol.
+same as defining it `false`: in both cases the provider takes no arguments, the
+other two symbols are never looked up, and exporting them anyway is harmless.
+Only `true` makes the trio binding — a module that then omits
+`tsubaki_arg_definition` or `tsubaki_take_args` fails the load, like any other
+missing required symbol.
 
 `tsubaki_is_keyed` is the key switch, with the same rules: leaving it out is
-exactly the same as exporting it and returning `false`, in which case the
-provider is unkeyed, `tsubaki_check_key` is never looked up, and exporting that
-symbol anyway is harmless. Only a `true` return makes `tsubaki_check_key`
-binding, and a module that then omits it fails the load.
+exactly the same as defining it `false`, in which case the provider is unkeyed,
+`tsubaki_check_key` is never looked up, and exporting that symbol anyway is
+harmless. Only `true` makes `tsubaki_check_key` binding, and a module that then
+omits it fails the load.
 
 ## Data types
 
@@ -114,7 +114,7 @@ tsubaki, and nothing tsubaki owns is freed by the module.
 - The result travels by value: the module fills a `tsubaki_checksum_result` of
   its own and returns it. Nothing of the module is referenced after the call,
   and no pointer into module-owned memory may be handed back.
-- Every entry point keeps its `noexcept`. Anything that can throw is caught
+- Every function keeps its `noexcept`. Anything that can throw is caught
   inside the module; nothing may escape into tsubaki.
 - `tsubaki_take_args` is called once, before any file is hashed, on the main
   thread. The hashing callback afterwards runs on several worker threads at
@@ -156,7 +156,7 @@ own library.
 `tsubaki_is_keyed` decides whether the algorithm needs a key; without the
 symbol the provider is unkeyed. A keyed provider is asked for one like a
 built-in keyed algorithm (see [Keyed hashes](USAGE.md#keyed-hashes)), and
-`tsubaki_check_key` — required once `tsubaki_is_keyed` returns `true` — decides
+`tsubaki_check_key` — required once `tsubaki_is_keyed` is `true` — decides
 whether the key is acceptable. An unkeyed provider is never asked, its
 `tsubaki_check_key` is never looked up, and it need not export one. tsubaki asks
 about a non-empty key only.
@@ -169,7 +169,7 @@ provider's own business to reject through `tsubaki_check_key`.
 
 ## The name
 
-`tsubaki_provider_name` returns a non-null, stable string. It must not name a
+`tsubaki_provider_name` is a non-null, stable string. It must not name a
 built-in algorithm: while loading, tsubaki compares it against its own list and
 refuses the module there, before resolving the other symbols, so a module
 cannot shadow `sha256`.
@@ -191,8 +191,8 @@ published provider exports it and uses it to say where the module comes from —
 a project page, a repository or a URL, at the very least what the module is —
 so that a user handed a module knows what they are doing before running it.
 
-A module that exports it returns a static, human-readable description in the same
-shape the built-in algorithms use:
+A module that exports it defines a static, human-readable description in the
+same shape the built-in algorithms use:
 
 ```
 Digest:     32 bytes
@@ -216,9 +216,9 @@ An algorithm that needs more than a file name declares its own switches through
 the trio described above.
 
 - `tsubaki_need_more_args` is the switch, and leaving it out is exactly the
-  same as exporting it and returning `false`: the provider takes no arguments
-  and tsubaki never looks at the other two symbols.
-- `tsubaki_arg_definition` returns the table of accepted arguments, one
+  same as defining it `false`: the provider takes no arguments and tsubaki
+  never looks at the other two symbols.
+- `tsubaki_arg_definition` holds the table of accepted arguments, one
   `{ entry_name = ...; entry_type = ...; ... }` block per entry, in the script
   language of
   [LC-ArgParser](https://github.com/Lawrence-Charland/LC-ArgParser)'s
@@ -227,8 +227,8 @@ the trio described above.
   field. `external/LC-ArgParser` is pinned to one commit, so that commit's copy
   of the document is the authority, not the repository's tip; from 3.0.0 on, a
   bump of that pin does not change what an existing script means (see [The
-  argument script](#the-argument-script)). Return a literal; a null return is
-  fatal, with status 70.
+  argument script](#the-argument-script)). Define it as a literal; a null value
+  is fatal, with status 70.
 - `tsubaki_take_args` receives the parsed values. The array is guaranteed to
   hold exactly one entry per argument the script defines, in exactly the order
   the script defines them — index _i_ always describes script entry _i_, and
@@ -368,17 +368,19 @@ From the module's side the only consequence is that it may never be called.
 
 ## Compatibility
 
-There is no ABI version symbol, and none is planned: the contract is small
-enough to stay stable, and a version check would only add a way for a module to
-refuse to load.
+`tsubaki_abi_version` is the ABI revision: a single integer, the major version
+of the tsubaki that defines it, so this document describes ABI 3. A module
+exports it like every other symbol, and loading a module across a major version
+is not protected — what happens then is unspecified, and nothing should be read
+into what this build does with one.
 
 A version here is the commit its tag points to; a commit that merely carries the
 number is not one, what `dev` carries binds nothing, and nothing written before
 3.0.0 binds anything.
 
 From 3.0.0 onwards tsubaki makes a moderate backward-compatibility commitment.
-Across 3.x, the symbols above keep their names, signatures and meaning, and both
-structures keep their layout, so a module built against 2.1.3 keeps loading.
+Across 3.x, the symbols above keep their names, types and meaning, and both
+structures keep their layout, so a module built against 3.0.0 keeps loading.
 New capabilities arrive the way optional symbols already do: a module that does
 not export them simply does not get the feature. A relaxation runs the same way
 in reverse: a symbol that used to be required may become optional, because every
@@ -389,9 +391,9 @@ That commitment is not a formal guarantee. It does not cover builds across
 architectures, calling conventions or glibc generations, and it protects no
 module that breaks the memory rules above. A change that cannot be made
 compatibly would appear as a new symbol name, or in a new major version, never
-as a silent change in what an existing symbol does. Because nothing is checked
-at load time, a module is expected to be built against a header no newer than the
-tsubaki that loads it.
+as a silent change in what an existing symbol does. Apart from the ABI version,
+nothing is checked at load, so a module is still expected to be built against a
+header no newer than the tsubaki that loads it.
 
 ### The argument script
 
@@ -421,8 +423,8 @@ something the pinned library decides.
 
 A complete module for a 32-bit FNV-1a digest, useful as a starting point. It
 omits `tsubaki_is_keyed` and `tsubaki_check_key` because FNV-1a takes no key: an
-absent `tsubaki_is_keyed` means unkeyed. A keyed algorithm exports it returning
-`true`, and must then also export `tsubaki_check_key`.
+absent `tsubaki_is_keyed` means unkeyed. A keyed algorithm defines it `true`,
+and must then also export `tsubaki_check_key`.
 
 ```cpp
 #include "dynamic_provider_header.hpp"
@@ -435,15 +437,15 @@ namespace tsubaki
 {
 extern "C"
 {
-    const char *tsubaki_provider_name() noexcept { return "fnv32"; }
+    const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 
-    const char *tsubaki_algo_info() noexcept
-    {
-        return "Digest:     8 hex characters (32-bit FNV-1a)\n"
-               "Key:        none\n"
-               "Note:       Example from the Tsubaki-Next docs.\n"
-               "Origin:     https://github.com/Lawrence-Charland/Tsubaki-Next";
-    }
+    const char *const tsubaki_provider_name = "fnv32";
+
+    const char *const tsubaki_algo_info =
+        "Digest:     8 hex characters (32-bit FNV-1a)\n"
+        "Key:        none\n"
+        "Note:       Example from the Tsubaki-Next docs.\n"
+        "Origin:     https://github.com/Lawrence-Charland/Tsubaki-Next";
 
     tsubaki_checksum_result tsubaki_checksum_file(const char *path,
                                                   const char *,

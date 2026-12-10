@@ -62,26 +62,6 @@ bool has_provider_extension(const std::filesystem::path &p)
 }
 } // namespace
 
-const char *no_algo_info() noexcept
-{
-    return "No information provided.";
-}
-
-bool dont_need_args() noexcept
-{
-    return false;
-}
-
-bool not_keyed() noexcept
-{
-    return false;
-}
-
-bool fake_check_key(const char *, size_t) noexcept
-{
-    return true;
-}
-
 provider::provider(const std::filesystem::path &path) : display_path(path)
 {
 #if defined(_WIN32)
@@ -94,9 +74,8 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
         error = provider_msg::not_a_provider;
         return;
     }
-    name = reinterpret_cast<decltype(name)>(
-        find_symbol(handle, TSUBAKI_SYMBOL_NAME));
-    if (!name)
+    void *name_symbol = find_symbol(handle, TSUBAKI_SYMBOL_NAME);
+    if (!name_symbol)
     { // missing name means not a provider, should free.
         error = provider_msg::not_a_provider;
 #if defined(_WIN32)
@@ -107,28 +86,36 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
         handle = nullptr;
         return;
     }
-    if (str_to_alg(name()) != algorithm::error)
+    const int *version = reinterpret_cast<const int *>(
+        find_symbol(handle, TSUBAKI_SYMBOL_ABI_VERSION));
+    if (!version)
+    { // A module from before 3.0 has functions instead of constants and no
+      // version symbol. Refusing it here keeps it from being read as data.
+        error = provider_msg::dlsym_fail;
+        return;
+    }
+    abi_version = *version;
+    if (abi_version != TSUBAKI_ABI_VERSION)
+    { // Incorrect verison
+        error = provider_msg::bad_version;
+        return;
+    }
+    name = *reinterpret_cast<const char *const *>(name_symbol);
+    if (!name)
+    {
+        error = provider_msg::not_a_provider;
+        return;
+    }
+    if (str_to_alg(name) != algorithm::error)
     { // shadowing a built-in name is unacceptable
         error = provider_msg::refused;
         return;
     }
-    algo_info = reinterpret_cast<decltype(algo_info)>(
-        find_symbol(handle, TSUBAKI_SYMBOL_ALGO_INFO));
-    if (!algo_info)
-        // no info is acceptable
-        algo_info = no_algo_info;
-    is_keyed = reinterpret_cast<decltype(is_keyed)>(
-        find_symbol(handle, TSUBAKI_SYMBOL_IS_KEYED));
-    if (!is_keyed)
-        // default to unkeyed
-        goto no_key;
-    if (is_keyed() == false)
-    {
-    no_key:
-        is_keyed = not_keyed;
-        check_key = fake_check_key;
-    }
-    else
+    if (void *info_symbol = find_symbol(handle, TSUBAKI_SYMBOL_ALGO_INFO))
+        algo_info = *reinterpret_cast<const char *const *>(info_symbol);
+    if (void *keyed_symbol = find_symbol(handle, TSUBAKI_SYMBOL_IS_KEYED))
+        is_keyed = *reinterpret_cast<const bool *>(keyed_symbol);
+    if (is_keyed)
     {
         check_key = reinterpret_cast<decltype(check_key)>(
             find_symbol(handle, TSUBAKI_SYMBOL_CHECK_KEY));
@@ -145,25 +132,21 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
         error = provider_msg::dlsym_fail;
         return;
     }
-    need_args = reinterpret_cast<decltype(need_args)>(
-        find_symbol(handle, TSUBAKI_SYMBOL_NEED_ARGS));
-    if (!need_args)
-        // default to no args
-        goto no_args;
-    if (need_args() == false)
+    void *need_args_symbol = find_symbol(handle, TSUBAKI_SYMBOL_NEED_ARGS);
+    if (!need_args_symbol ||
+        *reinterpret_cast<const bool *>(need_args_symbol) == false)
     {
-    no_args:
         error = provider_msg::success;
-        need_args = dont_need_args;
         return;
     }
-    arg_def = reinterpret_cast<decltype(arg_def)>(
-        find_symbol(handle, TSUBAKI_SYMBOL_ARGDEF));
-    if (!arg_def)
+    need_args = true;
+    void *arg_def_symbol = find_symbol(handle, TSUBAKI_SYMBOL_ARGDEF);
+    if (!arg_def_symbol)
     {
         error = provider_msg::dlsym_fail;
         return;
     }
+    arg_def = *reinterpret_cast<const char *const *>(arg_def_symbol);
     take_args = reinterpret_cast<decltype(take_args)>(
         find_symbol(handle, TSUBAKI_SYMBOL_TAKE_ARGS));
     if (!take_args)
@@ -194,14 +177,24 @@ dpf_instance::dpf_instance()
                     continue;
                 provider so_open(target.value().p);
                 if (so_open.error == provider_msg::success)
-                    provider_mapper.emplace(so_open.name(), std::move(so_open));
+                    provider_mapper.emplace(so_open.name, std::move(so_open));
                 else if (so_open.error == provider_msg::refused)
                 {
                     errors.emplace_back(
                         std::make_error_code(std::errc::file_exists),
                         "loading \"" + from_fs_path(target.value().p) +
                             "\", which claims the built-in name \"" +
-                            so_open.name() + "\"");
+                            so_open.name + "\"");
+                }
+                else if (so_open.error == provider_msg::bad_version)
+                {
+                    errors.emplace_back(
+                        std::make_error_code(
+                            std::errc::executable_format_error),
+                        "loading \"" + from_fs_path(target.value().p) +
+                            "\", which speaks ABI version " +
+                            std::to_string(so_open.abi_version) + ", not " +
+                            std::to_string(TSUBAKI_ABI_VERSION));
                 }
                 else if (so_open.error == provider_msg::dlsym_fail)
                 {

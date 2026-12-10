@@ -31,10 +31,10 @@ std::unordered_set<std::string> option_words()
     for (auto &look : dynamic_mapper)
     {
         result.insert(look.first);
-        if (!look.second.need_args())
+        if (!look.second.need_args)
             continue;
         auto dynamic_options =
-            ap_instance(parse_script(std::string(look.second.arg_def())))
+            ap_instance(parse_script(std::string(look.second.arg_def)))
                 .ls_options();
         result.insert(dynamic_options.begin(), dynamic_options.end());
     }
