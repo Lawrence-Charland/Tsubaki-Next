@@ -19,11 +19,13 @@ Every item here holds through 3.x: names are not renamed or removed, formats
 are not changed, and a meaning is not given to another thing. Additions are
 allowed. Nothing here binds 4.x, which may revisit any of it.
 
-A version is the commit its tag points to, not the commit that wrote that number
-into `CMakeLists.txt`. The contract has force only as it stands on `main` at a
-3.x tag: what `dev` carries binds nothing, and no contract written before 3.0.0
-binds anything, whatever it said. A build from an untagged commit that prints
-`3.0.0` is not `3.0.0`.
+A version is what the tags say, not what a build reports: for a given commit it
+is the version of the nearest tag that commit carries or inherits, and where that
+differs from the number written into `CMakeLists.txt` the tag wins. A commit
+whose history stops at 2.5.0 is 2.5.0, whatever it prints. The contract has
+force only as it stands on `main` at a 3.x tag: what `dev` carries binds nothing,
+and no contract written before 3.0.0 binds anything, whatever it said. A build
+from an untagged commit that prints `3.0.0` is not `3.0.0`.
 
 ## Contents
 

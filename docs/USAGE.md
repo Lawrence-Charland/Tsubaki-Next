@@ -398,7 +398,10 @@ name for `-l`, and both read stdin.
 - A line beginning with `#` is a comment even if it was meant as a path, so a
   file named `#name` has to be written as `./#name` or by an absolute path.
 - A kept line — one whose checksum came from the listing — is written straight
-  through, is not hashed and does not show up in the report counts.
+  through, is not hashed and does not show up in the report counts. Without
+  `-f` it is not recomputed at all: `sum -l old.txt` copies the old checksums.
+  With `-f` every listed line is recomputed, not only those a directory did not
+  reach.
 - A file of bare paths is not a listing, and is reported as an error rather
   than guessed at.
 - `<NONE> <path>` is accepted as input as well, so the output of one run can be

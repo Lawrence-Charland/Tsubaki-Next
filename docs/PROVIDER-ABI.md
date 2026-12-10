@@ -368,29 +368,32 @@ From the module's side the only consequence is that it may never be called.
 
 ## Compatibility
 
-`tsubaki_abi_version` is the ABI revision: a single integer, the major version
-of the tsubaki that defines it, so this document describes ABI 3. A module
-exports it like every other symbol, and loading a module across a major version
-is not protected — what happens then is unspecified, and nothing should be read
-into what this build does with one.
+`tsubaki_abi_version` is the ABI revision: a single integer of its own, not tied
+to the version the program reports, and this document describes ABI 3. A module
+exports it like every other symbol, and loading a module that speaks another
+revision is not protected — what happens then is unspecified, and nothing should
+be read into what this build does with one.
 
-A version here is the commit its tag points to; a commit that merely carries the
-number is not one, what `dev` carries binds nothing, and nothing written before
-3.0.0 binds anything.
+A version here is what the tags say, not what a build prints: for a given commit
+it is the version of the nearest tag that commit carries or inherits, and where
+that differs from the number in `CMakeLists.txt` the tag wins. A commit whose
+history stops at 2.5.0 is 2.5.0, whatever it prints. What `dev` carries binds
+nothing, and nothing written before 3.0.0 binds anything.
 
 From 3.0.0 onwards tsubaki makes a moderate backward-compatibility commitment.
 Across 3.x, the symbols above keep their names, types and meaning, and both
-structures keep their layout, so a module built against 3.0.0 keeps loading.
-New capabilities arrive the way optional symbols already do: a module that does
-not export them simply does not get the feature. A relaxation runs the same way
-in reverse: a symbol that used to be required may become optional, because every
-module built to the old contract still exports it. The same reasoning covers
-[the name](#the-name).
+structures keep their layout; a 3.x build also expects ABI 3 and goes out of its
+way to keep ABI 3 modules loading, though that effort is an intention rather than
+a promise. New capabilities arrive the way optional symbols already do: a module
+that does not export them simply does not get the feature. A relaxation runs the
+same way in reverse: a symbol that used to be required may become optional,
+because every module built to the old contract still exports it. The same
+reasoning covers [the name](#the-name).
 
 That commitment is not a formal guarantee. It does not cover builds across
 architectures, calling conventions or glibc generations, and it protects no
 module that breaks the memory rules above. A change that cannot be made
-compatibly would appear as a new symbol name, or in a new major version, never
+compatibly would appear as a new symbol name, or in a new ABI revision, never
 as a silent change in what an existing symbol does. Apart from the ABI version,
 nothing is checked at load, so a module is still expected to be built against a
 header no newer than the tsubaki that loads it.

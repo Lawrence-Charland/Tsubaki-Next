@@ -11,9 +11,9 @@
 
 #define TSUBAKI_MAX_RESULT_LENGTH 257
 
-// The revision of this contract: one integer, the major version of the tsubaki
-// that defines it. A module exports it as data; one built for another major
-// version is not supported.
+// The revision of this contract: one integer, separate from the version the
+// program reports. A module exports it as data; loading one that speaks another
+// revision is not protected.
 #define TSUBAKI_ABI_VERSION 3
 
 namespace tsubaki
