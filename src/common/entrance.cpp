@@ -6,7 +6,7 @@
 #include "core_functions.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
-#include "inquirements.hpp"
+#include "inquiries.hpp"
 #include "utilities.hpp"
 
 #include <exception>

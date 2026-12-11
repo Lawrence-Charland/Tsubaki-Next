@@ -6,7 +6,7 @@
 #include "checksum.hpp"
 #include "cmdline.hpp"
 #include "dpframework.hpp"
-#include "inquirements.hpp"
+#include "inquiries.hpp"
 
 #include <iostream>
 #include <string>

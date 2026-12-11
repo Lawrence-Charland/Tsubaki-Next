@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "inquirements.hpp"
+#include "inquiries.hpp"
 
 #include <iostream>
 #include <ostream>

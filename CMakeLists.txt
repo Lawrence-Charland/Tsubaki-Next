@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.13...3.21)
 project(Tsubaki-Next VERSION 3.0.0 LANGUAGES CXX)
 
 # C++20 by default, which brings std::osyncstream. C++17 is the floor: it builds
-# with the hand-written one instead (see include/inquirements.hpp).
+# with the hand-written one instead (see include/inquiries.hpp).
 if(NOT DEFINED CMAKE_CXX_STANDARD)
     set(CMAKE_CXX_STANDARD 20)
 endif()
@@ -153,9 +153,9 @@ add_library(tsubaki_core OBJECT
 
     src/provider/dpframework.cpp
 
-    src/inquirement/help.cpp
-    src/inquirement/version.cpp
-    src/inquirement/completion.cpp
+    src/inquiries/help.cpp
+    src/inquiries/version.cpp
+    src/inquiries/completion.cpp
 
     src/controller/sum.cpp
     src/controller/verify.cpp
@@ -191,7 +191,7 @@ endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then
 # recompiles that file and relinks, not every translation unit.
-set_source_files_properties(src/inquirement/version.cpp PROPERTIES
+set_source_files_properties(src/inquiries/version.cpp PROPERTIES
     COMPILE_DEFINITIONS
     "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\";TSUBAKI_GIT_BRANCH=\"${TSUBAKI_GIT_BRANCH}\"")
 
