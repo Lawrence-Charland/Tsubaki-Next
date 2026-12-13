@@ -186,9 +186,6 @@ Each rule usually has one home across these documents — user-visible behaviour
 Usage, the fixed shapes in Contracts, the module contract in Provider contract —
 and the other documents link to it.
 
-Where these documents and the program disagree, the documents are what counts,
-not the program's actual behavior; the author reserves the right to change them.
-
 ## Relationship to the original Tsubaki
 
 This project is the spiritual successor of the original

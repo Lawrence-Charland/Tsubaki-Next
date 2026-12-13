@@ -342,11 +342,15 @@ tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 
 Only two things break with convention:
 
-- `-e` and `-l` are greedy: they keep taking plain arguments until the next
-  switch. `tsubaki sum sha256 . -e a b c -l list1 list2` is three excludes and
-  two lists. `-e` stops before `-l` because `-l` is a registered option name;
-  the file list comes last, so whatever those two leave behind still reaches
-  it.
+- `-e` and `-l` take more than one value, two ways. Spaced out — `-e a b c` —
+  they keep taking plain arguments until the next switch: handy when typing a
+  command by hand. Attached — `--exclude=a`, `-ea` — they take exactly that
+  value and nothing after it: fits script integration. `tsubaki sum sha256 .
+  -e a b c -l list1 list2` is three excludes and two lists. `-e` stops before
+  `-l` because `-l` is a registered option name; the file list comes last, so
+  whatever those two leave behind still reaches it. `tsubaki sum sha256 .
+  --exclude=build src` excludes `build` and hashes `src`; repeat the switch to
+  name more values.
 - A switch tsubaki does not know is not an option error. It stays a plain
   argument and is reported as a missing file, so `--exlude=build` shows up in
   the error block.
