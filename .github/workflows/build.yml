@@ -263,8 +263,16 @@ jobs:
 
       - name: Install toolchain
         run: |
+          # The distro Wine 9 hangs on GoogleTest's Windows TLS watcher thread.
+          sudo dpkg --add-architecture i386
+          sudo mkdir -pm755 /etc/apt/keyrings
+          sudo curl -fsSL -o /etc/apt/keyrings/winehq-archive.key \
+            https://dl.winehq.org/wine-builds/winehq.key
+          sudo curl -fsSL -o /etc/apt/sources.list.d/winehq-noble.sources \
+            https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources
           sudo apt-get update
-          sudo apt-get install -y g++-mingw-w64-x86-64 wine
+          sudo apt-get install -y g++-mingw-w64-x86-64
+          sudo apt-get install -y --install-recommends winehq-stable
 
       # The preset links the static libcrypto that the release scripts build;
       # res/ and scripts/ are not in the repository, so build it here.
