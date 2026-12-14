@@ -3,7 +3,7 @@
 // Assisted by DeepSeek.
 //
 // Black-box provider ABI tests: each case builds a real module from
-// include/dynamic_provider_header.hpp and loads it into a child process.
+// include/dpheader.hpp and loads it into a child process.
 //
 // What cannot live here: memory ownership, `noexcept` and cross-allocator free
 // are contract rules with no observable byte pattern. They are checked by

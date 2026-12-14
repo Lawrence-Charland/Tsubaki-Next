@@ -16,9 +16,8 @@
 
 namespace tsubaki
 {
-class work_result
+struct work_result
 {
-  public:
     std::string algorithm_name;
     bool verify = false;
     std::vector<error_entry> errors;

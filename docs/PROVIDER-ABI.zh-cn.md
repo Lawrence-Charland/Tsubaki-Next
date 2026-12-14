@@ -7,7 +7,7 @@ Tsubaki 从动态库里加载不在内建清单中的算法（POSIX 上是 `.so`
 和失败怎么报、额外命令行参数怎么声明、构建成什么样子，以及作为交换，tsubaki
 给出怎样的稳定性承诺。
 
-[`include/dynamic_provider_header.hpp`](../include/dynamic_provider_header.hpp) 就是
+[`include/dpheader.hpp`](../include/dpheader.hpp) 就是
 同一份契约的代码形式：**签名以它的声明为准**，本文则以这些声明背后的行为为准。
 provider 把那个头文件复制进自己的源码树使用。
 
@@ -279,7 +279,7 @@ provider 条目又先于文件列表认领 token。
 ## 构建模块
 
 - C++17 或更新版本，按位置无关（`-fPIC`）编成共享对象，架构与调用约定要和
-  tsubaki 一致，对着 `dynamic_provider_header.hpp` 编译。Windows 上同样的源码用
+  tsubaki 一致，对着 `dpheader.hpp` 编译。Windows 上同样的源码用
   `-shared -static`
   编成 `.dll`，模块自带运行时。不加 `-static` 就会导入 `libstdc++-6.dll` 和
   `libwinpthread-1.dll`，只有在 DLL 搜索路径上有这两个文件的地方才加载得起来。
@@ -350,7 +350,7 @@ tsubaki 自己的整合决定（见[额外的命令行参数](#额外的命令�
 一并导出 `tsubaki_check_key`。
 
 ```cpp
-#include "dynamic_provider_header.hpp"
+#include "dpheader.hpp"
 
 #include <cerrno>
 #include <cstdint>

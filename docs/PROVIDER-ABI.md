@@ -9,7 +9,7 @@ cross the boundary, how a digest and a failure are reported, how extra
 command-line arguments are declared, what a build has to look like, and what
 stability is promised in return.
 
-[`include/dynamic_provider_header.hpp`](../include/dynamic_provider_header.hpp)
+[`include/dpheader.hpp`](../include/dpheader.hpp)
 is the same contract in code: **its declarations are normative for the
 signatures**, and this document is normative for the behaviour behind them. A
 provider vendors that header into its own tree.
@@ -337,7 +337,7 @@ in `tsubaki_take_args` and return a message (exit 64).
 
 - C++17 or newer, compiled as a position-independent (`-fPIC`) shared object
   for the same architecture and calling convention as tsubaki, against
-  `dynamic_provider_header.hpp`. On Windows the same sources build as a `.dll`
+  `dpheader.hpp`. On Windows the same sources build as a `.dll`
   with `-shared -static`, so the module carries its own runtime. Without
   `-static` it imports `libstdc++-6.dll` and `libwinpthread-1.dll`, and loads
   only where those are on the DLL search path. No `dllexport` is needed,
@@ -430,7 +430,7 @@ absent `tsubaki_is_keyed` means unkeyed. A keyed algorithm defines it `true`,
 and must then also export `tsubaki_check_key`.
 
 ```cpp
-#include "dynamic_provider_header.hpp"
+#include "dpheader.hpp"
 
 #include <cerrno>
 #include <cstdint>

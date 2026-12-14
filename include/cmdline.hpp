@@ -78,7 +78,7 @@ SUBCOMMAND_LIST(SUBCOMMANDS_STRINGS)
 
 using namespace argparser;
 
-void error_prompt(std::ostream &os, ap_instance &cmdline,
+void error_prompt(std::ostream &es, ap_instance &cmdline,
                                 bool ignore_redundant, bool hint = true);
 
 ap_instance def_args();

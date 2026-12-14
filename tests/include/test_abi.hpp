@@ -8,7 +8,7 @@
 #ifndef TSUBAKI_TESTS_ABI_HPP
 #define TSUBAKI_TESTS_ABI_HPP
 
-#include "dynamic_provider_header.hpp"
+#include "dpheader.hpp"
 #include "test_harness.hpp"
 
 #include <gtest/gtest.h>

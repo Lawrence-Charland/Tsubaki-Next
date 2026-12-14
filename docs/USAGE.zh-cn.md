@@ -448,7 +448,7 @@ tsubaki algo blake3         # width, key, note, and the switches it claims
 
 写 provider——要导出哪些符号、摘要缓冲区上限、构建要求、参数脚本语法——见
 [PROVIDER-ABI.zh-cn.md](PROVIDER-ABI.zh-cn.md) 和
-`include/dynamic_provider_header.hpp`。现成的 provider 在
+`include/dpheader.hpp`。现成的 provider 在
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 里，是一个 CMake 工程；那个仓库的 README 列出了它带的东西。
 

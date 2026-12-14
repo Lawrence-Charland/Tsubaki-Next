@@ -12,7 +12,7 @@ namespace tsubakit::abi
 {
 namespace
 {
-constexpr const char *head = R"(#include "dynamic_provider_header.hpp"
+constexpr const char *head = R"(#include "dpheader.hpp"
 
 #include <cerrno>
 #include <cstdint>

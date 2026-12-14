@@ -4,7 +4,7 @@
 #ifndef LCPROJECTS_TSUBAKI_DPFRAMEWORK_HPP
 #define LCPROJECTS_TSUBAKI_DPFRAMEWORK_HPP
 
-#include "dynamic_provider_header.hpp"
+#include "dpheader.hpp"
 #include "utilities.hpp"
 
 #include <cstddef>

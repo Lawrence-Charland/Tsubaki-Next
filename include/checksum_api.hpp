@@ -47,7 +47,7 @@ class checksum_api
     bool set_algo(const std::string &name);
     bool set_key(std::string key_);
     std::optional<std::string> check_args(argparser::ap_instance &cmdline,
-                                          std::ostream &os);
+                                          std::ostream &es);
 
     checksum_result calc(const std::filesystem::path &target,
                          std::atomic<bool> *signal = nullptr) const;

@@ -545,7 +545,7 @@ came from.
 
 Writing a provider — the symbols to export, the digest buffer limit, the build
 requirements and the argument-script syntax — is described in
-[PROVIDER-ABI.md](PROVIDER-ABI.md) and in `include/dynamic_provider_header.hpp`.
+[PROVIDER-ABI.md](PROVIDER-ABI.md) and in `include/dpheader.hpp`.
 Ready-made providers live in
 [Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
 as one CMake project; that repository's README lists what it ships.

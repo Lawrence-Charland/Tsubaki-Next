@@ -9,7 +9,6 @@
 #include "inquiries.hpp"
 #include "utilities.hpp"
 
-#include <exception>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
