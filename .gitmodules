@@ -1,3 +1,6 @@
 [submodule "external/LC-ArgParser"]
 	path = external/LC-ArgParser
 	url = https://github.com/Lawrence-Charland/LC-ArgParser.git
+[submodule "external/googletest"]
+	path = external/googletest
+	url = https://github.com/google/googletest.git
