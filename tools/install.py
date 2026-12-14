@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Lawrence Charland
-"""Build, test and install Tsubaki-Next.
+"""Build and install Tsubaki-Next.
 
     tools/install.py              # install to /usr/local
     tools/install.py ./_stage     # install to another prefix
@@ -9,8 +9,9 @@
 Picks the release preset for this machine -- linux-gcc-release or
 macos-release, or the matching configuration with TSUBAKI_NOSSL when there is
 no usable OpenSSL -- fetches an empty submodule, configures the preset into
-build/<preset>, builds, runs ctest and only then asks whether to install.  The
-build directory is kept, so a second run is incremental.
+build/<preset>, builds and only then asks whether to install.  Tests are left
+out: the installed product does not need them, so their dependencies are not
+fetched.  The build directory is kept, so a second run is incremental.
 
 The only argument is the installation prefix.  There is deliberately no way
 to pass CMake options or to pick a build type: the preset decides, and the
@@ -174,14 +175,19 @@ def choose_preset(system, use_openssl):
     fail(f"this script installs on Linux and macOS only, not on {system}")
 
 
+TEST_ONLY_SUBMODULES = {"external/googletest"}
+
+
 def missing_submodules():
-    """Submodule paths from .gitmodules whose working tree is still empty."""
+    """Build submodule paths from .gitmodules whose working tree is empty."""
     try:
         text = (SOURCE_DIR / ".gitmodules").read_text()
     except OSError:
         return []
     missing = []
     for path in re.findall(r"^\s*path\s*=\s*(.+?)\s*$", text, re.MULTILINE):
+        if path in TEST_ONLY_SUBMODULES:
+            continue
         try:
             if not any((SOURCE_DIR / path).iterdir()):
                 missing.append(path)
@@ -208,10 +214,6 @@ def choose_generator(build_dir):
 
 def build(build_dir, jobs):
     return run(["cmake", "--build", str(build_dir), "--parallel", str(jobs)])
-
-
-def test(build_dir):
-    return run(["ctest", "--test-dir", str(build_dir), "--output-on-failure"])
 
 
 def prefix_writable(prefix):
@@ -276,10 +278,6 @@ def main():
     print(f"  install    {prefix}")
     if missing:
         print(f"  submodule  {' '.join(missing)} is empty and will be fetched")
-    if use_openssl:
-        print("  tests      ctest")
-    else:
-        print("  tests      none: this configuration builds no test binary")
     if not use_openssl:
         print("\nWithout OpenSSL only dynamic providers are available; every "
               "built-in algorithm is OpenSSL's.")
@@ -289,11 +287,13 @@ def main():
         print("Nothing done.")
         return 0
 
-    configure = ["cmake", "--preset", preset, "-G", choose_generator(build_dir)]
+    configure = ["cmake", "--preset", preset, "-G", choose_generator(build_dir),
+                 "-DBUILD_TESTING=OFF"]
     configure += extra_cache
     build_ok = True
     if missing:
-        build_ok = run(["git", "submodule", "update", "--init"], cwd=SOURCE_DIR)
+        build_ok = run(["git", "submodule", "update", "--init", "--", *missing],
+                       cwd=SOURCE_DIR)
         if not build_ok:
             print("\ninstall.py: git submodule update failed", file=sys.stderr)
     if build_ok:
@@ -305,28 +305,20 @@ def main():
         if not build_ok:
             print("\ninstall.py: build failed", file=sys.stderr)
 
-    tests_ok = True
-    if build_ok and use_openssl:
-        tests_ok = test(build_dir)
-        if not tests_ok:
-            print("\ninstall.py: tests failed", file=sys.stderr)
-
-    if build_ok and tests_ok:
+    if build_ok:
         question = f"Install to {prefix}?"
-    elif not build_ok:
-        question = "The build failed; install whatever was produced anyway?"
     else:
-        question = "Tests failed; install anyway?"
-    if not confirm(question, default=build_ok and tests_ok):
+        question = "The build failed; install whatever was produced anyway?"
+    if not confirm(question, default=build_ok):
         print("Nothing installed.")
-        return 0 if build_ok and tests_ok else 1
+        return 0 if build_ok else 1
 
     result = install(build_dir, prefix)
     if result == "failed":
         print("\ninstall.py: install failed", file=sys.stderr)
         return 1
     if result == "declined":
-        return 0 if build_ok and tests_ok else 1
+        return 0 if build_ok else 1
     print(f"\nInstalled: {prefix / 'bin' / 'tsubaki'}")
     return 0
 

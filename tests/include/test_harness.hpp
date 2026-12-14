@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 //
 // Shared plumbing for the black-box suites. Every case runs the program in a
 // fresh child process: `dpf_instance::ins()` scans the provider directories
@@ -7,17 +8,15 @@
 // case is a requirement, not a convenience.
 //
 // test_instance owns the scratch directory and spawns those children. The
-// verdicts are recorded by the free functions at the bottom, which only touch
-// the tally the instance carries.
+// assertion and reporting layer is GoogleTest (test_main.cpp sets the program
+// path before any fixture constructs a test_instance).
 
 #ifndef TSUBAKI_TESTS_HARNESS_HPP
 #define TSUBAKI_TESTS_HARNESS_HPP
 
 #include <filesystem>
-#include <iomanip>
 #include <iosfwd>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -26,6 +25,8 @@ namespace tsubakit
 {
 // A suite that could not run at all: neither a pass nor a failure.
 constexpr int incomplete = 2;
+void mark_incomplete();
+bool test_incomplete();
 
 struct run_result
 {
@@ -34,7 +35,7 @@ struct run_result
     std::string err;
 };
 
-// `rc=0 out=... err=...`, the empty streams left out; the detail of check().
+// `rc=0 out=... err=...`, the empty streams left out.
 std::ostream &operator<<(std::ostream &os, const run_result &result);
 
 struct run_options
@@ -71,8 +72,12 @@ std::vector<std::string> command_line(int argc, char *argv[]);
 std::vector<std::string> command_line(int argc, wchar_t *argv[]);
 #endif
 
-// One suite run: where the binary sits, the scratch directory (removed by the
-// destructor), the arguments every case spawns, and the tally report() prints.
+// The executable this process is; set once in main() and read by every
+// test_instance constructed afterwards.
+void set_program(const char *argv0);
+
+// One suite run: where the binary sits and the scratch directory (removed by
+// the destructor).
 class test_instance
 {
   private:
@@ -86,7 +91,7 @@ class test_instance
     int runs_ = 0;
 
   public:
-    explicit test_instance(const char *argv0);
+    test_instance();
     ~test_instance();
     test_instance(const test_instance &) = delete;
     test_instance &operator=(const test_instance &) = delete;
@@ -102,75 +107,8 @@ class test_instance
     run_result verify(const std::vector<arg> &args,
                       const run_options &opts = {});
     run_result cmp(const std::vector<arg> &args, const run_options &opts = {});
-
-    int passed = 0;
-    int failed = 0;
-    int skipped = 0;
-    std::vector<std::string> failed_names;
-    std::vector<std::string> skipped_names;
 };
 
-struct test_label
-{
-    std::string head;
-    std::string connect = "-";
-    unsigned counter = 0;
-    unsigned counter_width = 2;
-    test_label(const std::string &head_) : head(head_)
-    {
-    }
-
-    std::string string() const
-    {
-        std::ostringstream ss;
-        ss << head << connect << std::setfill('0') << std::setw(counter_width)
-           << std::to_string(counter);
-        return ss.str();
-    }
-};
-
-inline std::ostream &operator<<(std::ostream &os, const test_label &tl)
-{
-    os << tl.string();
-    return os;
-}
-
-inline test_label &operator++(test_label &tl)
-{
-    tl.counter++;
-    return tl;
-}
-
-inline test_label operator++(test_label &tl, int)
-{
-    test_label result(tl);
-    tl.counter++;
-    return result;
-}
-
-// `id` is a reserved slot: an empty one prints nothing, so a case needs no
-// number, but a label can be supplied later without changing the call shape.
-void check(test_instance &test, const std::string &id, const std::string &name,
-           bool ok, const std::string &detail = {});
-// The same, with the run itself as the detail: `rc=1 out=... err=...`, then
-// whatever the case wants to add.
-void check(test_instance &test, const std::string &id, const std::string &name,
-           bool assertion, const run_result &seen,
-           const std::string &extra = {});
-void skip(test_instance &test, const std::string &id, const std::string &name,
-          const std::string &reason);
-
-// A label stands in for the id. The call site advances it with ++, so the
-// number is visible where the case is written.
-void check(test_instance &test, const test_label &label,
-           const std::string &name, bool assertion, const std::string &detail = {});
-void check(test_instance &test, const test_label &label,
-           const std::string &name, bool assertion, const run_result &seen,
-           const std::string &extra = {});
-void skip(test_instance &test, const test_label &label,
-          const std::string &name, const std::string &reason);
-// Closing count, then the two lists; returns 1 if anything failed.
-int report(const test_instance &test);
 } // namespace tsubakit
 
 #endif

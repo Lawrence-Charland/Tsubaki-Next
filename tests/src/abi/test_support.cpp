@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 
 #include "test_abi.hpp"
 #include "test_harness.hpp"

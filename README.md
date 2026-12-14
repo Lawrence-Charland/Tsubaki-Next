@@ -124,14 +124,17 @@ cmake --build --preset linux-gcc-release
 The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
 it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default) and the man page to
 `CMAKE_INSTALL_PREFIX/share/man/man1`. LC-ArgParser comes from the
-`external/LC-ArgParser` submodule, so clone with `git clone --recursive`, or run
+`external/LC-ArgParser` submodule, and the tests depend on GoogleTest from the
+`external/googletest` submodule, so clone with `git clone --recursive`, or run
 `git submodule update --init` in an existing checkout; configure itself needs
 no network access.
 
 Installing into the system has a script: `tools/install.py` picks the release
 preset for the host (the no-OpenSSL configuration when OpenSSL is missing),
 fetches `external/LC-ArgParser` when it is empty, reuses `build/<preset>`
-incrementally, builds, runs the tests and only then asks whether to install:
+incrementally, builds and only then asks whether to install. It configures with
+`-DBUILD_TESTING=OFF` and does not fetch GoogleTest, so installing the program
+does not pull in the test framework:
 
 ```sh
 ./tools/install.py            # into /usr/local
@@ -243,7 +246,10 @@ April_ — purely personal preference — which has nothing to do with checksumm
 ## Testing
 
 A single-author project. The tests cover basic behavior, the provider ABI
-contract, and differential checks of the built-in algorithms.
+contract, and differential checks of the built-in algorithms, and they are
+written against GoogleTest. GoogleTest is a build-time test dependency taken
+from the `external/googletest` submodule; it is required whenever the test
+binary is configured and is not part of the installed program.
 
 The test binary is built with `-DBUILD_TESTING=ON`. Use `ctest`, or run
 `tsubaki-tests` from the build directory.

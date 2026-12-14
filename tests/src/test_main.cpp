@@ -1,25 +1,23 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 //
 // Entry point for the black-box suites. Two roles:
 //
-//   tsubaki-tests [general|abi|differential|all] [--cxx <path>]
-//       runs the cases, printing one PASS/FAIL line each
+//   tsubaki-tests [general|abi|differential|all] [GoogleTest flags...]
+//       runs the tests through GoogleTest; the suite word maps to a filter
 //   tsubaki-tests --run <tsubaki arguments...>
 //       the child every case spawns: calls the program's own entry point
 //
 // Exit status: 0 = everything passed, 1 = a failure, 2 = nothing could run.
 
 #include "core_functions.hpp"
-#include "test_cmdline.hpp"
 #include "test_harness.hpp"
-#include "test_suites.hpp"
 
-#include <algorithm>
-#include <iomanip>
+#include <gtest/gtest.h>
+
 #include <iostream>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace
@@ -27,48 +25,33 @@ namespace
 struct suite_entry
 {
     const char *name;
-    int (*run)(const char *argv0, const std::string &compiler);
+    const char *filter;
 };
 
 constexpr suite_entry suites[] = {
-    {"general", run_general},
-    {"abi", run_abi},
-    {"differential", run_differential},
+    {"general", "general_test.*:verify_test.*:manifest_test.*"},
+    {"abi", "abi_test.*"},
+    {"differential", "*differential_test*"},
 };
 
-// The compiler that built this binary: the fixture modules are loaded into
-// this process, so nothing else is known to match its ABI.
-std::string default_compiler()
+std::string filter_for(const std::string &suite)
 {
-#if defined(TSUBAKI_TEST_CXX)
-    return TSUBAKI_TEST_CXX;
-#else
+    if (suite == "all")
+        return {};
+    for (const auto &entry : suites)
+        if (suite == entry.name)
+            return entry.filter;
     return {};
-#endif
 }
 
-bool known_suite(const std::string &name)
+bool known_suite(const std::string &suite)
 {
-    if (name == "all")
+    if (suite == "all")
         return true;
     for (const auto &entry : suites)
-        if (name == entry.name)
+        if (suite == entry.name)
             return true;
     return false;
-}
-
-// Same shape as error_prompt() in include/cmdline.hpp: a redundant token has
-// no entry behind it, so it is reported as it stands.
-void report_errors(argparser::ap_instance &cmdline)
-{
-    for (const auto &[name, result] : cmdline.errors())
-    {
-        if (result == argparser::ap_result::invalid_arguments)
-            std::cerr << "Error: invalid argument: " << name << '\n';
-        else
-            std::cerr << "Error: " << argparser::describe(result) << ": "
-                      << cmdline.entry(name).explanations.front() << '\n';
-    }
 }
 } // namespace
 
@@ -80,82 +63,47 @@ int main(int argc, char **argv)
 {
     const std::vector<std::string> args = tsubakit::command_line(argc, argv);
 
-    argparser::ap_instance cmdline = tsubakit::def_args();
-    cmdline.pre_parse(args);
-    cmdline.evaluate();
-
     // `--run` is the boundary between the two roles: everything after it is
     // the program's own command line and has to reach tsubaki_entrance()
-    // untouched, so it is split off before the driver parses anything.
+    // untouched, so it is split off before GoogleTest sees anything.
     if (args.size() >= 2 && args[1] == "--run")
     {
-        std::vector<std::string> program_args{std::string(cmdline.argv_zero()) +
-                                              " --run"};
+        std::vector<std::string> program_args{args[0] + " --run"};
         program_args.insert(program_args.end(), args.begin() + 2, args.end());
         return tsubaki::tsubaki_entrance(program_args, std::cin, std::cout,
                                          std::cerr, std::clog);
     }
 
-    if (cmdline.entry(tsubakit::cmdline_entry::help).repetition)
-    {
-        std::cout << tsubakit::usage();
-        return 0;
-    }
-    if (!cmdline.fine(false))
-    {
-        report_errors(cmdline);
-        return 1;
-    }
+    tsubakit::set_program(args.empty() ? "" : args[0].c_str());
 
-    std::string suite = "all";
-    if (const auto &value =
-            cmdline.entry(tsubakit::cmdline_entry::suite).content;
-        !value.empty())
-        suite = value.front();
-    if (!known_suite(suite))
+    std::vector<std::string> gtest_args;
+    if (!args.empty())
+        gtest_args.push_back(args[0]);
+    for (size_t i = 1; i < args.size(); ++i)
     {
-        std::cerr << "unknown argument: " << suite << '\n';
-        return 1;
-    }
-
-    std::string compiler = default_compiler();
-    if (const auto &value = cmdline.entry(tsubakit::cmdline_entry::cxx).content;
-        !value.empty())
-        compiler = value.front();
-    else if (std::find(args.begin() + 1, args.end(), "--cxx") != args.end())
-    {
-        std::cerr << "Error: --cxx needs a value" << '\n';
-        return 1;
-    }
-
-    const char *argv0 = args.empty() ? "tsubaki-tests" : args[0].c_str();
-    const bool everything = suite == "all";
-    int status = 0;
-    std::vector<std::pair<const char *, int>> results;
-    for (const auto &entry : suites)
-    {
-        if (!everything && suite != entry.name)
-            continue;
-        std::cout << "\n== " << entry.name << " ==" << '\n';
-        const int rc = entry.run(argv0, compiler);
-        results.emplace_back(entry.name, rc);
-        if (rc == 1)
-            status = 1;
-        else if (rc == tsubakit::incomplete && status == 0)
-            status = tsubakit::incomplete;
-    }
-
-    if (everything)
-    {
-        std::cout << "\n--------------------------------" << '\n';
-        for (const auto &[name, rc] : results)
+        if (i == 1 && !args[i].empty() && args[i][0] != '-')
         {
-            const char *verdict = rc == 0   ? "pass"
-                                  : rc == 1 ? "fail"
-                                            : "incomplete";
-            std::cout << std::left << std::setw(16) << name << std::setw(11)
-                      << verdict << '\n';
+            if (!known_suite(args[i]))
+            {
+                std::cerr << "unknown argument: " << args[i] << '\n';
+                return 1;
+            }
+            const std::string filter = filter_for(args[i]);
+            if (!filter.empty())
+                gtest_args.push_back("--gtest_filter=" + filter);
+            continue;
         }
+        gtest_args.push_back(args[i]);
     }
-    return status;
+
+    std::vector<char *> argv_ptrs;
+    argv_ptrs.reserve(gtest_args.size());
+    for (auto &arg : gtest_args)
+        argv_ptrs.push_back(arg.data());
+    int gtest_argc = static_cast<int>(argv_ptrs.size());
+    ::testing::InitGoogleTest(&gtest_argc, argv_ptrs.data());
+    const int result = RUN_ALL_TESTS();
+    if (result == 0 && tsubakit::test_incomplete())
+        return tsubakit::incomplete;
+    return result;
 }

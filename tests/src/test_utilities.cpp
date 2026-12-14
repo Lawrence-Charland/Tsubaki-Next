@@ -1,22 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 
 #include "test_utilities.hpp"
 
 #include <openssl/evp.h>
 
 #include <fstream>
-#include <iostream>
 #include <sstream>
 #include <string>
 
 namespace tsubakit
 {
-void section(const std::string &title)
-{
-    std::cout << "\n" << title << '\n';
-}
-
 std::string field(const std::string &text, const std::string &name)
 {
     const std::string prefix = "# " + name + ":";

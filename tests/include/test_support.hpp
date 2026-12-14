@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 //
 // Suite-internal helpers and the case list of the general suite. Not installed
 // and not part of the public surface: `harness.hpp` is.
@@ -9,11 +10,20 @@
 
 #include "test_harness.hpp"
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
 #include <filesystem>
 #include <string>
 #include <utility>
 #include <vector>
+
+// Fixture at global scope so the suite name GoogleTest reports is `general_test`.
+class general_test : public ::testing::Test
+{
+  protected:
+    tsubakit::test_instance test;
+};
 
 namespace tsubakit::general
 {
@@ -50,30 +60,6 @@ std::string repeat(const std::string &text, size_t times);
 
 std::vector<std::string> sorted(std::vector<std::string> items);
 
-#define GENERAL_TESTER_LIST(X)                                                 \
-    X(basic)                                                                   \
-    X(excludes)                                                                \
-    X(lists)                                                                   \
-    X(error_paths)                                                             \
-    X(algorithms_and_streams)                                                  \
-    X(paths_and_report)                                                        \
-    X(subcommands_and_exit_codes)                                              \
-    X(key_lengths)                                                             \
-    X(key_files)                                                               \
-    X(special_files)                                                           \
-    X(verify)                                                                  \
-    X(cmp)                                                                     \
-    X(manifest_lines)                                                          \
-    X(stdout_output)                                                           \
-    X(use_algo)                                                                \
-    X(verify_streams)                                                          \
-    X(text_key)                                                                \
-    X(crlf)                                                                    \
-    X(dpf)
-
-#define GENERAL_TESTER_DECLARE(name) void test_##name(test_instance &test);
-GENERAL_TESTER_LIST(GENERAL_TESTER_DECLARE)
-#undef GENERAL_TESTER_DECLARE
 } // namespace tsubakit::general
 
 #endif

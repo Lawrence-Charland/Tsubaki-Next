@@ -227,16 +227,27 @@ endif()
 # ---- tsubaki-tests ----------------------------------------------------------
 
 # On by default through include(CTest); pass -DBUILD_TESTING=OFF to build the
-# single release binary only. A TSUBAKI_NOSSL build has neither the built-in
-# algorithms nor the OpenSSL the suites compare against, so the target is left
-# out instead of guarding every case on the macro.
+# single release binary only. The tests use GoogleTest from the
+# external/googletest submodule, compiled directly into the test binary. A
+# TSUBAKI_NOSSL build has neither the built-in algorithms nor the OpenSSL the
+# suites compare against, so the target is left out instead of guarding every
+# case on the macro.
 
 include(CTest)
+
+set(GOOGLETEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/googletest")
 
 if(TSUBAKI_NOSSL)
     message(STATUS "TSUBAKI_NOSSL: tsubaki-tests is not built")
 elseif(BUILD_TESTING)
+    if(NOT EXISTS "${GOOGLETEST_DIR}/googletest/src/gtest-all.cc")
+        message(FATAL_ERROR
+            "external/googletest is not populated; run `git submodule update --init`.")
+    endif()
+
     add_executable(tsubaki-tests
+        ${GOOGLETEST_DIR}/googletest/src/gtest-all.cc
+
         tests/src/test_main.cpp
         tests/src/test_harness.cpp
         tests/src/test_utilities.cpp
@@ -250,7 +261,6 @@ elseif(BUILD_TESTING)
         tests/src/general/test_manifest.cpp
         tests/src/general/test_usage.cpp
         tests/src/general/test_dpf.cpp
-        tests/src/general/test_runner.cpp
 
         tests/src/abi/test_support.cpp
         tests/src/abi/test_loading.cpp
@@ -261,7 +271,10 @@ elseif(BUILD_TESTING)
         tests/src/test_differential.cpp)
 
     target_link_libraries(tsubaki-tests PRIVATE tsubaki_core)
-    target_include_directories(tsubaki-tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/include)
+    target_include_directories(tsubaki-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests/include
+        ${GOOGLETEST_DIR}/googletest/include
+        ${GOOGLETEST_DIR}/googletest)
 
     # The ABI suite compiles fixture modules with this compiler at run time;
     # they are loaded into the test binary, so it has to be the same one.

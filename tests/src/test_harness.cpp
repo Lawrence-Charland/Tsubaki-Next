@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 
 #include "test_harness.hpp"
 #include "test_utilities.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cwchar>
-#include <iostream>
 #include <string>
 #include <thread>
 #include <utility>
@@ -33,10 +34,17 @@ namespace tsubakit
 {
 namespace
 {
-constexpr const char *green = "\033[32m";
-constexpr const char *red = "\033[31m";
-constexpr const char *cyan = "\033[36m";
-constexpr const char *reset = "\033[0m";
+std::string &program_argv0()
+{
+    static std::string value;
+    return value;
+}
+
+bool &incomplete_flag()
+{
+    static bool value = false;
+    return value;
+}
 
 #if defined(_WIN32)
 std::wstring widen(const std::string &text)
@@ -138,6 +146,21 @@ void close_fd(int fd)
 #endif
 } // namespace
 
+void set_program(const char *argv0)
+{
+    program_argv0() = argv0 ? argv0 : "";
+}
+
+void mark_incomplete()
+{
+    incomplete_flag() = true;
+}
+
+bool test_incomplete()
+{
+    return incomplete_flag();
+}
+
 std::filesystem::path test_instance::self_path(const char *argv0)
 {
 #if defined(_WIN32)
@@ -210,8 +233,8 @@ std::vector<std::string> command_line(int argc, wchar_t **argv)
 }
 #endif
 
-test_instance::test_instance(const char *argv0)
-    : self_(self_path(argv0)), root_(make_root())
+test_instance::test_instance()
+    : self_(self_path(program_argv0().c_str())), root_(make_root())
 {
 }
 
@@ -429,84 +452,4 @@ std::ostream &operator<<(std::ostream &os, const run_result &result)
     return os;
 }
 
-void check(test_instance &test, const std::string &id, const std::string &name,
-           bool assertion, const run_result &seen, const std::string &extra)
-{
-    std::ostringstream detail;
-    detail << seen;
-    if (!extra.empty())
-        detail << " " << extra;
-    check(test, id, name, assertion, detail.str());
-}
-
-void check(test_instance &test, const std::string &id, const std::string &name,
-           bool ok, const std::string &detail)
-{
-    // An empty id prints nothing, so the line reads the same as one that never
-    // had an id.
-    const std::string label = id.empty() ? name : id + "  " + name;
-    if (ok)
-    {
-        ++test.passed;
-        std::cout << "  " << green << "PASS" << reset << "  " << label
-                  << '\n';
-        return;
-    }
-    ++test.failed;
-    test.failed_names.push_back(label);
-    std::cout << "  " << red << "FAIL" << reset << "  " << label << '\n';
-    if (!detail.empty())
-        std::cout << "        " << detail << '\n';
-}
-
-void skip(test_instance &test, const std::string &id, const std::string &name,
-          const std::string &reason)
-{
-    // Same as check(): an empty id leaves no trace in the report.
-    const std::string label = id.empty() ? name : id + "  " + name;
-    ++test.skipped;
-    test.skipped_names.push_back(label + " (" + reason + ")");
-    std::cout << "  " << cyan << "SKIP" << reset << "  " << label << "  ("
-              << reason << ")" << '\n';
-}
-
-void check(test_instance &test, const test_label &label,
-           const std::string &name, bool assertion, const std::string &detail)
-{
-    check(test, label.string(), name, assertion, detail);
-}
-
-void check(test_instance &test, const test_label &label,
-           const std::string &name, bool assertion, const run_result &seen,
-           const std::string &extra)
-{
-    check(test, label.string(), name, assertion, seen, extra);
-}
-
-void skip(test_instance &test, const test_label &label,
-          const std::string &name, const std::string &reason)
-{
-    skip(test, label.string(), name, reason);
-}
-
-int report(const test_instance &test)
-{
-    std::cout << "\n--------------------------------\n";
-    std::cout << test.passed << " passed, " << test.failed << " failed, "
-              << test.skipped << " skipped" << '\n';
-    if (!test.skipped_names.empty())
-    {
-        std::cout << "skipped cases:" << '\n';
-        for (const auto &item : test.skipped_names)
-            std::cout << "  - " << item << '\n';
-    }
-    if (!test.failed_names.empty())
-    {
-        std::cout << "failed cases:" << '\n';
-        for (const auto &item : test.failed_names)
-            std::cout << "  - " << item << '\n';
-        return 1;
-    }
-    return 0;
-}
 } // namespace tsubakit

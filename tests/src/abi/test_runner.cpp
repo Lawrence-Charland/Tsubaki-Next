@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 //
 // Black-box provider ABI tests: each case builds a real module from
 // include/dynamic_provider_header.hpp and loads it into a child process.
@@ -10,10 +11,9 @@
 
 #include "test_abi.hpp"
 #include "test_harness.hpp"
-#include "test_suites.hpp"
 
-#include <iostream>
 #include <map>
+#include <memory>
 #include <string>
 
 namespace
@@ -182,55 +182,51 @@ build_all(builder &module_builder, tsubakit::test_instance &test)
 }
 } // namespace
 
-int run_abi(const char *argv0, const std::string &compiler)
+std::map<std::string, std::filesystem::path> abi_test::mods;
+std::string abi_test::build_failure;
+bool abi_test::compiler_missing = false;
+std::unique_ptr<tsubakit::test_instance> abi_test::build_test;
+
+void abi_test::SetUpTestSuite()
 {
     namespace abi = tsubakit::abi;
-    if (compiler.empty())
-    {
-        std::cerr << "no C++ compiler found; the ABI suite needs one. "
-                     "Pass --cxx or set CXX=/path/to/c++."
-                  << '\n';
-        return tsubakit::incomplete;
-    }
-    tsubakit::test_instance test(argv0);
-    std::cout << "tsubaki: " << argv0 << '\n';
-    std::cout << "compiler: " << compiler << '\n';
-
-    std::map<std::string, std::filesystem::path> mods;
+    mods.clear();
+    build_failure.clear();
+#if defined(TSUBAKI_TEST_CXX)
+    const std::string compiler = TSUBAKI_TEST_CXX;
+#else
+    const std::string compiler;
+#endif
+    compiler_missing = compiler.empty();
+    if (compiler_missing)
+        return;
+    build_test = std::make_unique<tsubakit::test_instance>();
     try
     {
-        builder module_builder(compiler, test.root() / "mods",
-                               TSUBAKI_INCLUDE_DIR);
-        mods = build_all(module_builder, test);
+        tsubakit::abi::builder module_builder(
+            compiler, build_test->root() / "mods", TSUBAKI_INCLUDE_DIR);
+        mods = build_all(module_builder, *build_test);
     }
     catch (const abi::build_error &e)
     {
-        std::cerr << "Error: a fixture failed to compile: " << e.what()
-                  << '\n';
-        return 1;
+        build_failure = e.what();
     }
+}
 
-    abi::test_minimal_module(test, mods.at("plain"));
-    abi::test_key_switch(test, mods.at("unkeyed_false"),
-                         mods.at("laxness"));
-    abi::test_keyed_module(test, mods.at("keyed"),
-                           mods.at("keyed_no_check"));
-    abi::test_abi_version(test, mods.at("old_abi"));
-    abi::test_builtin_shadow(test, mods.at("shadow"));
-    abi::test_scan(test, mods.at("plain"), mods.at("alt"),
-                   mods.at("dupe_a"), mods.at("dupe_b"));
-    abi::test_argument_trio(test, mods.at("args_false"),
-                            mods.at("args_no_script"),
-                            mods.at("args_no_take"));
-    abi::test_algo_output(test, mods.at("info"), mods.at("args_bad"),
-                          mods.at("args"));
-    abi::test_argument_handling(test, mods.at("args"),
-                                mods.at("args_reject"),
-                                mods.at("args_bad"),
-                                mods.at("args_null"));
-    abi::test_digest_crossing(test, mods.at("fails"), mods.at("keyed"),
-                              mods.at("wide"), mods.at("args"));
-    abi::test_one_scan(test, mods.at("shadow"),
-                       mods.at("keyed_no_check"));
-    return tsubakit::report(test);
+void abi_test::TearDownTestSuite()
+{
+    mods.clear();
+    build_failure.clear();
+    build_test.reset();
+}
+
+void abi_test::SetUp()
+{
+    if (compiler_missing)
+    {
+        tsubakit::mark_incomplete();
+        GTEST_SKIP() << "no C++ compiler found; the ABI suite needs one";
+    }
+    if (!build_failure.empty())
+        FAIL() << "a fixture failed to compile: " << build_failure;
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
+// Assisted by DeepSeek.
 //
 // Text, file and digest helpers the suites use to judge what the program
 // printed. Nothing here touches the process under test: harness.hpp does.
@@ -14,8 +15,6 @@
 
 namespace tsubakit
 {
-void section(const std::string &title);
-
 // `# Name: value` from the report block, trimmed; empty when absent.
 std::string field(const std::string &text, const std::string &name);
 
