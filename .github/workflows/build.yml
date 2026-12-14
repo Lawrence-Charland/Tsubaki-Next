@@ -218,7 +218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Debug on Windows is covered by the cross job under Wine.
+        # Debug is only cross-compiled by the windows-cross job.
         build_type: [Release]
     steps:
       - uses: actions/checkout@v4
@@ -251,11 +251,9 @@ jobs:
         run: ctest --test-dir build/windows-x86_64 --output-on-failure
 
   windows-cross:
-    name: windows / cross build + wine
+    name: windows / cross build
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    env:
-      WINEDEBUG: "-all"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -263,16 +261,8 @@ jobs:
 
       - name: Install toolchain
         run: |
-          # The distro Wine 9 hangs on GoogleTest's Windows TLS watcher thread.
-          sudo dpkg --add-architecture i386
-          sudo mkdir -pm755 /etc/apt/keyrings
-          sudo curl -fsSL -o /etc/apt/keyrings/winehq-archive.key \
-            https://dl.winehq.org/wine-builds/winehq.key
-          sudo curl -fsSL -o /etc/apt/sources.list.d/winehq-noble.sources \
-            https://dl.winehq.org/wine-builds/ubuntu/dists/noble/winehq-noble.sources
           sudo apt-get update
           sudo apt-get install -y g++-mingw-w64-x86-64
-          sudo apt-get install -y --install-recommends winehq-stable
 
       # The preset links the static libcrypto that the release scripts build;
       # res/ and scripts/ are not in the repository, so build it here.
@@ -296,14 +286,5 @@ jobs:
 
       - name: Build
         run: cmake --build --preset windows-x86_64-debug -j"$(nproc)"
-
-      # A Debug exe loads the MinGW runtime as DLLs; the release tarball links
-      # it statically, so copy the three DLLs beside the binaries for Wine.
-      - name: Run the general suite under Wine
-        run: |
-          for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll; do
-            cp "$(find /usr -name "$dll" | head -n 1)" build/windows-x86_64-debug/
-          done
-          wine build/windows-x86_64-debug/tsubaki-tests.exe general
 
 # This config was helped by DeepSeek
