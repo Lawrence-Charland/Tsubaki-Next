@@ -20,13 +20,13 @@ class fanin_taskstream : public basic_taskstream
     std::vector<std::unique_ptr<basic_taskstream>> streams;
     std::atomic<size_t> cursor{0};
 
+  protected:
+    std::optional<task_token> pop_raw() override;
+
   public:
     void add_task(std::unique_ptr<basic_taskstream> task);
     std::vector<error_entry> take_errors() override;
     std::optional<task_token> pop() override;
-
-  protected:
-    std::optional<task_token> pop_raw() override;
 };
 } // namespace tsubaki
 

@@ -168,6 +168,9 @@ size_t terminal_width(std::FILE *stream = stdout);
 
 class fd_guard
 {
+  private:
+    int fd_;
+
   public:
     explicit fd_guard(int fd) noexcept;
     ~fd_guard();
@@ -176,9 +179,6 @@ class fd_guard
     fd_guard &operator=(const fd_guard &) = delete;
 
     int get() const noexcept;
-
-  private:
-    int fd_;
 };
 } // namespace tsubaki
 

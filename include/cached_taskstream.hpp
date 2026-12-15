@@ -17,6 +17,9 @@ class cached_taskstream : public basic_taskstream
   private:
     std::queue<std::filesystem::path> cache;
 
+  protected:
+    std::optional<task_token> pop_raw() override;
+
   public:
     cached_taskstream(const std::queue<std::filesystem::path> &files)
         : cache(files)
@@ -25,9 +28,6 @@ class cached_taskstream : public basic_taskstream
     cached_taskstream() = default;
     void push(const std::filesystem::path &new_file);
     using basic_taskstream::pop;
-
-  protected:
-    std::optional<task_token> pop_raw() override;
 };
 } // namespace tsubaki
 

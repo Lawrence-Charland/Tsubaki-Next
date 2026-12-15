@@ -21,14 +21,14 @@ class dirscanner : public basic_taskstream
     void skip_if_possible();
     bool finished() const;
 
+  protected:
+    std::optional<task_token> pop_raw() override;
+
   public:
     dirscanner(const std::filesystem::path &dir,
                const std::vector<std::filesystem::path> &excludes_,
                bool follow_symlink = false);
     std::optional<task_token> pop() override;
-
-  protected:
-    std::optional<task_token> pop_raw() override;
 };
 } // namespace tsubaki
 

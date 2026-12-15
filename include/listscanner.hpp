@@ -23,6 +23,9 @@ class listscanner : public basic_taskstream
     bool trust;
     bool ended = false;
 
+  protected:
+    std::optional<task_token> pop_raw() override;
+
   public:
     listscanner(const std::string &name_, std::istream &is_, std::ostream &os_,
                 bool rescan_, bool trust_)
@@ -31,9 +34,6 @@ class listscanner : public basic_taskstream
     }
 
     std::optional<task_token> pop() override;
-
-  protected:
-    std::optional<task_token> pop_raw() override;
 };
 } // namespace tsubaki
 

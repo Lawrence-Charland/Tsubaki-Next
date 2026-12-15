@@ -14,16 +14,16 @@ namespace tsubaki
 {
 class basic_taskstream
 {
+  protected:
+    virtual std::optional<task_token> pop_raw() = 0;
+    mutable std::mutex mutex_;
+    std::vector<error_entry> errors;
+
   public:
     void report_error(const error_entry &error);
     virtual std::optional<task_token> pop();
     virtual std::vector<error_entry> take_errors();
     virtual ~basic_taskstream() = default;
-
-  protected:
-    virtual std::optional<task_token> pop_raw() = 0;
-    mutable std::mutex mutex_;
-    std::vector<error_entry> errors;
 };
 } // namespace tsubaki
 
