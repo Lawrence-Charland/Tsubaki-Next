@@ -17,7 +17,7 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
         {
             if (!ignore_redundant)
                 logger::ins().write(log_level::error,
-                                    "Invalid argument: " + err.first);
+                                    "Invalid argument: " + err.first + ".");
             continue;
         }
         logger::ins().write(
@@ -28,7 +28,8 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
                                       if (entry.explanations.empty())
                                           return entry.name;
                                       return entry.explanations.at(0);
-                                  }());
+                                  }() +
+                                  ".");
     }
     if (hint)
     {

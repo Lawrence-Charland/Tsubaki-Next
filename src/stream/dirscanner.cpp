@@ -51,7 +51,7 @@ dirscanner::dirscanner(const std::filesystem::path &dir,
         {
             errors.emplace_back(ec, "accessing " + from_fs_path(it));
             logger::ins().write(log_level::error,
-                                "Cannot access " + from_fs_path(it));
+                                "Cannot access " + from_fs_path(it) + ".");
             continue;
         }
         excludes.push_back(it);

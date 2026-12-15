@@ -196,7 +196,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                 log_level::info,
                 "L = " + (L_src == "-" ? std::string("stdin") : L_src) +
                     ", R = " +
-                    (R_src == "-" ? std::string("stdin") : R_src));
+                    (R_src == "-" ? std::string("stdin") : R_src) + ".");
         }
     }
     // Compare the imported lists

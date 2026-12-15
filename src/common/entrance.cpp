@@ -156,7 +156,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
         {
             logger::ins().write(log_level::error,
                                 "Unknown subcommand \"" + subcommand +
-                                    "\"");
+                                    "\".");
             logger::ins().write(log_level::info,
                                 "Try '" + program +
                                     " --help' for more information.");

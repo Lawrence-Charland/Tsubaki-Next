@@ -87,7 +87,12 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (chk_args)
                 {
                     if (!chk_args->empty())
-                        logger::ins().write(log_level::error, chk_args.value());
+                    {
+                        auto message = chk_args.value();
+                        if (message.back() != '.')
+                            message.push_back('.');
+                        logger::ins().write(log_level::error, message);
+                    }
                     logger::ins().write(
                         log_level::info,
                         "The argument requirement belongs to \"" + api.name() +
@@ -101,7 +106,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 logger::ins().write(log_level::error,
                                     "Failed to check the arguments required by "
                                     "the dynamic provider.\n what():\n" +
-                                        std::string(e.what()));
+                                        std::string(e.what()) + ".");
                 return TSUBAKI_FATAL;
             }
         }
@@ -289,7 +294,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                                         std::errc::no_such_file_or_directory),
                                     "accessing " + it));
                     logger::ins().write(log_level::error,
-                                        "Cannot access " + it);
+                                        "Cannot access " + it + ".");
                 }
                 else
                     files.push(target); // Add single files
