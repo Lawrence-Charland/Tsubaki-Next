@@ -5,6 +5,7 @@
 #include "core_functions.hpp"
 #include "exit_codes.hpp"
 #include "listscanner.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
@@ -45,8 +46,9 @@ struct cmp_entry
             ifs_input.open(to_fs_path(SRC));                                   \
             if (!ifs_input.good())                                             \
             {                                                                  \
-                es << "Error: cannot read file list \"" << (SRC) << "\"."      \
-                   << '\n';                                               \
+                logger::ins().write(log_level::error,                          \
+                                    "Cannot read file list \"" + (SRC) +       \
+                                        "\".");                                \
                 return TSUBAKI_FILE_READ_FAILED;                               \
             }                                                                  \
             input = &ifs_input;                                                \
@@ -125,31 +127,35 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                     std::error_code ec;
                     if (equivalent(to_fs_path(*src), output_filepath, ec))
                     {
-                        es << "Error: the output file must not be one "
-                              "of the input files."
-                           << '\n';
+                        logger::ins().write(log_level::error,
+                                            "The output file must not be one "
+                                            "of the input files.");
                         return TSUBAKI_INVALID_OPERATION;
                     }
                 }
                 ofs_output.open(output_filepath);
                 if (!ofs_output.good())
                 {
-                    es << "Error: cannot write to \""
-                       << from_fs_path(output_filepath) << "\"." << '\n';
+                    logger::ins().write(log_level::error,
+                                        "Cannot write to \"" +
+                                            from_fs_path(output_filepath) +
+                                            "\".");
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 output = &ofs_output;
-                es << "The output file will be \""
-                   << from_fs_path(output_filepath) << "\"." << '\n';
+                logger::ins().write(log_level::info,
+                                    "The output file will be \"" +
+                                        from_fs_path(output_filepath) + "\".");
             }
         }
         // Import the file lists
         {
             if (L_src == "-" && R_src == "-")
             {
-                es << "Error: the left and right list cannot be stdin at "
-                      "the same time."
-                   << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "The left and right list cannot be stdin at "
+                    "the same time.");
                 return TSUBAKI_INVALID_OPERATION;
             }
             TSUBAKI_IMPORT_LIST(L_src, true);
@@ -171,10 +177,11 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                     entries.at(i).mark = 0;
                 else if (entries.at(i - 1).sum != entries.at(i).sum)
                 {
-                    es << "Error: \"" << from_fs_path(entries.at(i).p)
-                       << "\" appears in one side more than once with "
-                          "multiple checksums."
-                       << '\n';
+                    logger::ins().write(
+                        log_level::error,
+                        "\"" + from_fs_path(entries.at(i).p) +
+                            "\" appears in one side more than once with "
+                            "multiple checksums.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 else
@@ -185,8 +192,11 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         // But clang-format has a bug -_-
         {
             *output << "# tsubaki comparison result" << '\n';
-            es << "# L = " << (L_src == "-" ? "stdin" : L_src)
-               << ", R = " << (R_src == "-" ? "stdin" : R_src) << '\n';
+            logger::ins().write(
+                log_level::info,
+                "L = " + (L_src == "-" ? std::string("stdin") : L_src) +
+                    ", R = " +
+                    (R_src == "-" ? std::string("stdin") : R_src));
         }
     }
     // Compare the imported lists
@@ -287,8 +297,7 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         *output << '\n'
                 << "# L = " << (L_src == "-" ? "stdin" : L_src)
                 << ", R = " << (R_src == "-" ? "stdin" : R_src) << '\n';
-        *output << "# [U] Deleted or added:" << '\n'
-                << "# [U][L]" << '\n';
+        *output << "# [U] Deleted or added:" << '\n' << "# [U][L]" << '\n';
         for (const auto &it : left_only)
             *output << "[U][L]" << it << '\n';
         *output << "# [U][R]" << '\n';
@@ -310,15 +319,16 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
     output->flush();
     if (output->fail())
     {
-        es << "Error: failed to write output; it may be incomplete."
-           << '\n';
+        logger::ins().write(log_level::error,
+                            "Failed to write output; it may be incomplete.");
         return TSUBAKI_FILE_WRITE_FAILED;
     }
     if (errors.size() > 0)
     {
-        es << "Error: several problems were reported; the collected "
-              "messages are at the end of the output."
-           << '\n';
+        logger::ins().write(
+            log_level::error,
+            "Several problems were reported; the collected messages are at "
+            "the end of the output.");
         return TSUBAKI_HASH_ERROR;
     }
     return TSUBAKI_SUCCESS;

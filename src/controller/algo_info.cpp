@@ -6,8 +6,8 @@
 #include "core_functions.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
+#include "logger.hpp"
 
-#include <cstddef>
 #include <iostream>
 #include <istream>
 #include <ostream>
@@ -260,7 +260,8 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     auto find_pro = dpf_instance::ins().find_provider(algo);
     if (find_pro.error != provider_msg::success)
     {
-        es << "Error: unknown algorithm: \"" << algo << "\"." << '\n';
+        logger::ins().write(log_level::error,
+                            "Unknown algorithm: \"" + algo + "\".");
         return TSUBAKI_INVALID_OPERATION;
     }
     os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';
@@ -270,9 +271,10 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     const char *defined = find_pro.arg_def;
     if (defined == nullptr)
     {
-        es << "Fatal: the provider needs more args but didn't define "
-              "the ArgParser script."
-           << '\n';
+        logger::ins().write(
+            log_level::error,
+            "Fatal: the provider needs more args but didn't define "
+            "the ArgParser script.");
         return TSUBAKI_FATAL;
     }
     std::string argdef(defined);

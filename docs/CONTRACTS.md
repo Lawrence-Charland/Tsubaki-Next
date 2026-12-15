@@ -369,6 +369,12 @@ Without `-c`, paths are compared exactly as written, so `./a.txt` and
 
 ## Diagnostic output
 
+Logger output — the `[error]`, `[warning]` or `[info]` prefix, its color and
+the message wording — is not part of the contract in 3.x and may change in any
+3.x release. Apart from the `DPF Error:` lines below and the result-stream
+blocks, what a diagnostic on stderr says is not promised: rely on the exit
+status.
+
 ### `-V`, `--version`
 
 The first line is `<name> <version>`, and that is the part to parse; for example

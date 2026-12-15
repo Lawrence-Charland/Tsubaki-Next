@@ -95,7 +95,7 @@ std::atomic<unsigned> volatile int_count = 0;
 const std::string none_sum(none_checksum);
 
 const constexpr char *term_msg =
-    "\nTerminated after Ctrl+C was pressed 5 times.\n";
+    "\n\033[0mTerminated after Ctrl+C was pressed 5 times.\n";
 
 const constexpr char *int_msg =
     "Completing the output manifest, please wait...";
@@ -279,8 +279,7 @@ work_result work_manager::run(unsigned thread_count)
         throw std::invalid_argument("tsubaki::work_manager::run: "
                                     "thread_count must be greater than 0");
     static_assert(std::atomic<bool>::is_always_lock_free);
-    using sig_handler = void (*)(int);
-    sig_handler previous = SIG_DFL;
+    void (*previous)(int) = SIG_DFL;
     if (catch_sigint)
     {
         previous = std::signal(SIGINT, on_interrupt);

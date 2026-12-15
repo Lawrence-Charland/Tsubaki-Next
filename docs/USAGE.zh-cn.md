@@ -301,11 +301,13 @@ tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
   `-l` 前停下，因为 `-l` 是已注册的选项名；文件列表在最后，所以这两个留下的东西
   仍然能到它那里。`tsubaki sum sha256 . --exclude=build src` 只排除 `build`，
   `src` 是要计算的路径；要排除多个就重复写开关。
-- tsubaki 不认识的开关不是选项错误。它留作普通参数，被报成缺失文件，所以
-  `--exlude=build` 会出现在错误块里。
+- tsubaki 不认识的开关不是选项错误。它留作普通参数，被当成路径处理，所以
+  `--exlude=build` 会作为缺失文件失败：stderr 上立刻给出诊断，错误块里也记下
+  一条，运行以 1 退出。
 
-程序不会去猜原本想写哪个开关，所以拼错能通过解析，等报告块打印完才作为缺失文件
-回来。词表补全（[shell 补全](#shell-补全)）会在那之前把正确的拼法摆到你面前。
+程序不会去猜原本想写哪个开关，所以拼错能通过解析，稍后作为缺失路径失败；立即
+诊断会在结果跑完之前把它报出来。词表补全（[shell 补全](#shell-补全)）会在那之前
+把正确的拼法摆到你面前。
 
 ### 密钥哈希
 
@@ -382,7 +384,10 @@ xargs -d '\n' tsubaki sum sha256 < paths.txt   # GNU xargs; keeps spaces
 `# tsubaki checksum result` 头、报告块及其九个键固定在
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#结果流) 和
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#报告块)；那里没有固定的只是排版——冒号后
-的空格、`Duration` 的打印方式、结果行的顺序。
+的空格、`Duration` 的打印方式、结果行的顺序。错误、警告和提示写到 stderr，分别以
+`[error]`、`[warning]`、`[info]` 开头，标签带颜色；logger 的引入现阶段是为了提升
+用户体验，其输出在 3.x 内不进入契约故可能变动，请以退出状态和 stdout 的错误消息，
+而不是文字为准。`DPF Error:` 行和结果流里的块是例外，见[动态算法](#动态算法)。
 
 - 行按完成顺序出现，不是输入顺序，所以多 worker 时顺序每次运行都可能变。路径按
   扫描器产出它的样子打印：`.` 下找到的条目是 `./name`，清单条目按原文。

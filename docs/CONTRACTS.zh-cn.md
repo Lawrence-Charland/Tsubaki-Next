@@ -304,6 +304,10 @@ coreutils 用一个空格加 `*` 表示二进制读取（`sha256sum --binary`）
 
 ## 诊断输出
 
+logger 的输出——`[error]`、`[warning]` 或 `[info]` 前缀、颜色以及消息文字——在
+3.x 内不进入契约，任何一个 3.x 版本都可以改动。除了下面的 `DPF Error:` 行和结果流
+里的块，stderr 上诊断说了什么不在承诺之内：以退出状态为准。
+
 ### `-V`、`--version`
 
 第一行是 `<name> <version>`，那是要解析的部分，例如 `Tsubaki-Next 2.3.0`。后面是一块

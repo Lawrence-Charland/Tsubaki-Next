@@ -10,6 +10,7 @@
 #include "exit_codes.hpp"
 #include "fanin_taskstream.hpp"
 #include "listscanner.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 #include "worker.hpp"
 
@@ -75,8 +76,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             api.set_algo(content.at(0));
             if (!api.ok())
             {
-                es << "Error: unknown algorithm: \"" << content.at(0) << "\"."
-                   << '\n';
+                logger::ins().write(log_level::error, "Unknown algorithm: \"" +
+                                                          content.at(0) +
+                                                          "\".");
                 return TSUBAKI_INVALID_OPERATION;
             }
             try
@@ -84,18 +86,22 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 auto chk_args = api.check_args(cmdline, es);
                 if (chk_args)
                 {
-                    es << chk_args.value() << '\n';
-                    es << "The argument requirement belongs to \"" << api.name()
-                       << "\". You can try \"" << program << " algo "
-                       << api.name() << "\"." << '\n';
+                    if (!chk_args->empty())
+                        logger::ins().write(log_level::error, chk_args.value());
+                    logger::ins().write(
+                        log_level::info,
+                        "The argument requirement belongs to \"" + api.name() +
+                            "\". You can try \"" + program + " algo " +
+                            api.name() + "\".");
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
             catch (const std::exception &e)
             {
-                es << "Error: failed to check the arguments required by "
-                      "the dynamic provider.\n what():\n"
-                   << e.what() << '\n';
+                logger::ins().write(log_level::error,
+                                    "Failed to check the arguments required by "
+                                    "the dynamic provider.\n what():\n" +
+                                        std::string(e.what()));
                 return TSUBAKI_FATAL;
             }
         }
@@ -106,9 +112,10 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 cmdline.entry(cmdline_entry::key_file).content;
             if (!key_cont.empty() && !key_file_cont.empty())
             {
-                es << "Error: specifying key and key file at the same "
-                      "time is not allowed."
-                   << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "Specifying key and key file at the same time is not "
+                    "allowed.");
                 return TSUBAKI_INVALID_OPERATION;
             }
             if (!api.keyed())
@@ -116,8 +123,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (!key_cont.empty() || !key_file_cont.empty() ||
                     cmdline.entry(cmdline_entry::text).repetition)
                 {
-                    es << "Warning: \"" << api.name() << "\" doesn't need key."
-                       << '\n';
+                    logger::ins().write(log_level::warning,
+                                        "\"" + api.name() +
+                                            "\" doesn't need key.");
                 }
             }
             else
@@ -143,10 +151,13 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                             cmdline.entry(cmdline_entry::text).repetition));
                     if (!key_read)
                     {
-                        es << "Error: cannot read a key from "
-                           << (from_stdin ? "stdin"
-                                          : "\"" + key_file_cont.at(0) + "\"")
-                           << "." << '\n';
+                        logger::ins().write(
+                            log_level::error,
+                            "Cannot read a key from " +
+                                (from_stdin
+                                     ? std::string("stdin")
+                                     : "\"" + key_file_cont.at(0) + "\"") +
+                                ".");
                         return TSUBAKI_FILE_READ_FAILED;
                     }
                     key = key_read.value();
@@ -154,11 +165,14 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (!api.set_key(std::move(key)))
                 {
                     if (api.error() == checksum_error::missing_key)
-                        es << "Error: \"" << api.name() << "\" needs a key."
-                           << '\n';
+                        logger::ins().write(log_level::error,
+                                            "\"" + api.name() +
+                                                "\" needs a key.");
                     else
-                        es << "Error: the key is not valid for algorithm \""
-                           << api.name() << "\"." << '\n';
+                        logger::ins().write(
+                            log_level::error,
+                            "The key is not valid for algorithm \"" +
+                                api.name() + "\".");
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
@@ -175,15 +189,16 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
                 catch (const std::exception &e)
                 {
-                    es << "Error: \"" << content.at(0)
-                       << "\" is not a valid integer." << '\n';
+                    logger::ins().write(log_level::error,
+                                        "\"" + content.at(0) +
+                                            "\" is not a valid integer.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 if (thds <= 0)
                 {
-                    es << "Error: thread count must be greater than "
-                          "zero."
-                       << '\n';
+                    logger::ins().write(
+                        log_level::error,
+                        "Thread count must be greater than zero.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 threads = static_cast<unsigned>(thds);
@@ -193,10 +208,10 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 thds = std::thread::hardware_concurrency();
                 if (thds == 0)
                 {
-                    es << "Warning: std::thread::hardware_concurrency() "
-                          "returned 0; falling back to a single worker "
-                          "thread."
-                       << '\n';
+                    logger::ins().write(
+                        log_level::warning,
+                        "std::thread::hardware_concurrency() returned 0; "
+                        "falling back to a single worker thread.");
                     threads = 1;
                 }
                 else
@@ -211,9 +226,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 out = &os;
 #if defined(_WIN32)
                 if (cmdline.entry(cmdline_entry::crlf).repetition)
-                    es << "Warning: --crlf has no effect when the "
-                          "output is stdout."
-                       << '\n';
+                    logger::ins().write(
+                        log_level::warning,
+                        "--crlf has no effect when the output is stdout.");
 #endif
             }
             else
@@ -226,9 +241,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     fout.open(content.at(0), std::ios::binary);
                 if (!fout.good())
                 {
-                    es << "Error: cannot open \"" + content.at(0) +
-                              "\" for writing."
-                       << '\n';
+                    logger::ins().write(log_level::error,
+                                        "Cannot open \"" + content.at(0) +
+                                            "\" for writing.");
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 out = &fout;
@@ -252,7 +267,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 // stdin is already the key source; naming it again is invalid.
                 if (key_from_stdin)
                 {
-                    es << "Error: stdin was used for the key." << '\n';
+                    logger::ins().write(log_level::error,
+                                        "stdin was used for the key.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
@@ -266,6 +282,15 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (is_directory(target, ec)) // Add a dirscanner
                     tasks.add_task(std::make_unique<dirscanner>(
                         target, excludes, follow_symlinks));
+                else if (ec)
+                {
+                    tasks.report_error(
+                        error_entry(std::make_error_code(
+                                        std::errc::no_such_file_or_directory),
+                                    "accessing " + it));
+                    logger::ins().write(log_level::error,
+                                        "Cannot access " + it);
+                }
                 else
                     files.push(target); // Add single files
             }
@@ -279,7 +304,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 // stdin is already the key source; naming it again is invalid.
                 if (key_from_stdin)
                 {
-                    es << "Error: stdin was used for the key." << '\n';
+                    logger::ins().write(log_level::error,
+                                        "stdin was used for the key.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
@@ -291,20 +317,27 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 tasks.report_error(
                     error_entry(std::make_error_code(std::errc::is_a_directory),
                                 "opening " + it + " as a file list"));
+                logger::ins().write(log_level::error, it + " is a directory.");
             }
             else if (ec)
             {
                 tasks.report_error(error_entry(
                     std::make_error_code(std::errc::no_such_file_or_directory),
                     "opening " + it + " as a file list"));
+                logger::ins().write(log_level::error, it + " does not exist.");
             }
             else
             {
                 lists.emplace_back(std::make_unique<std::ifstream>(it));
                 if (!lists.back()->good())
+                {
                     tasks.report_error(error_entry(
                         std::make_error_code(std::errc::permission_denied),
                         "opening file list " + it));
+                    logger::ins().write(log_level::error,
+                                        "failed to read " + it +
+                                            " as a file list.");
+                }
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(
                         it, *lists.back(), *out, force_rescan, verify));
@@ -326,8 +359,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
     // Return
     if (out->fail())
     {
-        es << "Error: failed to write output; it may be incomplete."
-           << '\n';
+        logger::ins().write(log_level::error,
+                            "Failed to write output; it may be incomplete.");
         return TSUBAKI_FILE_WRITE_FAILED;
     }
     if (result.interrupted)

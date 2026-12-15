@@ -7,6 +7,7 @@
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
 #include "inquiries.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>
@@ -27,12 +28,13 @@
 #include <io.h>
 #endif
 
-int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
-                              std::istream &is, std::ostream &os,
-                              std::ostream &es, std::ostream &ls)
+namespace tsubaki
 {
-    using namespace tsubaki;
-
+int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
+                     std::ostream &os, std::ostream &es, std::ostream &ls)
+{
+    if (&es != &std::cerr)
+        logger::enabled = false;
 #if defined(_WIN32)
     // The manifest is a byte contract: no CRLF translation on the streams.
     // Here rather than in main() so every entry point gets it.
@@ -44,15 +46,18 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     // Early argument check
     if (args.empty())
     {
-        es << "Error: argc is 0, refuses to run." << '\n';
+        logger::ins().write(log_level::error, "argc is 0, refuses to run.");
         return TSUBAKI_FATAL;
     }
 #if defined(_WIN32)
     if (args.size() == 1)
     {
-        es << "This is a command-line program. If you started it by "
-              "double-clicking, run it from Command Prompt or PowerShell "
-              "instead.\nPress any key to exit.\n";
+        // TODO
+        logger::ins().write(
+            log_level::info,
+            "This is a command-line program. If you started it by "
+            "double-clicking, run it from Command Prompt or PowerShell "
+            "instead.\nPress any key to exit.");
         _getch();
         return TSUBAKI_INVALID_OPERATION;
     }
@@ -130,8 +135,9 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
     {
         if (!record.empty())
         {
-            es << "Error: -r or --record is only available in sum mode."
-               << '\n';
+            logger::ins().write(
+                log_level::error,
+                "-r or --record is only available in sum mode.");
             return TSUBAKI_INVALID_OPERATION;
         }
         if (subcommand == subcommands::verify)
@@ -148,10 +154,14 @@ int tsubaki::tsubaki_entrance(const std::vector<std::string> &args,
         }
         else
         {
-            es << "Error: unknown subcommand \"" << subcommand << "\"" << '\n';
-            es << "Try '" << program << " --help' for more information."
-               << '\n';
+            logger::ins().write(log_level::error,
+                                "Unknown subcommand \"" + subcommand +
+                                    "\"");
+            logger::ins().write(log_level::info,
+                                "Try '" + program +
+                                    " --help' for more information.");
             return TSUBAKI_INVALID_OPERATION;
         }
     }
 }
+} // namespace tsubaki

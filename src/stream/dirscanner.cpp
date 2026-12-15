@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Lawrence Charland
 
 #include "dirscanner.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>
@@ -42,12 +43,15 @@ dirscanner::dirscanner(const std::filesystem::path &dir,
             errors.emplace_back(
                 std::make_error_code(std::errc::no_such_file_or_directory),
                 "checking whether " + from_fs_path(it) + " exists");
+            logger::ins().write(log_level::error,
+                                from_fs_path(it) + " does not exist.");
             continue;
         }
         if (ec)
         {
-            errors.emplace_back(
-                ec, "checking whether " + from_fs_path(it) + " exists");
+            errors.emplace_back(ec, "accessing " + from_fs_path(it));
+            logger::ins().write(log_level::error,
+                                "Cannot access " + from_fs_path(it));
             continue;
         }
         excludes.push_back(it);

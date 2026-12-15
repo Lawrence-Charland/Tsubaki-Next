@@ -6,6 +6,7 @@
 #include "cmdline.hpp"
 #include "core_functions.hpp"
 #include "exit_codes.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 
 #include <cstddef>
@@ -47,8 +48,9 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
             const auto in_path = to_fs_path(input);
             if (!exists(in_path, ec) || is_directory(in_path, ec))
             {
-                es << "Error: cannot read the input file \"" << input << "\"."
-                   << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "Cannot read the input file \"" + input + "\".");
                 return TSUBAKI_FILE_READ_FAILED;
             }
             // A stream can be read only once.
@@ -61,21 +63,25 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         if (!content.empty())
         {
             resolved = content.at(0);
-            es << "Forced to use algorithm " << content.at(0) << "." << '\n';
+            logger::ins().write(log_level::info,
+                                "Forced to use algorithm " + content.at(0) +
+                                    ".");
         }
         else if (!prefetchable)
         {
-            es << "Error: cannot prefetch the \"Algorithm:\" header "
-                  "from a stream.\nPlease use -u to specify the algorithm."
-               << '\n';
+            logger::ins().write(
+                log_level::error,
+                "Cannot prefetch the \"Algorithm:\" header from a "
+                "stream.\nPlease use -u to specify the algorithm.");
             return TSUBAKI_INVALID_OPERATION;
         }
         else
         {
             if (manifest_algo.empty())
             {
-                es << "Error: no \"Algorithm:\" header in \"" << input << "\"."
-                   << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "No \"Algorithm:\" header in \"" + input + "\".");
                 return TSUBAKI_INVALID_OPERATION;
             }
             else if (manifest_algo.size() >= 2 &&
@@ -89,16 +95,18 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
                          return false;
                      }())
             {
-                es << "Error: conflicted \"Algorithm:\" headers in \"" << input
-                   << "\"." << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "Conflicted \"Algorithm:\" headers in \"" + input + "\".");
                 return TSUBAKI_INVALID_OPERATION;
             }
             resolved = manifest_algo.at(0);
             if (resolved == alg_to_str(algorithm::none))
             {
-                es << "Error: a listing made with algorithm \"none\" has "
-                      "no checksums to verify."
-                   << '\n';
+                logger::ins().write(
+                    log_level::error,
+                    "A listing made with algorithm \"none\" has no checksums "
+                    "to verify.");
                 return TSUBAKI_INVALID_OPERATION;
             }
         }
@@ -115,7 +123,8 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         std::error_code ec;
         if (equivalent(to_fs_path(input), to_fs_path(output), ec))
         {
-            es << "Error: the output file must not be the input file." << '\n';
+            logger::ins().write(log_level::error,
+                                "The output file must not be the input file.");
             return TSUBAKI_INVALID_OPERATION;
         }
     }

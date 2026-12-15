@@ -1,6 +1,10 @@
 #include "cmdline.hpp"
 #include "argparser.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
+
+#include <ostream>
+#include <string>
 
 namespace tsubaki
 {
@@ -9,29 +13,29 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
 {
     for (auto &err : cmdline.errors())
     {
-        // A redundant argument carries the raw token, not an entry name, so it
-        // cannot go through entry(): either report it as it is, or drop it
-        // because the caller asked for redundancy to be ignored.
         if (err.second == argparser::ap_result::invalid_arguments)
         {
             if (!ignore_redundant)
-                os << "Error: invalid argument: " << err.first << '\n';
+                logger::ins().write(log_level::error,
+                                    "Invalid argument: " + err.first);
             continue;
         }
-        os << "Error: " << argparser::describe(err.second) << ": "
-           << [&cmdline, &err]()
-        {
-            auto &entry = cmdline.entry(err.first);
-            if (entry.explanations.empty())
-                return entry.name;
-            return entry.explanations.at(0);
-        }() << '\n';
+        logger::ins().write(
+            log_level::error, argparser::describe(err.second) + ": " +
+                                  [&cmdline, &err]()
+                                  {
+                                      auto &entry = cmdline.entry(err.first);
+                                      if (entry.explanations.empty())
+                                          return entry.name;
+                                      return entry.explanations.at(0);
+                                  }());
     }
     if (hint)
     {
         const std::string self = from_fs_path(
             to_fs_path(std::string(cmdline.argv_zero())).filename());
-        os << "Try '" << self << " --help' for more information." << '\n';
+        logger::ins().write(log_level::info,
+                            "Try '" + self + " --help' for more information.");
     }
 }
 

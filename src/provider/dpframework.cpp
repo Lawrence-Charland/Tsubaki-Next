@@ -231,11 +231,11 @@ void dpf_instantiate(std::ostream &es)
         auto dpf_errors = dpf_instance::ins().show_errors();
         if (!dpf_errors.empty())
             for (auto error : dpf_errors)
-                es << "DPF Error: " << error << '\n';
+                es << "DPF Error:  " << error << '\n';
     }
     catch (const std::exception &e)
     {
-        es << "DPF Error: what(): " << e.what() << '\n';
+        es << "DPF Error:  what(): " << e.what() << '\n';
         dpf_instance::allow = false;
     }
 }

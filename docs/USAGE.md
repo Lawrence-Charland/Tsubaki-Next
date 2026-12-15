@@ -352,13 +352,15 @@ Only two things break with convention:
   --exclude=build src` excludes `build` and hashes `src`; repeat the switch to
   name more values.
 - A switch tsubaki does not know is not an option error. It stays a plain
-  argument and is reported as a missing file, so `--exlude=build` shows up in
-  the error block.
+  argument and is treated as a path, so `--exlude=build` fails as a missing
+  file: stderr gets an immediate diagnostic, the error block records it, and
+  the run exits 1.
 
 The program does not try to guess which switch was meant, so a typo passes
-parsing and comes back as a missing file once the report block is printed.
-Word-list completion ([Shell completion](#shell-completion)) puts the correct
-spelling in front of you before that can happen.
+parsing and fails later as a missing path; the immediate diagnostic flags it
+before the results finish. Word-list completion
+([Shell completion](#shell-completion)) puts the correct spelling in front of
+you before that can happen.
 
 ### Keyed hashes
 
@@ -456,7 +458,13 @@ Results go to stdout unless `--output` names a file. The result stream, the
 fixed in [CONTRACTS.md](CONTRACTS.md#result-stream) and
 [CONTRACTS.md](CONTRACTS.md#report-block); what is not fixed there is
 formatting — the spaces after a colon, the way `Duration` prints, and the order
-of the result lines.
+of the result lines. Errors, warnings and informational notices go to stderr as
+`[error]`, `[warning]` or `[info]` lines, with the label colored; logger is
+introduced at this stage to improve the user experience, and its output is not
+part of the 3.x contract and may change, so rely on the exit status and the
+error messages on stdout rather than the text. `DPF Error:` lines and the
+result-stream blocks are the exceptions, see
+[Dynamic algorithms](#dynamic-algorithms).
 
 - Lines appear in completion order, not input order, so with more than one
   worker the order changes between runs. A path is printed as its scanner

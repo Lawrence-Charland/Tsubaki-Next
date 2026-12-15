@@ -163,7 +163,8 @@ add_library(tsubaki_core OBJECT
     src/controller/algo_info.cpp
 
     ${LC_ARGPARSER_DIR}/src/argparser.cpp
-    ${LC_ARGPARSER_DIR}/src/ap_script.cpp)
+    ${LC_ARGPARSER_DIR}/src/ap_script.cpp
+    src/common/logger.cpp)
 
 set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
