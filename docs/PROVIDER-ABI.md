@@ -378,7 +378,10 @@ A version here is what the tags say, not what a build prints: for a given commit
 it is the version of the nearest tag that commit carries or inherits, and where
 that differs from the number in `CMakeLists.txt` the tag wins. A commit whose
 history stops at 2.5.0 is 2.5.0, whatever it prints. What `dev` carries binds
-nothing, and nothing written before 3.0.0 binds anything.
+nothing, and nothing written before 3.0.0 binds anything. A beta build, one
+configured with `TSUBAKI_BETA`, is outside this contract too: it is not bound
+to ABI 3 or to anything else in this document, and a module must not assume it
+keeps any of it.
 
 From 3.0.0 onwards tsubaki makes a moderate backward-compatibility commitment.
 Across 3.x, the symbols above keep their names, types and meaning, and both

@@ -20,6 +20,10 @@ tag 为准。祖先里最近只到 2.5.0 的提交就是 2.5.0，印什么都不
 上、在 3.x 的 tag 处有效：`dev` 上的内容不作数，3.0.0 之前的契约也一律无效，无论
 当时承诺了什么。未打 tag 的提交即使 `--version` 打出 `3.0.0`，也不是 `3.0.0`。
 
+用 `TSUBAKI_BETA` 配置出来的 beta 构建完全不在契约之内：无论从哪个分支或 tag
+构建，本文档都不约束它。beta 功能可能被丢弃、改动，也可能在以后的版本转正；
+beta 构建的输出和接受的输入都不作承诺。
+
 ## 目录
 
 - [命令行](#命令行)
@@ -314,7 +318,7 @@ logger 的输出——`[error]`、`[warning]` 或 `[info]` 前缀、颜色以及
 用于诊断构建的 `Key: value` 行：`Commit`、`Branch`、`C++ Standard`、`Compiler`、
 `Build config`、`OpenSSL`、`Built-in MAC`、`Platform`、`CPU features`、
 `CPU threads`、`License` 和 `Homepage`。构建不带密钥那一半时，`Built-in MAC`
-读作 `no`。
+读作 `no`。beta 构建不在契约内，本节不承诺它的输出。
 
 ### `-a`、`--algorithm`
 

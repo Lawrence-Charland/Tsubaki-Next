@@ -27,6 +27,11 @@ force only as it stands on `main` at a 3.x tag: what `dev` carries binds nothing
 and no contract written before 3.0.0 binds anything, whatever it said. A build
 from an untagged commit that prints `3.0.0` is not `3.0.0`.
 
+A beta build, one configured with `TSUBAKI_BETA`, is outside the contract
+altogether: whatever branch or tag it comes from, nothing here binds it. Beta
+features may be dropped, changed or graduate in a later version, and a beta
+build's output and accepted inputs are not promised.
+
 ## Contents
 
 - [Command line](#command-line)
@@ -382,6 +387,8 @@ The first line is `<name> <version>`, and that is the part to parse; for example
 build: `Commit`, `Branch`, `C++ Standard`, `Compiler`, `Build config`,
 `OpenSSL`, `Built-in MAC`, `Platform`, `CPU features`, `CPU threads`, `License`
 and `Homepage`. `Built-in MAC` reads `no` on a build that carries no keyed half.
+A beta build is outside the contract and none of this section promises what it
+prints.
 
 ### `-a`, `--algorithm`
 

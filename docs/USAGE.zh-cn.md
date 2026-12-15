@@ -235,6 +235,9 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 | `--restrict`          | 跳过 [provider](#动态算法) 扫描；`--no-dpf` 是旧拼法；到处都可用                 |
 
 `-V` 第一行是 `<name> <version>`，例如 `Tsubaki 2.3.0`——要解析的就是这部分。
+beta 构建——用 `TSUBAKI_BETA` 配置出来的那种——会在这个版本号后追加 `-beta`，例如
+`Tsubaki-Next 3.1.0-beta`。beta 构建是探索性的，没有任何契约：这里的任何内容以及
+[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md) 里的任何内容都可能改变或缺失。
 下面那些 `Key: value` 行描述这次构建，名字列在
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。`Platform` 给出操作系统、
 架构，以及构建所链接的 libc 和标准库；构建不带密钥那一半时（OpenSSL 3.0 之前，

@@ -171,6 +171,15 @@ built and tested on every push; any other cell takes
 `-DCMAKE_CXX_STANDARD=17`. `linux-clang-libcxx-debug` already builds the
 fallback at C++20, since libc++ does not ship `std::osyncstream`.
 
+`TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the `linux-gcc-beta-debug` and
+`linux-gcc-beta-release` configure presets) enables beta features and marks the
+build: `-V` prints `-beta` after the version. Beta is the free exploration
+space. Unlike the non-beta part of `dev`, which is the development frontier and
+graduates finished work at once, beta features may be dropped or may graduate
+in some later version. A beta build carries no contract at all — nothing in
+[Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
+binds it — so do not rely on it in scripts, packages or releases.
+
 ## Documentation
 
 - [Usage](docs/USAGE.md): subcommands, options, worked examples
@@ -260,11 +269,14 @@ The test program's and the install script's own usage and output are not
 guaranteed to stay stable.
 
 `dev` is where the work happens: commits land as they are, sometimes untested,
-and a push to it starts no CI. `main` is different: every push and pull request
-goes through GitHub Actions, building and testing the tree. `main` usually
-fast-forwards from `dev` when a version is tagged, so a release usually
-corresponds to a build from `main`. Follow the work on `dev`; build a release
-from `main`.
+and a push to it starts no CI. The non-beta part of `dev` is the development
+frontier, where finished features graduate at once; beta is separate, a free
+exploration space whose features may be dropped or may graduate in a later
+version, and a beta build has no contract (see [Building](#building)). `main`
+is different: every push and pull request goes through GitHub Actions,
+building and testing the tree. `main` usually fast-forwards from `dev` when a
+version is tagged, so a release usually corresponds to a build from `main`.
+Follow the work on `dev`; build a release from `main`.
 
 ## License
 

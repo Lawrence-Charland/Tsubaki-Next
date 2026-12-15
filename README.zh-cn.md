@@ -143,6 +143,14 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 `linux-clang-libcxx-debug` 在 C++20 下本来就走回退实现，因为 libc++ 不提供
 `std::osyncstream`。
 
+`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，由 `linux-gcc-beta-debug` 和
+`linux-gcc-beta-release` 两个配置预设打开）启用 beta 功能并标记构建：`-V`
+在版本号后打印 `-beta`。beta 是自由探索的空间。与 `dev` 里的非 beta 部分不同——
+后者是开发前沿，做完的功能立即转正——beta 里的功能可能被丢弃，也可能在以后的某个
+版本转正。beta 构建没有任何契约——[契约](docs/CONTRACTS.zh-cn.md)和
+[provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不约束它——不要拿它写脚本、打包或
+发布。
+
 ## 文档
 
 - [用法](docs/USAGE.zh-cn.md)：子命令、选项、示例
@@ -208,10 +216,12 @@ man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：�
 
 测试程序、安装脚本自身的用法和输出不做稳定性保证。
 
-`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`main` 不同，
-每次推送和 PR 都过 GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时
-从 `dev` 快进过来，所以一个发布通常对应从 `main` 构建出来的东西。看进展用
-`dev`，要发布用 `main`。
+`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`dev` 里的
+非 beta 部分是开发前沿，做完的功能立即转正；beta 是单独的自由探索空间，里面的
+功能可能被丢弃，也可能在以后的某个版本转正，beta 构建没有任何契约（见
+[构建](#构建)）。`main` 不同，每次推送和 PR 都过 GitHub Actions，构建和测试都会
+跑一遍。`main` 常在打版本号时从 `dev` 快进过来，所以一个发布通常对应从 `main`
+构建出来的东西。看进展用 `dev`，要发布用 `main`。
 
 ## 许可证
 

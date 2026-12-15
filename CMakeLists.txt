@@ -32,6 +32,8 @@ include(GNUInstallDirs)
 
 option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
 
+option(TSUBAKI_BETA "Enable experimental features" OFF)
+
 if(NOT TSUBAKI_NOSSL)
     # Homebrew keeps OpenSSL outside the default search path on macOS.
     if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
@@ -189,6 +191,10 @@ if(TSUBAKI_NOSSL)
 elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
     set(_tsubaki_nomac ON)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOMAC)
+endif()
+
+if(TSUBAKI_BETA)
+    target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_BETA)
 endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then

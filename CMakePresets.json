@@ -84,6 +84,26 @@
       }
     },
     {
+      "name": "linux-gcc-beta-debug",
+      "displayName": "Linux GCC Debug (with experimental features)",
+      "description": "Defines TSUBAKI_BETA; enable experimental features.",
+      "inherits": "linux-gcc-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "TSUBAKI_BETA": "ON"
+      }
+    },
+    {
+      "name": "linux-gcc-beta-release",
+      "displayName": "Linux GCC Release (with experimental features)",
+      "description": "Defines TSUBAKI_BETA; enable experimental features.",
+      "inherits": "linux-gcc-release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "cacheVariables": {
+        "TSUBAKI_BETA": "ON"
+      }
+    },
+    {
       "name": "linux-gcc-cxx17-debug",
       "displayName": "Linux GCC Debug (C++17)",
       "description": "Pins CMAKE_CXX_STANDARD=17, so std::osyncstream disappears and the hand-written fallback is compiled instead. This is the configuration CI runs to keep the language floor honest.",
@@ -193,6 +213,16 @@
     {
       "name": "linux-gcc-nomac-release",
       "configurePreset": "linux-gcc-nomac-release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc-beta-debug",
+      "configurePreset": "linux-gcc-beta-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc-beta-release",
+      "configurePreset": "linux-gcc-beta-release",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {

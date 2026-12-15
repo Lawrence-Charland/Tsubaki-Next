@@ -279,7 +279,11 @@ argument validation.
 | `--restrict`          | skip the [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere                         |
 
 `-V` prints `<name> <version>` on its first line, for example `Tsubaki 2.3.0` —
-the part to parse. The `Key: value` lines under it describe the build and are
+the part to parse. A beta build — one configured with `TSUBAKI_BETA` — appends
+`-beta` to that version, for example `Tsubaki-Next 3.1.0-beta`. Beta builds are
+exploratory and carry no contract at all: anything here or in
+[CONTRACTS.md](CONTRACTS.md) may change or be absent from one. The `Key: value`
+lines under it describe the build and are
 named in [CONTRACTS.md](CONTRACTS.md#diagnostic-output). `Platform` names the
 OS, the architecture, and the libc and standard library the build links
 against; `Built-in MAC` reads `no` when the keyed half is built out — OpenSSL
