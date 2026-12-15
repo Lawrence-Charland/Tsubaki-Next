@@ -385,7 +385,7 @@ xargs -d '\n' tsubaki sum sha256 < paths.txt   # GNU xargs; keeps spaces
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#结果流) 和
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#报告块)；那里没有固定的只是排版——冒号后
 的空格、`Duration` 的打印方式、结果行的顺序。错误、警告和提示写到 stderr，分别以
-`[error]`、`[warning]`、`[info]` 开头，标签带颜色；logger 的引入现阶段是为了提升
+`[ERROR]`、`[WARNING]`、`[INFO ]` 开头，标签带颜色；logger 的引入现阶段是为了提升
 用户体验，其输出在 3.x 内不进入契约故可能变动，请以退出状态和 stdout 的错误消息，
 而不是文字为准。`DPF Error:` 行和结果流里的块是例外，见[动态算法](#动态算法)。
 

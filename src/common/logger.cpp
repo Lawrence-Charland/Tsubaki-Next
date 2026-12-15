@@ -30,11 +30,11 @@ logger::logger()
 
 void logger::write(log_level level, const std::string &message) const
 {
-#define GEN_LOG_LEVEL_BRANCH(name, color)                                      \
+#define GEN_LOG_LEVEL_BRANCH(name, color, str)                                 \
     if (enabled && level == log_level::name)                                   \
     {                                                                          \
-        std::cerr << '[' << sgr::color << #name << sgr::reset << "] "          \
-                  << message << '\n';                                          \
+        std::cerr << '[' << sgr::color << str << sgr::reset << "] " << message \
+                  << '\n';                                                     \
         return;                                                                \
     }
     LOG_LEVEL_LIST(GEN_LOG_LEVEL_BRANCH)

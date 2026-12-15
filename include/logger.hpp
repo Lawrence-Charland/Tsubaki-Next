@@ -6,13 +6,13 @@
 namespace tsubaki
 {
 #define LOG_LEVEL_LIST(X)                                                      \
-    X(info, green)                                                             \
-    X(warning, yellow)                                                         \
-    X(error, red)
+    X(info, green, "INFO ")                                                    \
+    X(warning, yellow, "WARNING")                                              \
+    X(error, red, "ERROR")
 
 enum class log_level
 {
-#define GEN_LOG_LEVEL_ENUM(name, x) name,
+#define GEN_LOG_LEVEL_ENUM(name, x, y) name,
     LOG_LEVEL_LIST(GEN_LOG_LEVEL_ENUM)
 #undef GEN_LOG_LEVEL_ENUM
 };
@@ -42,7 +42,7 @@ class logger
         static logger result;
         return result;
     }
-    
+
     void write(log_level level, const std::string &message) const;
 
     ~logger();

@@ -459,7 +459,7 @@ fixed in [CONTRACTS.md](CONTRACTS.md#result-stream) and
 [CONTRACTS.md](CONTRACTS.md#report-block); what is not fixed there is
 formatting — the spaces after a colon, the way `Duration` prints, and the order
 of the result lines. Errors, warnings and informational notices go to stderr as
-`[error]`, `[warning]` or `[info]` lines, with the label colored; logger is
+`[ERROR]`, `[WARNING]` or `[INFO ]` lines, with the label colored; logger is
 introduced at this stage to improve the user experience, and its output is not
 part of the 3.x contract and may change, so rely on the exit status and the
 error messages on stdout rather than the text. `DPF Error:` lines and the
