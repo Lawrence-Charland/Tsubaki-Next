@@ -8,8 +8,8 @@
 
 Picks the release preset for this machine -- linux-gcc-release or
 macos-release, or the matching configuration with TSUBAKI_NOSSL when there is
-no usable OpenSSL -- fetches an empty submodule, configures the preset into
-build/<preset>, builds and only then asks whether to install.  Tests are left
+no usable OpenSSL -- fetches an empty ArgParser submodule, configures the
+preset into build/<preset>, builds and only then asks whether to install.  Tests are left
 out: the installed product does not need them, so their dependencies are not
 fetched.  The build directory is kept, so a second run is incremental.
 
@@ -175,19 +175,13 @@ def choose_preset(system, use_openssl):
     fail(f"this script installs on Linux and macOS only, not on {system}")
 
 
-TEST_ONLY_SUBMODULES = {"external/googletest"}
+BUILD_SUBMODULES = ("external/LC-ArgParser",)
 
 
 def missing_submodules():
-    """Build submodule paths from .gitmodules whose working tree is empty."""
-    try:
-        text = (SOURCE_DIR / ".gitmodules").read_text()
-    except OSError:
-        return []
+    """Build submodules whose working tree is empty."""
     missing = []
-    for path in re.findall(r"^\s*path\s*=\s*(.+?)\s*$", text, re.MULTILINE):
-        if path in TEST_ONLY_SUBMODULES:
-            continue
+    for path in BUILD_SUBMODULES:
         try:
             if not any((SOURCE_DIR / path).iterdir()):
                 missing.append(path)
