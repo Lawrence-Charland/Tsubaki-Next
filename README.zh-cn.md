@@ -104,14 +104,15 @@ cmake --build --preset linux-gcc-release
 二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
 `CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`），man 页装到
 `CMAKE_INSTALL_PREFIX/share/man/man1`。LC-ArgParser 来自
-`external/LC-ArgParser` 子仓库，测试依赖的 GoogleTest 来自
-`external/googletest` 子仓库：克隆时带 `--recursive`，已有检出里跑一次
-`git submodule update --init`；configure 本身不需要网络。
+`external/LC-ArgParser` 子仓库；测试依赖的 GoogleTest 来自
+`external/googletest` 子仓库，reproc 来自 `external/reproc` 子仓库：克隆时带
+`--recursive`，已有检出里跑一次 `git submodule update --init`；configure 本身
+不需要网络。
 
 装进系统有现成脚本：`tools/install.py` 按宿主挑 release 预设（没有 OpenSSL 时挑
 不带 OpenSSL 的那份），`external/LC-ArgParser` 是空的就先拉取，然后在
 `build/<预设>` 里增量构建，最后才问要不要安装。它用 `-DBUILD_TESTING=OFF`
-配置，也不拉取 GoogleTest，安装程序时不会引入测试框架：
+配置，也不拉取测试依赖，安装程序时不会引入测试框架：
 
 ```sh
 ./tools/install.py            # 装到 /usr/local

@@ -2,19 +2,19 @@
 // Copyright (C) 2026 Lawrence Charland
 // Assisted by DeepSeek.
 //
-// Shared plumbing for the black-box suites. Every case runs the program in a
-// fresh child process: `dpf_instance::ins()` scans the provider directories
+// Shared plumbing for the black-box suites. Every case runs the built program in
+// a fresh child process: `dpf_instance::ins()` scans the provider directories
 // once per process, and a hung case has to be killable, so one process per
 // case is a requirement, not a convenience.
 //
 // test_instance owns the scratch directory and spawns those children. The
-// assertion and reporting layer is GoogleTest (test_main.cpp sets the program
-// path before any fixture constructs a test_instance).
+// assertion and reporting layer is GoogleTest.
 
 #ifndef TSUBAKI_TESTS_HARNESS_HPP
 #define TSUBAKI_TESTS_HARNESS_HPP
 
 #include <filesystem>
+#include <initializer_list>
 #include <iosfwd>
 #include <optional>
 #include <string>
@@ -37,6 +37,14 @@ struct run_result
 
 // `rc=0 out=... err=...`, the empty streams left out.
 std::ostream &operator<<(std::ostream &os, const run_result &result);
+
+// Whether every `# Name: value` field matches; the run form also checks rc.
+bool report_matches(
+    const run_result &result, int rc,
+    std::initializer_list<std::pair<const char *, const char *>> fields);
+bool report_matches(
+    const std::string &report,
+    std::initializer_list<std::pair<const char *, const char *>> fields);
 
 struct run_options
 {
@@ -68,25 +76,15 @@ struct arg
 
 // This process's own command line as UTF-8, whatever main() was handed.
 std::vector<std::string> command_line(int argc, char *argv[]);
-#if defined(_WIN32)
-std::vector<std::string> command_line(int argc, wchar_t *argv[]);
-#endif
 
-// The executable this process is; set once in main() and read by every
-// test_instance constructed afterwards.
-void set_program(const char *argv0);
-
-// One suite run: where the binary sits and the scratch directory (removed by
-// the destructor).
+// One suite run: the scratch directory (removed by the destructor).
 class test_instance
 {
   private:
-    // The binary this process is, and the scratch directory under the system
-    // one: both belong to the instance, not to any single case.
-    static std::filesystem::path self_path(const char *argv0);
+    // The scratch directory under the system one belongs to the instance, not
+    // to any single case.
     static std::filesystem::path make_root();
 
-    std::filesystem::path self_;
     std::filesystem::path root_;
     int runs_ = 0;
 
@@ -98,6 +96,7 @@ class test_instance
 
     const std::filesystem::path &root() const;
 
+    // Runs the built tsubaki binary with these arguments.
     run_result run(const std::vector<arg> &args, const run_options &opts = {});
     // Runs an arbitrary program, for the reference tools of the differential
     // suite. argv[0] is the program itself.

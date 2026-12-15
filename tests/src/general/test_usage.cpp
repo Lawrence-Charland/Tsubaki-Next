@@ -32,12 +32,11 @@ TEST_F(general_test, verify_use_algo)
                                tsubakit::pstr(file_a) + "\n");
     const auto r_header = test.verify({stale, "-o", "-"});
     auto r_forced = test.verify({stale, "-u", "sha256", "-o", "-"});
-    EXPECT_TRUE(r_header.rc == 2 &&
-                tsubakit::field(r_header.out, "Changed") == "1" &&
-                r_forced.rc == 0 &&
-                tsubakit::field(r_forced.out, "Changed") == "0" &&
-                tsubakit::field(r_forced.out, "Unsure") == "0" &&
-                tsubakit::field(r_forced.out, "Algorithm") == "sha256")
+    EXPECT_TRUE(tsubakit::report_matches(r_header, 2, {{"Changed", "1"}}) &&
+                tsubakit::report_matches(r_forced, 0,
+                                         {{"Changed", "0"},
+                                          {"Unsure", "0"},
+                                          {"Algorithm", "sha256"}}))
         << "-u overrides a stale Algorithm header | " << r_forced;
 
     const auto headerless = root / "headerless.txt";
@@ -48,9 +47,8 @@ TEST_F(general_test, verify_use_algo)
     const auto r_plain = test.verify({headerless, "-o", "-"});
     r_forced = test.verify({headerless, "-u", "sha256", "-o", "-"});
     EXPECT_TRUE(r_plain.rc == 64 &&
-                r_forced.rc == 0 &&
-                tsubakit::field(r_forced.out, "Changed") == "0" &&
-                tsubakit::field(r_forced.out, "Unsure") == "0" &&
+                tsubakit::report_matches(
+                    r_forced, 0, {{"Changed", "0"}, {"Unsure", "0"}}) &&
                 tsubakit::count_results(r_forced.out) == 2)
         << "a listing without an Algorithm header needs -u, which then "
            "verifies it | "
@@ -64,13 +62,14 @@ TEST_F(general_test, verify_use_algo)
 
     result = test.verify({manifest, "-u", "none", "-o", "-"});
     const auto none_lines = lines_starting_with(result.out, "<NONE> ");
-    EXPECT_TRUE(result.rc == 2 && none_lines.size() == 2 &&
-                tsubakit::field(result.out, "Algorithm") == "none" &&
-                tsubakit::field(result.out, "Not hashed") == "2" &&
-                tsubakit::field(result.out, "Hashed") == "0" &&
-                tsubakit::field(result.out, "Changed") == "0" &&
-                tsubakit::field(result.out, "Unsure") == "2" &&
-                tsubakit::field(result.out, "Errors") == "0")
+    EXPECT_TRUE(tsubakit::report_matches(result, 2,
+                                         {{"Algorithm", "none"},
+                                          {"Not hashed", "2"},
+                                          {"Hashed", "0"},
+                                          {"Changed", "0"},
+                                          {"Unsure", "2"},
+                                          {"Errors", "0"}}) &&
+                none_lines.size() == 2)
         << "-u none is accepted, hashes nothing, and leaves every path "
            "unsure | "
         << result;
@@ -100,9 +99,8 @@ TEST_F(general_test, verify_from_stream)
     in_cwd.stdin_data = manifest_text;
     in_cwd.cwd = cwd;
     result = test.verify({"-", "-u", "sha256"}, in_cwd);
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::field(result.out, "Changed") == "0" &&
-                tsubakit::field(result.out, "Unsure") == "0" &&
+    EXPECT_TRUE(tsubakit::report_matches(
+                    result, 0, {{"Changed", "0"}, {"Unsure", "0"}}) &&
                 tsubakit::contains(result.out, want) &&
                 std::filesystem::is_empty(cwd))
         << "a \"-\" manifest with -u is verified to stdout, writing no file | "
@@ -139,8 +137,7 @@ TEST_F(general_test, verify_from_fifo)
     const auto result = test.verify({fifo, "-u", "sha256", "-o", "-"}, slow);
     writer.join();
     const auto got = tsubakit::result_lines(result.out);
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::field(result.out, "Changed") == "0" &&
+    EXPECT_TRUE(tsubakit::report_matches(result, 0, {{"Changed", "0"}}) &&
                 got.size() == 1 && got.front() == want)
         << "a named pipe is read as a manifest instead of being refused | "
         << result << " want=" << want;
@@ -216,11 +213,9 @@ TEST_F(general_test, text_key)
     const auto r_flag =
         test.verify({manifest, "-K", key_crlf, "--text", "-o", "-"});
     const auto r_no_flag = test.verify({manifest, "-K", key_crlf, "-o", "-"});
-    EXPECT_TRUE(r_flag.rc == 0 &&
-                tsubakit::field(r_flag.out, "Changed") == "0" &&
-                tsubakit::field(r_flag.out, "Errors") == "0" &&
-                r_no_flag.rc == 2 &&
-                tsubakit::field(r_no_flag.out, "Changed") == "1")
+    EXPECT_TRUE(tsubakit::report_matches(
+                    r_flag, 0, {{"Changed", "0"}, {"Errors", "0"}}) &&
+                tsubakit::report_matches(r_no_flag, 2, {{"Changed", "1"}}))
         << "verify --text re-hashes with the folded key; without it the file "
            "reads as changed | "
         << r_flag;

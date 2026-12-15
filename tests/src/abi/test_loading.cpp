@@ -35,7 +35,7 @@ env_of(const std::filesystem::path &dir)
 
 TEST_F(abi_test, minimal_module)
 {
-    const auto staged = staging(test.root(), "minimal", {mods.at("plain")});
+    const auto staged = staging(test.root(), "minimal", {fixture("plain")});
     run_options with_env;
     with_env.env = env_of(staged);
 
@@ -63,7 +63,7 @@ TEST_F(abi_test, minimal_module)
 TEST_F(abi_test, key_switch)
 {
     const auto &root = test.root();
-    auto staged = staging(root, "unkeyed_false", {mods.at("unkeyed_false")});
+    auto staged = staging(root, "unkeyed_false", {fixture("unkeyed_false")});
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
@@ -72,7 +72,7 @@ TEST_F(abi_test, key_switch)
         << "is_keyed() returning false needs no checker to load | " << result;
 
     const auto file = tsubakit::write(root / "unkeyed.txt", "hello\n");
-    staged = staging(root, "laxness", {mods.at("laxness")});
+    staged = staging(root, "laxness", {fixture("laxness")});
     with_env.env = env_of(staged);
     result = test.sum({"laxness", file, "-k", "abcd"}, with_env);
     // The checker would reject every key; acceptance proves it was not called,
@@ -85,7 +85,7 @@ TEST_F(abi_test, key_switch)
 TEST_F(abi_test, keyed_module)
 {
     const auto &root = test.root();
-    auto staged = staging(root, "keyed_no_check", {mods.at("keyed_no_check")});
+    auto staged = staging(root, "keyed_no_check", {fixture("keyed_no_check")});
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
@@ -103,7 +103,7 @@ TEST_F(abi_test, keyed_module)
         << "the refused module is not reachable by name | " << result;
 
     const auto file = tsubakit::write(root / "keyed.txt", "hello\n");
-    staged = staging(root, "keyed", {mods.at("keyed")});
+    staged = staging(root, "keyed", {fixture("keyed")});
     with_env.env = env_of(staged);
     result = test.run({"-a"}, with_env);
     const auto row = provider_row(result.out, "keyed");
@@ -127,7 +127,7 @@ TEST_F(abi_test, keyed_module)
 
 TEST_F(abi_test, abi_version)
 {
-    const auto staged = staging(test.root(), "old_abi", {mods.at("old_abi")});
+    const auto staged = staging(test.root(), "old_abi", {fixture("old_abi")});
     run_options with_env;
     with_env.env = env_of(staged);
     const auto result = test.run({"-a"}, with_env);
@@ -145,7 +145,7 @@ TEST_F(abi_test, abi_version)
 TEST_F(abi_test, builtin_shadow)
 {
     const auto &root = test.root();
-    const auto staged = staging(root, "shadow", {mods.at("shadow")});
+    const auto staged = staging(root, "shadow", {fixture("shadow")});
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
@@ -167,8 +167,8 @@ TEST_F(abi_test, scan)
 {
     const auto &root = test.root();
     const auto file = tsubakit::write(root / "dupe.txt", "hello\n");
-    const auto first = staging(root, "dupe_first", {mods.at("dupe_a")});
-    const auto second = staging(root, "dupe_second", {mods.at("dupe_b")});
+    const auto first = staging(root, "dupe_first", {fixture("dupe_a")});
+    const auto second = staging(root, "dupe_second", {fixture("dupe_b")});
 
     run_options with_env;
     with_env.env = env_for({first, second});
@@ -185,11 +185,11 @@ TEST_F(abi_test, scan)
     const auto staged = root / "load" / "extensions";
     std::filesystem::create_directories(staged);
     const auto keep = std::filesystem::copy_options::overwrite_existing;
-    std::filesystem::copy_file(mods.at("plain"), staged / module_file("plain"),
+    std::filesystem::copy_file(fixture("plain"), staged / module_file("plain"),
                                keep);
     // The listing is keyed by provider name, so the uppercase copy has to be a
     // module with a name of its own to stay visible.
-    std::filesystem::copy_file(mods.at("alt"), staged / ("x" + upper(ext)),
+    std::filesystem::copy_file(fixture("alt"), staged / ("x" + upper(ext)),
                                keep);
     with_env.env = env_of(staged);
     result = test.run({"-a"}, with_env);
@@ -205,7 +205,7 @@ TEST_F(abi_test, scan)
     const auto dotted = root / "load" / "dotted";
     std::filesystem::create_directories(dotted);
     std::filesystem::copy_file(
-        mods.at("plain"), dotted / ("libx" + std::string(ext) + ".1"), keep);
+        fixture("plain"), dotted / ("libx" + std::string(ext) + ".1"), keep);
     with_env.env = env_of(dotted);
     result = test.run({"-a"}, with_env);
     const auto dotted_count = loaded_count(result.out);
@@ -216,7 +216,7 @@ TEST_F(abi_test, scan)
     const auto garbage = root / "load" / "garbage";
     std::filesystem::create_directories(garbage);
     tsubakit::write(garbage / module_file("garbage"), "not an object file\n");
-    std::filesystem::copy_file(mods.at("plain"), garbage / module_file("plain"),
+    std::filesystem::copy_file(fixture("plain"), garbage / module_file("plain"),
                                keep);
     with_env.env = env_of(garbage);
     result = test.run({"-a"}, with_env);
@@ -224,7 +224,7 @@ TEST_F(abi_test, scan)
     EXPECT_TRUE(result.rc == 0 && garbage_count && *garbage_count == 1)
         << "a " << ext << " that is not loadable is skipped | " << result;
 
-    const auto minimal = staging(root, "minimal", {mods.at("plain")});
+    const auto minimal = staging(root, "minimal", {fixture("plain")});
     with_env.env = env_for({root / "no-such-dir", minimal});
     result = test.run({"-a"}, with_env);
     const auto minimal_count = loaded_count(result.out);

@@ -16,7 +16,7 @@ namespace tsubakit::abi
 TEST_F(abi_test, argument_trio)
 {
     const auto &root = test.root();
-    auto staged = staging(root, "args_false", {mods.at("args_false")});
+    auto staged = staging(root, "args_false", {fixture("args_false")});
     run_options with_env;
     with_env.env = env_for({staged});
     auto result = test.run({"-a"}, with_env);
@@ -28,8 +28,8 @@ TEST_F(abi_test, argument_trio)
     {
         const auto dir =
             staging(root, label,
-                    {label == "args_no_script" ? mods.at("args_no_script")
-                                               : mods.at("args_no_take")});
+                    {label == "args_no_script" ? fixture("args_no_script")
+                                               : fixture("args_no_take")});
         run_options env;
         env.env = env_for({dir});
         return std::make_pair(test.run({"-a"}, env),
@@ -60,7 +60,7 @@ TEST_F(abi_test, argument_trio)
 TEST_F(abi_test, algo_output)
 {
     const auto &root = test.root();
-    auto staged = staging(root, "info", {mods.at("info")});
+    auto staged = staging(root, "info", {fixture("info")});
     run_options with_env;
     with_env.env = env_for({staged});
     auto result = test.run({"algo", "info"}, with_env);
@@ -72,7 +72,7 @@ TEST_F(abi_test, algo_output)
         << "algo info is printed verbatim under tsubaki's Source line | "
         << result;
 
-    staged = staging(root, "args_bad", {mods.at("args_bad")});
+    staged = staging(root, "args_bad", {fixture("args_bad")});
     with_env.env = env_for({staged});
     result = test.run({"algo", "args_bad"}, with_env);
     EXPECT_TRUE(result.rc == 0 &&
@@ -81,7 +81,7 @@ TEST_F(abi_test, algo_output)
                                    "{\n"))
         << "algo prints a broken script without parsing it | " << result;
 
-    staged = staging(root, "args", {mods.at("args")});
+    staged = staging(root, "args", {fixture("args")});
     with_env.env = env_for({staged});
     result = test.run({"-a"}, with_env);
     const auto row = provider_row(result.out, "args");
@@ -94,7 +94,7 @@ TEST_F(abi_test, argument_handling)
 {
     const auto &root = test.root();
     const auto file = tsubakit::write(root / "args.txt", "hello\n");
-    auto staged = staging(root, "args", {mods.at("args")});
+    auto staged = staging(root, "args", {fixture("args")});
     run_options with_env;
     with_env.env = env_for({staged});
 
@@ -113,7 +113,7 @@ TEST_F(abi_test, argument_handling)
     tsubakit::write(listing, tsubakit::read_file(listing) +
                                  "# Argument: '-L'\n# Argument: '128'\n");
     result = test.verify({listing, "-o", "-"}, with_env);
-    EXPECT_TRUE(result.rc == 0 && tsubakit::field(result.out, "Changed") == "0")
+    EXPECT_TRUE(tsubakit::report_matches(result, 0, {{"Changed", "0"}}))
         << "Argument headers replay the provider's parameters in file order | "
         << result;
 
@@ -126,19 +126,19 @@ TEST_F(abi_test, argument_handling)
         << "the declared maximum is enforced before take_args runs | "
         << result;
 
-    staged = staging(root, "args_reject", {mods.at("args_reject")});
+    staged = staging(root, "args_reject", {fixture("args_reject")});
     with_env.env = env_for({staged});
     result = test.sum({"args_reject", file, "-L", "5"}, with_env);
     EXPECT_TRUE(result.rc == 64 && result.out.empty())
         << "a message from take_args becomes the error, status 64 | " << result;
 
-    staged = staging(root, "args_bad_script", {mods.at("args_bad")});
+    staged = staging(root, "args_bad_script", {fixture("args_bad")});
     with_env.env = env_for({staged});
     result = test.sum({"args_bad", file}, with_env);
     EXPECT_TRUE(result.rc == 70)
         << "a script the library cannot parse is fatal, status 70 | " << result;
 
-    staged = staging(root, "args_null_script", {mods.at("args_null")});
+    staged = staging(root, "args_null_script", {fixture("args_null_script")});
     with_env.env = env_for({staged});
     result = test.sum({"args_null_script", file}, with_env);
     const auto r_algo = test.run({"algo", "args_null_script"}, with_env);

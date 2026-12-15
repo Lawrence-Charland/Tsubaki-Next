@@ -47,9 +47,8 @@ namespace tsubakit::general
 TEST_F(manifest_test, line_format)
 {
     auto result = test.verify({marked, "-o", "-"});
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::field(result.out, "Changed") == "0" &&
-                tsubakit::field(result.out, "Failed") == "0" &&
+    EXPECT_TRUE(tsubakit::report_matches(
+                    result, 0, {{"Changed", "0"}, {"Failed", "0"}}) &&
                 tsubakit::contains(result.out, text_digest + "  " +
                                                      tsubakit::pstr(target) +
                                                      "\n"))
@@ -88,8 +87,8 @@ TEST_F(manifest_test, line_format)
         const auto spaced = fx / ("space-" + label + ".txt");
         tsubakit::write(spaced, "# Algorithm: sha256\n" + text + "\n");
         const auto r = test.verify({spaced, "-o", "-"});
-        if (!(r.rc == 0 && tsubakit::field(r.out, "Failed") == "0" &&
-              tsubakit::field(r.out, "Changed") == "0"))
+        if (!tsubakit::report_matches(
+                r, 0, {{"Failed", "0"}, {"Changed", "0"}}))
             broken += (broken.empty() ? "" : "; ") + label + ": rc=" +
                       std::to_string(r.rc) + " err=" + r.err;
     }
@@ -102,7 +101,7 @@ TEST_F(manifest_test, line_format)
     tsubakit::write(bad_escape,
                     "# Algorithm: sha256\n\\" + text_digest + "  a\\q.txt\n");
     const auto r_bad = test.verify({bad_escape, "-o", "-"});
-    EXPECT_TRUE(r_bad.rc == 1 && tsubakit::field(r_bad.out, "Errors") == "1")
+    EXPECT_TRUE(tsubakit::report_matches(r_bad, 1, {{"Errors", "1"}}))
         << "an escape sequence coreutils does not define makes the line "
            "invalid | "
         << r_bad;
@@ -116,7 +115,7 @@ TEST_F(manifest_test, line_format)
         if (tsubakit::starts_with(line, "# Argument:"))
             one_line = tsubakit::ends_with(line, " arg");
     EXPECT_TRUE(r_record.rc == 1 &&
-                tsubakit::field(recorded_text, "Errors") == "1" &&
+                tsubakit::report_matches(recorded_text, {{"Errors", "1"}}) &&
                 count_of(recorded_text, "# Argument:") == 1 && one_line)
         << "an -r value with spaces stays one # Argument: line | "
         << recorded_text << " err=" << r_record.err;
@@ -170,8 +169,8 @@ TEST_F(manifest_test, escaped_names)
     const auto got_odd = sorted(body_lines(read_text(odd_manifest)));
     const auto got_refeed = sorted(body_lines(r_odd_refeed.out));
     EXPECT_TRUE(r_odd.rc == 0 && got_odd == want_odd &&
-                r_odd_refeed.rc == 0 && got_refeed == want_odd &&
-                tsubakit::field(r_odd_refeed.out, "Failed") == "0")
+                got_refeed == want_odd &&
+                tsubakit::report_matches(r_odd_refeed, 0, {{"Failed", "0"}}))
         << "a name coreutils would escape is written escaped, and reads back "
            "unchanged | "
         << tsubakit::join(got_odd, " | ") << " / "
@@ -218,9 +217,9 @@ TEST_F(manifest_test, whitespace_names)
     EXPECT_TRUE(r_spaced.rc == 0 && got_spaced == want_spaced &&
                 r_spaced_refeed.rc == 0 &&
                 got_spaced_refeed == want_spaced &&
-                r_spaced_verify.rc == 0 &&
-                tsubakit::field(r_spaced_verify.out, "Failed") == "0" &&
-                tsubakit::field(r_spaced_verify.out, "Changed") == "0")
+                tsubakit::report_matches(
+                    r_spaced_verify, 0,
+                    {{"Failed", "0"}, {"Changed", "0"}}))
         << "leading and trailing spaces in a name are part of the path, and a "
            "carriage return is escaped | "
         << r_spaced_verify;
@@ -237,12 +236,10 @@ TEST_F(manifest_test, whitespace_names)
     run_options in_fx2;
     in_fx2.cwd = fx;
     const auto r_star_only = test.verify({star_only, "-o", "-"}, in_fx2);
-    EXPECT_TRUE(r_lead.rc == 0 &&
-                tsubakit::field(r_lead.out, "Hashed") == "1" &&
-                tsubakit::field(r_lead.out, "Failed") == "0" &&
-                r_star_only.rc == 0 &&
-                tsubakit::field(r_star_only.out, "Hashed") == "1" &&
-                tsubakit::field(r_star_only.out, "Failed") == "0")
+    EXPECT_TRUE(tsubakit::report_matches(
+                    r_lead, 0, {{"Hashed", "1"}, {"Failed", "0"}}) &&
+                tsubakit::report_matches(
+                    r_star_only, 0, {{"Hashed", "1"}, {"Failed", "0"}}))
         << "an extra space stays in the name, and a lone * after one space is "
            "a name | "
         << r_lead << " | " << r_star_only;

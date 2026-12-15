@@ -2,16 +2,13 @@
 // Copyright (C) 2026 Lawrence Charland
 // Assisted by DeepSeek.
 //
-// Entry point for the black-box suites. Two roles:
+// Entry point for the black-box suites:
 //
 //   tsubaki-tests [general|abi|differential|all] [GoogleTest flags...]
 //       runs the tests through GoogleTest; the suite word maps to a filter
-//   tsubaki-tests --run <tsubaki arguments...>
-//       the child every case spawns: calls the program's own entry point
 //
 // Exit status: 0 = everything passed, 1 = a failure, 2 = nothing could run.
 
-#include "core_functions.hpp"
 #include "test_harness.hpp"
 
 #include <gtest/gtest.h>
@@ -55,26 +52,9 @@ bool known_suite(const std::string &suite)
 }
 } // namespace
 
-#if defined(_WIN32)
-int wmain(int argc, wchar_t **argv)
-#else
 int main(int argc, char **argv)
-#endif
 {
     const std::vector<std::string> args = tsubakit::command_line(argc, argv);
-
-    // `--run` is the boundary between the two roles: everything after it is
-    // the program's own command line and has to reach tsubaki_entrance()
-    // untouched, so it is split off before GoogleTest sees anything.
-    if (args.size() >= 2 && args[1] == "--run")
-    {
-        std::vector<std::string> program_args{args[0] + " --run"};
-        program_args.insert(program_args.end(), args.begin() + 2, args.end());
-        return tsubaki::tsubaki_entrance(program_args, std::cin, std::cout,
-                                         std::cerr, std::clog);
-    }
-
-    tsubakit::set_program(args.empty() ? "" : args[0].c_str());
 
     std::vector<std::string> gtest_args;
     if (!args.empty())

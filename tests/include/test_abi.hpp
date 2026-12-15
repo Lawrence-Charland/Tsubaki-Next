@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Lawrence Charland
 // Assisted by DeepSeek.
 //
-// Suite-internal helpers for the provider ABI cases: the module source blocks,
-// the compiler wrapper and the small parsers for `-a` output.
+// Suite-internal helpers for the provider ABI cases: the prebuilt fixture
+// modules and the small parsers for `-a` output.
 
 #ifndef TSUBAKI_TESTS_ABI_HPP
 #define TSUBAKI_TESTS_ABI_HPP
@@ -14,10 +14,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
-#include <map>
-#include <memory>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -27,15 +24,7 @@
 class abi_test : public ::testing::Test
 {
   protected:
-    static void SetUpTestSuite();
-    static void TearDownTestSuite();
-    void SetUp() override;
-
     tsubakit::test_instance test;
-    static std::map<std::string, std::filesystem::path> mods;
-    static std::string build_failure;
-    static bool compiler_missing;
-    static std::unique_ptr<tsubakit::test_instance> build_test;
 };
 
 namespace tsubakit::abi
@@ -50,30 +39,10 @@ inline constexpr char path_separator = ':';
 inline constexpr bool windows = false;
 #endif
 
-// The argument script the `args` modules declare.
-inline constexpr const char *args_script =
-    "{ entry_name = lev; entry_type = option; short_name = L; "
-    "max_value_count = 1; min_value_count = 1; }";
+// The prebuilt module for one fixture name; the file stem is the module name.
+std::filesystem::path fixture(const std::string &name);
 
-// The five constants are data, so a module is a list of definitions; the
-// version block comes first in every generated module.
-std::string block_abi_version(int version);
-std::string block_name(const std::string &name);
-std::string block_is_keyed(bool value);
-std::string block_check_key(int length);
-std::string block_algo_info(const std::string &text);
-std::string block_need_args(bool value);
-std::string block_arg_def(const std::optional<std::string> &script);
-std::string block_take_args(const std::string &message = {});
-// A digest that only proves the file could be opened.
-std::string block_digest(const std::string &digest);
-// The digest carries the key length, so a byte string is visible.
-std::string block_digest_key_length(const std::string &prefix);
-std::string module(const std::string &name,
-                   const std::vector<std::string> &blocks,
-                   int abi_version = TSUBAKI_ABI_VERSION);
-
-// The file name a module gets once built.
+// The file name a fixture module has.
 std::string module_file(const std::string &name);
 
 // Whether stderr is the single `DPF Error:` line a module that got past its
@@ -82,27 +51,6 @@ std::string module_file(const std::string &name);
 bool dpf_error_matches(const std::string &err, std::errc code,
                        const std::filesystem::path &module,
                        const std::string &why);
-
-class build_error : public std::runtime_error
-{
-  public:
-    explicit build_error(const std::string &what) : std::runtime_error(what) {}
-};
-
-class builder
-{
-  public:
-    builder(std::string compiler, std::filesystem::path outdir,
-            std::filesystem::path include);
-    std::filesystem::path build(test_instance &test,
-                                const std::string &filename,
-                                const std::string &source);
-
-  private:
-    std::string compiler_;
-    std::filesystem::path outdir_;
-    std::filesystem::path include_;
-};
 
 // One directory holding the modules a case should see.
 std::filesystem::path staging(const std::filesystem::path &root,

@@ -133,8 +133,7 @@ endif()
 
 # ---- tsubaki_core -----------------------------------------------------------
 #
-# The program without its entry point, so the suites link the same objects and
-# call tsubaki_entrance() themselves.
+# The program without its entry point; main.cpp calls tsubaki_entrance() from it.
 
 add_library(tsubaki_core OBJECT
     src/common/cmdline.cpp
@@ -229,14 +228,15 @@ endif()
 
 # On by default through include(CTest); pass -DBUILD_TESTING=OFF to build the
 # single release binary only. The tests use GoogleTest from the
-# external/googletest submodule, compiled directly into the test binary. A
-# TSUBAKI_NOSSL build has neither the built-in algorithms nor the OpenSSL the
-# suites compare against, so the target is left out instead of guarding every
-# case on the macro.
+# external/googletest submodule and reproc from external/reproc, compiled
+# directly into the test binary. A TSUBAKI_NOSSL build has neither the built-in
+# algorithms nor the OpenSSL the suites compare against, so the target is left
+# out instead of guarding every case on the macro.
 
 include(CTest)
 
 set(GOOGLETEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/googletest")
+set(REPROC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/reproc")
 
 if(TSUBAKI_NOSSL)
     message(STATUS "TSUBAKI_NOSSL: tsubaki-tests is not built")
@@ -245,6 +245,16 @@ elseif(BUILD_TESTING)
         message(FATAL_ERROR
             "external/googletest is not populated; run `git submodule update --init`.")
     endif()
+    if(NOT EXISTS "${REPROC_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR
+            "external/reproc is not populated; run `git submodule update --init`.")
+    endif()
+
+    set(REPROC_DEVELOP OFF CACHE BOOL "" FORCE)
+    set(REPROC_INSTALL OFF CACHE BOOL "" FORCE)
+    set(REPROC++ ON CACHE BOOL "" FORCE)
+    add_subdirectory(${REPROC_DIR} "${CMAKE_CURRENT_BINARY_DIR}/external/reproc"
+                     EXCLUDE_FROM_ALL)
 
     add_executable(tsubaki-tests
         ${GOOGLETEST_DIR}/googletest/src/gtest-all.cc
@@ -267,25 +277,44 @@ elseif(BUILD_TESTING)
         tests/src/abi/test_loading.cpp
         tests/src/abi/test_arguments.cpp
         tests/src/abi/test_digests.cpp
-        tests/src/abi/test_runner.cpp
 
         tests/src/test_differential.cpp)
 
-    target_link_libraries(tsubaki-tests PRIVATE tsubaki_core)
+    target_link_libraries(tsubaki-tests PRIVATE reproc++ OpenSSL::Crypto)
     target_include_directories(tsubaki-tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/include
         ${CMAKE_SOURCE_DIR}/tests/include
         ${GOOGLETEST_DIR}/googletest/include
         ${GOOGLETEST_DIR}/googletest)
 
-    # The ABI suite compiles fixture modules with this compiler at run time;
-    # they are loaded into the test binary, so it has to be the same one.
-    target_compile_definitions(tsubaki-tests PRIVATE
-        TSUBAKI_TEST_CXX="${CMAKE_CXX_COMPILER}"
-        TSUBAKI_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/include")
+    set(TSUBAKI_ABI_FIXTURE_DIR
+        "${CMAKE_CURRENT_BINARY_DIR}/tests/fixtures/abi")
+    set(TSUBAKI_ABI_FIXTURES
+        plain alt unkeyed_false laxness keyed keyed_no_check shadow old_abi
+        dupe_a dupe_b info args_false args_no_script args_no_take args_bad
+        args_null_script args_reject args fails wide)
+    set(TSUBAKI_ABI_FIXTURE_TARGETS)
+    foreach(_fixture IN LISTS TSUBAKI_ABI_FIXTURES)
+        set(_target "tsubaki-fixture-${_fixture}")
+        add_library(${_target} MODULE "tests/fixtures/abi/${_fixture}.cpp")
+        target_include_directories(${_target} PRIVATE
+            ${CMAKE_SOURCE_DIR}/include
+            ${CMAKE_SOURCE_DIR}/tests/fixtures/abi)
+        set_target_properties(${_target} PROPERTIES
+            PREFIX ""
+            OUTPUT_NAME "${_fixture}"
+            LIBRARY_OUTPUT_DIRECTORY "${TSUBAKI_ABI_FIXTURE_DIR}"
+            RUNTIME_OUTPUT_DIRECTORY "${TSUBAKI_ABI_FIXTURE_DIR}")
+        if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_link_options(${_target} PRIVATE -static)
+        endif()
+        list(APPEND TSUBAKI_ABI_FIXTURE_TARGETS ${_target})
+    endforeach()
+    add_dependencies(tsubaki-tests tsubaki ${TSUBAKI_ABI_FIXTURE_TARGETS})
 
-    if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_link_options(tsubaki-tests PRIVATE -municode)
-    endif()
+    target_compile_definitions(tsubaki-tests PRIVATE
+        TSUBAKI_BIN="$<TARGET_FILE:tsubaki>"
+        TSUBAKI_ABI_FIXTURE_DIR="${TSUBAKI_ABI_FIXTURE_DIR}")
 
     add_test(NAME general COMMAND tsubaki-tests general)
     add_test(NAME abi COMMAND tsubaki-tests abi)

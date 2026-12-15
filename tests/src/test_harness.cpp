@@ -5,12 +5,12 @@
 #include "test_harness.hpp"
 #include "test_utilities.hpp"
 
-#include <algorithm>
+#include <reproc++/reproc.hpp>
+
 #include <chrono>
 #include <cstdio>
-#include <cwchar>
 #include <string>
-#include <thread>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -20,136 +20,33 @@
 #endif
 #include <windows.h>
 #else
-#include <fcntl.h>
-#include <signal.h>
-#include <sys/stat.h>
-#include <sys/wait.h>
 #include <unistd.h>
-#if defined(__APPLE__)
-#include <mach-o/dyld.h>
 #endif
+
+#if !defined(TSUBAKI_BIN)
+#error "TSUBAKI_BIN must name the built tsubaki executable"
 #endif
 
 namespace tsubakit
 {
 namespace
 {
-std::string &program_argv0()
-{
-    static std::string value;
-    return value;
-}
-
 bool &incomplete_flag()
 {
     static bool value = false;
     return value;
 }
 
-#if defined(_WIN32)
-std::wstring widen(const std::string &text)
+bool report_fields_match(
+    const std::string &report,
+    std::initializer_list<std::pair<const char *, const char *>> fields)
 {
-    if (text.empty())
-        return {};
-    const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()),
-                                         nullptr, 0);
-    std::wstring wide(static_cast<size_t>(size), L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                        wide.data(), size);
-    return wide;
+    for (const auto &[name, want] : fields)
+        if (field(report, name) != want)
+            return false;
+    return true;
 }
-
-std::string narrow(const std::wstring &text)
-{
-    if (text.empty())
-        return {};
-    const int size = WideCharToMultiByte(CP_UTF8, 0, text.data(),
-                                         static_cast<int>(text.size()),
-                                         nullptr, 0, nullptr, nullptr);
-    std::string out(static_cast<size_t>(size), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()),
-                        out.data(), size, nullptr, nullptr);
-    return out;
-}
-
-std::wstring quote(const std::wstring &token)
-{
-    std::wstring out = L"\"";
-    size_t backslashes = 0;
-    for (const wchar_t c : token)
-    {
-        if (c == L'\\')
-        {
-            ++backslashes;
-            continue;
-        }
-        out.append(backslashes, L'\\');
-        if (c == L'"')
-            out.push_back(L'\\');
-        out.push_back(c);
-        backslashes = 0;
-    }
-    out.append(backslashes * 2, L'\\');
-    out.push_back(L'"');
-    return out;
-}
-
-// The inherited environment with the overrides applied.
-std::wstring environment_block(
-    const std::vector<std::pair<std::string, std::string>> &overrides)
-{
-    std::vector<std::wstring> entries;
-    if (wchar_t *block = GetEnvironmentStringsW())
-    {
-        for (const wchar_t *p = block; *p; p += std::wcslen(p) + 1)
-            entries.emplace_back(p);
-        FreeEnvironmentStringsW(block);
-    }
-    for (const auto &[name, value] : overrides)
-    {
-        const std::wstring prefix = widen(name) + L"=";
-        entries.erase(std::remove_if(entries.begin(), entries.end(),
-                                     [&](const std::wstring &entry) {
-                                         return entry.rfind(prefix, 0) == 0;
-                                     }),
-                      entries.end());
-        entries.push_back(prefix + widen(value));
-    }
-    std::wstring block;
-    for (const auto &entry : entries)
-    {
-        block += entry;
-        block.push_back(L'\0');
-    }
-    block.push_back(L'\0');
-    return block;
-}
-
-HANDLE open_for_child(const std::filesystem::path &path, bool read)
-{
-    SECURITY_ATTRIBUTES inherit{};
-    inherit.nLength = sizeof inherit;
-    inherit.bInheritHandle = TRUE;
-    return CreateFileW(path.wstring().c_str(),
-                       read ? GENERIC_READ : GENERIC_WRITE,
-                       FILE_SHARE_READ | FILE_SHARE_WRITE, &inherit,
-                       read ? OPEN_EXISTING : CREATE_ALWAYS,
-                       FILE_ATTRIBUTE_NORMAL, nullptr);
-}
-#else
-void close_fd(int fd)
-{
-    if (fd >= 0)
-        ::close(fd);
-}
-#endif
 } // namespace
-
-void set_program(const char *argv0)
-{
-    program_argv0() = argv0 ? argv0 : "";
-}
 
 void mark_incomplete()
 {
@@ -159,44 +56,6 @@ void mark_incomplete()
 bool test_incomplete()
 {
     return incomplete_flag();
-}
-
-std::filesystem::path test_instance::self_path(const char *argv0)
-{
-#if defined(_WIN32)
-    std::wstring buffer(MAX_PATH, L'\0');
-    for (;;)
-    {
-        const DWORD written = GetModuleFileNameW(
-            nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
-        if (written == 0)
-            return {};
-        if (written < buffer.size())
-        {
-            buffer.resize(written);
-            return std::filesystem::path(buffer);
-        }
-        buffer.resize(buffer.size() * 2);
-    }
-#elif defined(__linux__)
-    std::string buffer(4096, '\0');
-    const ssize_t written =
-        ::readlink("/proc/self/exe", buffer.data(), buffer.size());
-    if (written > 0)
-    {
-        buffer.resize(static_cast<size_t>(written));
-        return std::filesystem::path(buffer);
-    }
-    return std::filesystem::canonical(argv0);
-#elif defined(__APPLE__)
-    uint32_t size = 0;
-    _NSGetExecutablePath(nullptr, &size);
-    std::string buffer(size, '\0');
-    _NSGetExecutablePath(buffer.data(), &size);
-    return std::filesystem::weakly_canonical(std::filesystem::path(buffer));
-#else
-    return std::filesystem::canonical(argv0);
-#endif
 }
 
 std::filesystem::path test_instance::make_root()
@@ -222,19 +81,7 @@ std::vector<std::string> command_line(int argc, char **argv)
     return std::vector<std::string>(argv, argv + argc);
 }
 
-#if defined(_WIN32)
-std::vector<std::string> command_line(int argc, wchar_t **argv)
-{
-    std::vector<std::string> line;
-    line.reserve(static_cast<size_t>(argc));
-    for (int i = 0; i < argc; ++i)
-        line.push_back(narrow(argv[i]));
-    return line;
-}
-#endif
-
-test_instance::test_instance()
-    : self_(self_path(program_argv0().c_str())), root_(make_root())
+test_instance::test_instance() : root_(make_root())
 {
 }
 
@@ -252,7 +99,7 @@ const std::filesystem::path &test_instance::root() const
 run_result test_instance::run(const std::vector<arg> &args,
                               const run_options &opts)
 {
-    std::vector<arg> argv{self_.string(), "--run"};
+    std::vector<arg> argv{arg(TSUBAKI_BIN)};
     argv.insert(argv.end(), args.begin(), args.end());
     return process(argv, opts);
 }
@@ -260,10 +107,7 @@ run_result test_instance::run(const std::vector<arg> &args,
 run_result test_instance::process(const std::vector<arg> &argv,
                                   const run_options &opts)
 {
-    std::vector<std::string> argv_text;
-    argv_text.reserve(argv.size());
-    for (const auto &token : argv)
-        argv_text.push_back(token.text);
+    run_result result;
     const auto dir = root_ / ("run-" + std::to_string(++runs_));
     std::filesystem::create_directories(dir);
     const auto in_path = dir / "stdin";
@@ -272,146 +116,59 @@ run_result test_instance::process(const std::vector<arg> &argv,
     if (opts.stdin_data)
         write(in_path, *opts.stdin_data);
 
-#if defined(_WIN32)
-    const HANDLE in_handle =
-        open_for_child(opts.stdin_data ? in_path : L"NUL", true);
-    const HANDLE out_handle = open_for_child(out_path, false);
-    const HANDLE err_handle = open_for_child(err_path, false);
+    std::vector<std::string> argv_text;
+    argv_text.reserve(argv.size());
+    for (const auto &token : argv)
+        argv_text.push_back(token.text);
 
-    STARTUPINFOW startup{};
-    startup.cb = sizeof startup;
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = in_handle;
-    startup.hStdOutput = out_handle;
-    startup.hStdError = err_handle;
+    const std::string in_text = in_path.string();
+    const std::string out_text = out_path.string();
+    const std::string err_text = err_path.string();
+    const std::string cwd_text =
+        opts.cwd ? opts.cwd->string() : std::string{};
 
-    std::wstring command;
-    for (const auto &token : argv_text)
-    {
-        if (!command.empty())
-            command.push_back(L' ');
-        command += quote(widen(token));
-    }
-    std::wstring command_buffer = command;
-    const std::wstring block = environment_block(opts.env);
+    reproc::options options;
+    options.env.extra = opts.env;
+    if (!cwd_text.empty())
+        options.working_directory = cwd_text.c_str();
+    if (opts.stdin_data)
+        options.redirect.in.path = in_text.c_str();
+    else
+        options.redirect.in.type = reproc::redirect::discard;
+    options.redirect.out.path = out_text.c_str();
+    options.redirect.err.path = err_text.c_str();
 
-    PROCESS_INFORMATION process{};
-    const BOOL started =
-        CreateProcessW(nullptr, command_buffer.data(), nullptr, nullptr, TRUE,
-                       CREATE_UNICODE_ENVIRONMENT,
-                       const_cast<wchar_t *>(block.c_str()),
-                       opts.cwd ? opts.cwd->wstring().c_str() : nullptr,
-                       &startup, &process);
-    CloseHandle(in_handle);
-    CloseHandle(out_handle);
-    CloseHandle(err_handle);
-
-    run_result result;
-    if (!started)
+    reproc::process child;
+    const std::error_code start_error = child.start(argv_text, options);
+    if (start_error)
     {
         result.rc = 127;
-        result.err = "could not start the child process";
+        result.err = "could not start the child process: " +
+                     start_error.message();
         return result;
     }
-    const DWORD wait_ms =
-        opts.timeout_ms > 0 ? static_cast<DWORD>(opts.timeout_ms) : INFINITE;
-    const DWORD waited = WaitForSingleObject(process.hProcess, wait_ms);
-    if (waited == WAIT_TIMEOUT)
+
+    const reproc::milliseconds wait_for =
+        opts.timeout_ms > 0 ? reproc::milliseconds(opts.timeout_ms)
+                            : reproc::infinite;
+    auto [status, wait_error] = child.wait(wait_for);
+    if (wait_error == std::errc::timed_out)
     {
-        TerminateProcess(process.hProcess, 124);
-        WaitForSingleObject(process.hProcess, INFINITE);
+        child.kill();
+        child.wait(reproc::infinite);
         result.rc = 124;
     }
-    else
+    else if (wait_error)
     {
-        DWORD code = 127;
-        GetExitCodeProcess(process.hProcess, &code);
-        result.rc = static_cast<int>(code);
-    }
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-#else
-    const int in_fd = ::open(opts.stdin_data ? in_path.c_str() : "/dev/null",
-                             O_RDONLY);
-    const int out_fd =
-        ::open(out_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    const int err_fd =
-        ::open(err_path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
-
-    run_result result;
-    if (in_fd < 0 || out_fd < 0 || err_fd < 0)
-    {
-        close_fd(in_fd);
-        close_fd(out_fd);
-        close_fd(err_fd);
         result.rc = 127;
-        result.err = "could not open the capture files";
+        result.err = "could not wait for the child process: " +
+                     wait_error.message();
         return result;
     }
-
-    const pid_t pid = ::fork();
-    if (pid == 0)
-    {
-        if (opts.cwd && ::chdir(opts.cwd->c_str()) != 0)
-            ::_exit(127);
-        for (const auto &[name, value] : opts.env)
-            ::setenv(name.c_str(), value.c_str(), 1);
-        ::dup2(in_fd, 0);
-        ::dup2(out_fd, 1);
-        ::dup2(err_fd, 2);
-        close_fd(in_fd);
-        close_fd(out_fd);
-        close_fd(err_fd);
-        std::vector<std::string> argv_copy = argv_text;
-        std::vector<char *> argv_chars;
-        for (auto &token : argv_copy)
-            argv_chars.push_back(token.data());
-        argv_chars.push_back(nullptr);
-        ::execvp(argv_chars[0], argv_chars.data());
-        ::_exit(127);
-    }
-    close_fd(in_fd);
-    close_fd(out_fd);
-    close_fd(err_fd);
-    if (pid < 0)
-    {
-        result.rc = 127;
-        result.err = "could not fork";
-        return result;
-    }
-
-    int status = 0;
-    bool timed_out = false;
-    if (opts.timeout_ms <= 0)
-        ::waitpid(pid, &status, 0);
     else
     {
-        const auto deadline = std::chrono::steady_clock::now() +
-                              std::chrono::milliseconds(opts.timeout_ms);
-        for (;;)
-        {
-            const pid_t reaped = ::waitpid(pid, &status, WNOHANG);
-            if (reaped != 0)
-                break;
-            if (std::chrono::steady_clock::now() >= deadline)
-            {
-                ::kill(pid, SIGKILL);
-                ::waitpid(pid, &status, 0);
-                timed_out = true;
-                break;
-            }
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
+        result.rc = status;
     }
-    if (timed_out)
-        result.rc = 124;
-    else if (WIFEXITED(status))
-        result.rc = WEXITSTATUS(status);
-    else if (WIFSIGNALED(status))
-        result.rc = 128 + WTERMSIG(status);
-    else
-        result.rc = 127;
-#endif
 
     result.out = read_file(out_path);
     result.err = read_file(err_path);
@@ -450,6 +207,20 @@ std::ostream &operator<<(std::ostream &os, const run_result &result)
     if (!result.err.empty())
         os << " err=" << result.err;
     return os;
+}
+
+bool report_matches(
+    const run_result &result, int rc,
+    std::initializer_list<std::pair<const char *, const char *>> fields)
+{
+    return result.rc == rc && report_fields_match(result.out, fields);
+}
+
+bool report_matches(
+    const std::string &report,
+    std::initializer_list<std::pair<const char *, const char *>> fields)
+{
+    return report_fields_match(report, fields);
 }
 
 } // namespace tsubakit

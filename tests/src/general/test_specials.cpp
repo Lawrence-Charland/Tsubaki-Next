@@ -32,8 +32,8 @@ TEST_F(general_test, special_files)
     run_options slow;
     slow.timeout_ms = 10000;
     auto result = test.sum({"sha256", fx}, slow);
-    EXPECT_TRUE(result.rc == 0 && tsubakit::count_results(result.out) == 2 &&
-                tsubakit::field(result.out, "Errors") == "0" &&
+    EXPECT_TRUE(tsubakit::report_matches(result, 0, {{"Errors", "0"}}) &&
+                tsubakit::count_results(result.out) == 2 &&
                 !tsubakit::contains(result.out, "pipe"))
         << "a walk yields regular files only: a FIFO and a link to it are "
            "skipped without blocking | "

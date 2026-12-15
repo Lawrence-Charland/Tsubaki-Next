@@ -49,12 +49,12 @@ TEST_F(general_test, basic_checksums)
         << result;
 
     const auto empty_run = test.sum({"sha256"});
-    EXPECT_TRUE(empty_run.rc == 0 &&
-                tsubakit::field(empty_run.out, "Processed") == "0" &&
-                tsubakit::field(empty_run.out, "Hashed") == "0" &&
-                tsubakit::field(empty_run.out, "Failed") == "0" &&
-                tsubakit::field(empty_run.out, "Not hashed") == "0" &&
-                tsubakit::field(empty_run.out, "Errors") == "0")
+    EXPECT_TRUE(tsubakit::report_matches(empty_run, 0,
+                                         {{"Processed", "0"},
+                                          {"Hashed", "0"},
+                                          {"Failed", "0"},
+                                          {"Not hashed", "0"},
+                                          {"Errors", "0"}}))
         << "empty input: all four counters 0, exit 0 | " << empty_run;
 }
 
@@ -81,9 +81,9 @@ TEST_F(general_test, list_round_trips)
     tsubakit::write(keep, tsubakit::digest(file_a) + " " +
                               tsubakit::pstr(file_a) + "\n");
     auto result = test.sum({"sha256", "-l", keep});
-    EXPECT_TRUE(
-        result.rc == 0 && tsubakit::field(result.out, "Processed") == "0" &&
-        tsubakit::contains(result.out, "# Kept: " + tsubakit::pstr(file_a)))
+    EXPECT_TRUE(tsubakit::report_matches(result, 0, {{"Processed", "0"}}) &&
+                tsubakit::contains(result.out,
+                                   "# Kept: " + tsubakit::pstr(file_a)))
         << "<checksum> <path> line only prints # Kept: and stays out of the "
            "counts | "
         << result;
@@ -114,7 +114,7 @@ TEST_F(general_test, list_round_trips)
     for (int round = 0; round < 40 && adjacent; ++round)
     {
         const auto r = test.sum({"sha256", "-l", adjacent_list, "-t", "8"});
-        adjacent = r.rc == 0 && tsubakit::field(r.out, "Hashed") == "100" &&
+        adjacent = tsubakit::report_matches(r, 0, {{"Hashed", "100"}}) &&
                    count_of(r.out, pair) == 1;
         if (!adjacent)
             why = " round=" + std::to_string(round) +
@@ -135,7 +135,7 @@ TEST_F(general_test, list_round_trips)
     const auto r_direct = test.sum({"sha256", fx_none});
     EXPECT_TRUE(sorted(tsubakit::result_lines(r_refeed.out)) ==
                     sorted(tsubakit::result_lines(r_direct.out)) &&
-                tsubakit::field(r_refeed.out, "Hashed") == "2")
+                tsubakit::report_matches(r_refeed.out, {{"Hashed", "2"}}))
         << "a <NONE> line is rehashed after being fed back, matching a direct "
            "run | "
         << r_refeed;
@@ -151,16 +151,15 @@ TEST_F(general_test, error_paths)
     tsubakit::write(dir_list, "<NONE> " + tsubakit::pstr(staged) + "\n");
 
     const auto r_dir = test.sum({"sha256", "-l", dir_list});
-    EXPECT_TRUE(r_dir.rc == 1 && tsubakit::field(r_dir.out, "Errors") == "1" &&
+    EXPECT_TRUE(tsubakit::report_matches(r_dir, 1, {{"Errors", "1"}}) &&
                 tsubakit::count_results(r_dir.out) == 0)
         << "a directory in a list: no output line, Errors 1, exit 1 | "
         << r_dir;
 
     const auto r_missing =
         test.sum({"sha256", tsubakit::pstr(root) + "/does-not-exist"});
-    EXPECT_TRUE(r_missing.rc == 1 &&
-                tsubakit::field(r_missing.out, "Errors") == "1" &&
-                tsubakit::field(r_missing.out, "Failed") == "0")
+    EXPECT_TRUE(tsubakit::report_matches(
+                    r_missing, 1, {{"Errors", "1"}, {"Failed", "0"}}))
         << "a missing path: Errors 1, Failed 0, exit 1 | " << r_missing;
 }
 
@@ -173,9 +172,9 @@ TEST_F(general_test, algorithms_and_streams)
     tsubakit::write(fx / "3.txt", "c\n");
     auto result = test.sum({"none", fx});
     const auto none_lines = lines_starting_with(result.out, "<NONE> ");
-    EXPECT_TRUE(result.rc == 0 && none_lines.size() == 3 &&
-                tsubakit::field(result.out, "Hashed") == "0" &&
-                tsubakit::field(result.out, "Not hashed") == "3")
+    EXPECT_TRUE(tsubakit::report_matches(
+                    result, 0, {{"Hashed", "0"}, {"Not hashed", "3"}}) &&
+                none_lines.size() == 3)
         << "none: every line is <NONE>, Hashed 0, Not hashed 3 | " << result;
 
     const auto fx_bad_list = root / "bad-list";
@@ -217,8 +216,8 @@ TEST_F(general_test, paths_and_report)
             continue;
         stray.push_back(line);
     }
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::field(result.out, "Algorithm") == "sha256" &&
+    EXPECT_TRUE(tsubakit::report_matches(result, 0,
+                                         {{"Algorithm", "sha256"}}) &&
                 stray.empty())
         << "the report block starts with # and carries the right Algorithm | "
         << "unexpected lines: " << (stray.empty() ? "" : stray.front());

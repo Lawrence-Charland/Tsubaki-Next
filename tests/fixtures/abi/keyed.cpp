@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// Copyright (C) 2026 Lawrence Charland
+
+#include "checksum.hpp"
+
+namespace tsubaki
+{
+extern "C"
+{
+const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
+const char *const tsubaki_provider_name = "keyed";
+const bool tsubaki_is_keyed = true;
+
+bool tsubaki_check_key(const char *, size_t length) noexcept
+{
+    return length == 4;
+}
+
+tsubaki_checksum_result tsubaki_checksum_file(const char *path,
+                                              const char *, size_t length) noexcept
+{
+    return tsubaki_test::key_length_digest(path, "0000abc3", length);
+}
+}
+}
