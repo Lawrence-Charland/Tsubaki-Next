@@ -165,6 +165,8 @@ TEST_F(abi_test, builtin_shadow)
 
 TEST_F(abi_test, scan)
 {
+    if (windows)
+        GTEST_SKIP() << "loading an invalid image blocks on a loader dialog";
     const auto &root = test.root();
     const auto file = tsubakit::write(root / "dupe.txt", "hello\n");
     const auto first = staging(root, "dupe_first", {fixture("dupe_a")});
