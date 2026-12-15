@@ -1,5 +1,6 @@
 #include "logger.hpp"
 #include "exit_codes.hpp"
+#include "utilities.hpp"
 
 #include <csignal>
 #include <cstdlib>
@@ -33,8 +34,8 @@ void logger::write(log_level level, const std::string &message) const
 #define GEN_LOG_LEVEL_BRANCH(name, color, str)                                 \
     if (enabled && level == log_level::name)                                   \
     {                                                                          \
-        std::cerr << '[' << sgr::color << str << sgr::reset << "] " << message \
-                  << '\n';                                                     \
+        osyncstream(std::cerr) << '[' << sgr::color << str << sgr::reset       \
+                               << "] " << message << '\n';                     \
         return;                                                                \
     }
     LOG_LEVEL_LIST(GEN_LOG_LEVEL_BRANCH)
