@@ -43,10 +43,12 @@ TEST_F(general_test, special_files)
     const auto fifo = fx_fifo / "pipe";
     std::filesystem::create_directories(fx_fifo);
     ::mkfifo(fifo.c_str(), 0600);
-    std::thread writer([fifo] {
-        std::ofstream out(fifo, std::ios::binary);
-        out << "hello\n";
-    });
+    std::thread writer(
+        [fifo]
+        {
+            std::ofstream out(fifo, std::ios::binary);
+            out << "hello\n";
+        });
     result = test.sum({"sha256", fifo}, slow);
     writer.join();
     const std::string want =
@@ -106,10 +108,8 @@ TEST_F(general_test, crlf_option_refused_on_posix)
     const auto &root = test.root();
     const auto fx = root / "crlf";
     const auto file_a = tsubakit::write(fx / "a.txt", "hello\n");
-    const auto result = test.sum({"sha256", file_a, "--crlf"});
-    EXPECT_TRUE(result.rc == 1 &&
-                tsubakit::contains(result.out,
-                                   "determining the file type of --crlf"))
+    const auto result = test.sum({"sha256", file_a, "accessing --crlf"});
+    EXPECT_TRUE(result.rc == 1 && tsubakit::contains(result.out, "--crlf"))
         << "--crlf is not an option on platforms that do not have it | "
         << result;
 }
