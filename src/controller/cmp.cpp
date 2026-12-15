@@ -47,8 +47,8 @@ struct cmp_entry
             if (!ifs_input.good())                                             \
             {                                                                  \
                 logger::ins().write(log_level::error,                          \
-                                    "Cannot read file list \"" + (SRC) +       \
-                                        "\".");                                \
+                                    "Cannot read file list \'" + (SRC) +       \
+                                        "\'.");                                \
                 return TSUBAKI_FILE_READ_FAILED;                               \
             }                                                                  \
             input = &ifs_input;                                                \
@@ -61,7 +61,7 @@ struct cmp_entry
             {                                                                  \
                 errors.emplace_back(                                           \
                     std::make_error_code(std::errc::invalid_argument),         \
-                    "empty checksum of \"" + from_fs_path(token->p) + "\"");   \
+                    "empty checksum of \'" + from_fs_path(token->p) + "\'");   \
                 continue;                                                      \
             }                                                                  \
             cmp_entry entry;                                                   \
@@ -72,8 +72,8 @@ struct cmp_entry
                 std::error_code ec;                                            \
                 auto c_p = canonical(entry.p, ec);                             \
                 if (ec)                                                        \
-                    errors.emplace_back(ec, "canonicalizing \"" +              \
-                                                entry.shown + "\"");           \
+                    errors.emplace_back(ec, "canonicalizing \'" +              \
+                                                entry.shown + "\'");           \
                 else                                                           \
                     entry.p = std::move(c_p);                                  \
             }                                                                  \
@@ -137,15 +137,15 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (!ofs_output.good())
                 {
                     logger::ins().write(log_level::error,
-                                        "Cannot write to \"" +
+                                        "Cannot write to \'" +
                                             from_fs_path(output_filepath) +
-                                            "\".");
+                                            "\'.");
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 output = &ofs_output;
                 logger::ins().write(log_level::info,
-                                    "The output file will be \"" +
-                                        from_fs_path(output_filepath) + "\".");
+                                    "The output file will be \'" +
+                                        from_fs_path(output_filepath) + "\'.");
             }
         }
         // Import the file lists
@@ -179,8 +179,8 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
                 {
                     logger::ins().write(
                         log_level::error,
-                        "\"" + from_fs_path(entries.at(i).p) +
-                            "\" appears in one side more than once with "
+                        "\'" + from_fs_path(entries.at(i).p) +
+                            "\' appears in one side more than once with "
                             "multiple checksums.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
@@ -195,8 +195,8 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
             logger::ins().write(
                 log_level::info,
                 "L = " + (L_src == "-" ? std::string("stdin") : L_src) +
-                    ", R = " +
-                    (R_src == "-" ? std::string("stdin") : R_src) + ".");
+                    ", R = " + (R_src == "-" ? std::string("stdin") : R_src) +
+                    ".");
         }
     }
     // Compare the imported lists

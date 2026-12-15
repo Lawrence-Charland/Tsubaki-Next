@@ -76,9 +76,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             api.set_algo(content.at(0));
             if (!api.ok())
             {
-                logger::ins().write(log_level::error, "Unknown algorithm: \"" +
+                logger::ins().write(log_level::error, "Unknown algorithm: \'" +
                                                           content.at(0) +
-                                                          "\".");
+                                                          "\'.");
                 return TSUBAKI_INVALID_OPERATION;
             }
             try
@@ -95,9 +95,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     }
                     logger::ins().write(
                         log_level::info,
-                        "The argument requirement belongs to \"" + api.name() +
-                            "\". You can try \"" + program + " algo " +
-                            api.name() + "\".");
+                        "The argument requirement belongs to \'" + api.name() +
+                            "\'. You can try \'" + program + " algo " +
+                            api.name() + "\'.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
@@ -129,8 +129,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     cmdline.entry(cmdline_entry::text).repetition)
                 {
                     logger::ins().write(log_level::warning,
-                                        "\"" + api.name() +
-                                            "\" doesn't need key.");
+                                        "\'" + api.name() +
+                                            "\' doesn't need key.");
                 }
             }
             else
@@ -161,7 +161,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                             "Cannot read a key from " +
                                 (from_stdin
                                      ? std::string("stdin")
-                                     : "\"" + key_file_cont.at(0) + "\"") +
+                                     : "\'" + key_file_cont.at(0) + "\'") +
                                 ".");
                         return TSUBAKI_FILE_READ_FAILED;
                     }
@@ -171,13 +171,13 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 {
                     if (api.error() == checksum_error::missing_key)
                         logger::ins().write(log_level::error,
-                                            "\"" + api.name() +
-                                                "\" needs a key.");
+                                            "\'" + api.name() +
+                                                "\' needs a key.");
                     else
                         logger::ins().write(
                             log_level::error,
-                            "The key is not valid for algorithm \"" +
-                                api.name() + "\".");
+                            "The key is not valid for algorithm \'" +
+                                api.name() + "\'.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
             }
@@ -195,8 +195,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 catch (const std::exception &e)
                 {
                     logger::ins().write(log_level::error,
-                                        "\"" + content.at(0) +
-                                            "\" is not a valid integer.");
+                                        "\'" + content.at(0) +
+                                            "\' is not a valid integer.");
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 if (thds <= 0)
@@ -247,8 +247,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 if (!fout.good())
                 {
                     logger::ins().write(log_level::error,
-                                        "Cannot open \"" + content.at(0) +
-                                            "\" for writing.");
+                                        "Cannot open \'" + content.at(0) +
+                                            "\' for writing.");
                     return TSUBAKI_FILE_WRITE_FAILED;
                 }
                 out = &fout;
@@ -292,9 +292,9 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     tasks.report_error(
                         error_entry(std::make_error_code(
                                         std::errc::no_such_file_or_directory),
-                                    "accessing " + it));
+                                    "accessing \'" + it + "\'"));
                     logger::ins().write(log_level::error,
-                                        "Cannot access " + it + ".");
+                                        "Cannot access \'" + it + "\'.");
                 }
                 else
                     files.push(target); // Add single files
@@ -321,15 +321,17 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             {
                 tasks.report_error(
                     error_entry(std::make_error_code(std::errc::is_a_directory),
-                                "opening " + it + " as a file list"));
-                logger::ins().write(log_level::error, it + " is a directory.");
+                                "opening \'" + it + "\' as a file list"));
+                logger::ins().write(log_level::error,
+                                    "\'" + it + "\' is a directory.");
             }
             else if (ec)
             {
                 tasks.report_error(error_entry(
                     std::make_error_code(std::errc::no_such_file_or_directory),
-                    "opening " + it + " as a file list"));
-                logger::ins().write(log_level::error, it + " does not exist.");
+                    "opening \'" + it + "\' as a file list"));
+                logger::ins().write(log_level::error,
+                                    "\'" + it + "\' does not exist.");
             }
             else
             {
@@ -338,10 +340,10 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 {
                     tasks.report_error(error_entry(
                         std::make_error_code(std::errc::permission_denied),
-                        "opening file list " + it));
+                        "opening file list \'" + it + "\'"));
                     logger::ins().write(log_level::error,
-                                        "failed to read " + it +
-                                            " as a file list.");
+                                        "failed to read \'" + it +
+                                            "\' as a file list.");
                 }
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(

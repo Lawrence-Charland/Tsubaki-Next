@@ -182,17 +182,17 @@ dpf_instance::dpf_instance()
                 {
                     errors.emplace_back(
                         std::make_error_code(std::errc::file_exists),
-                        "loading \"" + from_fs_path(target.value().p) +
-                            "\", which claims the built-in name \"" +
-                            so_open.name + "\"");
+                        "loading \'" + from_fs_path(target.value().p) +
+                            "\', which claims the built-in name \'" +
+                            so_open.name + "\'");
                 }
                 else if (so_open.error == provider_msg::bad_version)
                 {
                     errors.emplace_back(
                         std::make_error_code(
                             std::errc::executable_format_error),
-                        "loading \"" + from_fs_path(target.value().p) +
-                            "\", which speaks ABI version " +
+                        "loading \'" + from_fs_path(target.value().p) +
+                            "\', which speaks ABI version " +
                             std::to_string(so_open.abi_version) + ", not " +
                             std::to_string(TSUBAKI_ABI_VERSION));
                 }
@@ -201,8 +201,8 @@ dpf_instance::dpf_instance()
                     errors.emplace_back(
                         std::make_error_code(
                             std::errc::executable_format_error),
-                        "loading \"" + from_fs_path(target.value().p) +
-                            "\", which does not export every required symbol");
+                        "loading \'" + from_fs_path(target.value().p) +
+                            "\', which does not export every required symbol");
                 }
             }
         }

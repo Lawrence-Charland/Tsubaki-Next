@@ -162,9 +162,9 @@ void work_manager::worker(bool verify)
         }
         else if (!checksum)
         {
-            tasks.report_error(
-                error_entry(checksum.error(), "calculating the checksum of " +
-                                                  from_fs_path(target->p)));
+            tasks.report_error(error_entry(checksum.error(),
+                                           "calculating the checksum of \'" +
+                                               from_fs_path(target->p) + "\'"));
             {
                 tsubaki::osyncstream out(os);
                 write_line(none_sum, target->p, out);

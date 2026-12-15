@@ -19,11 +19,11 @@ namespace
 const path &checked_directory(const path &dir)
 {
     if (!exists(dir))
-        throw std::invalid_argument("cannot access directory \"" +
-                                    from_fs_path(dir) + "\"");
+        throw std::invalid_argument("cannot access directory \'" +
+                                    from_fs_path(dir) + "\'");
     if (!is_directory(dir))
-        throw std::invalid_argument("\"" + from_fs_path(dir) +
-                                    "\" is not a directory");
+        throw std::invalid_argument("\'" + from_fs_path(dir) +
+                                    "\' is not a directory");
     return dir;
 }
 } // namespace
@@ -44,14 +44,14 @@ dirscanner::dirscanner(const std::filesystem::path &dir,
                 std::make_error_code(std::errc::no_such_file_or_directory),
                 "checking whether " + from_fs_path(it) + " exists");
             logger::ins().write(log_level::error,
-                                from_fs_path(it) + " does not exist.");
+                                "\'" + from_fs_path(it) + "\' does not exist.");
             continue;
         }
         if (ec)
         {
             errors.emplace_back(ec, "accessing " + from_fs_path(it));
             logger::ins().write(log_level::error,
-                                "Cannot access " + from_fs_path(it) + ".");
+                                "Cannot access \'" + from_fs_path(it) + "\'.");
             continue;
         }
         excludes.push_back(it);
@@ -122,8 +122,9 @@ std::optional<task_token> dirscanner::pop()
             std::filesystem::status(candidate->p, ec);
         if (ec)
         {
-            report_error(error_entry(ec, "determining the file type of " +
-                                             from_fs_path(candidate->p)));
+            report_error(error_entry(ec, "determining the file type of \'" +
+                                             from_fs_path(candidate->p) +
+                                             "\'"));
             continue;
         }
         if (std::filesystem::is_regular_file(status))

@@ -17,7 +17,7 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
         {
             if (!ignore_redundant)
                 logger::ins().write(log_level::error,
-                                    "Invalid argument: " + err.first + ".");
+                                    "Invalid argument: \'" + err.first + "\'.");
             continue;
         }
         logger::ins().write(
@@ -36,7 +36,7 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
         const std::string self = from_fs_path(
             to_fs_path(std::string(cmdline.argv_zero())).filename());
         logger::ins().write(log_level::info,
-                            "Try '" + self + " --help' for more information.");
+                            "Try \'" + self + " --help\' for more information.");
     }
 }
 

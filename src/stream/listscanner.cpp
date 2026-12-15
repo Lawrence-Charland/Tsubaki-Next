@@ -28,7 +28,7 @@ std::optional<task_token> listscanner::pop_raw()
         {
             errors.emplace_back(
                 std::make_error_code(std::errc::invalid_argument),
-                "not a \"<checksum> <path>\" line in " + pretty_name + ": " +
+                "not a \'<checksum> <path>\' line in " + pretty_name + ": " +
                     line);
             continue;
         }
@@ -38,8 +38,7 @@ std::optional<task_token> listscanner::pop_raw()
             return parsed.value();
         {
             tsubaki::osyncstream(os)
-                << "# Kept: " << shown_name(from_fs_path(parsed->p))
-                << '\n'
+                << "# Kept: " << shown_name(from_fs_path(parsed->p)) << '\n'
                 << line << '\n';
         }
     }
@@ -70,8 +69,9 @@ std::optional<task_token> listscanner::pop()
         if (ec)
         {
             // report_error locks the mutex ( safe to call here )
-            report_error(error_entry(ec, "determining the file type of " +
-                                             from_fs_path(candidate->p)));
+            report_error(error_entry(ec, "determining the file type of \'" +
+                                             from_fs_path(candidate->p) +
+                                             "\'"));
             continue;
         }
         if (std::filesystem::is_regular_file(status))
@@ -80,16 +80,16 @@ std::optional<task_token> listscanner::pop()
         {
             report_error(error_entry(
                 std::make_error_code(std::errc::operation_not_permitted),
-                "calculating the checksum of " + from_fs_path(candidate->p) +
-                    ", which is a directory"));
+                "calculating the checksum of \'" + from_fs_path(candidate->p) +
+                    "\', which is a directory"));
             continue;
         }
         if (std::filesystem::is_socket(status))
         {
             report_error(error_entry(
                 std::make_error_code(std::errc::operation_not_permitted),
-                "calculating the checksum of " + from_fs_path(candidate->p) +
-                    ", which is a socket"));
+                "calculating the checksum of \'" + from_fs_path(candidate->p) +
+                    "\', which is a socket"));
             continue;
         }
         return candidate;

@@ -155,11 +155,11 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
         else
         {
             logger::ins().write(log_level::error,
-                                "Unknown subcommand \"" + subcommand +
-                                    "\".");
+                                "Unknown subcommand \'" + subcommand +
+                                    "\'.");
             logger::ins().write(log_level::info,
-                                "Try '" + program +
-                                    " --help' for more information.");
+                                "Try \'" + program +
+                                    " --help\' for more information.");
             return TSUBAKI_INVALID_OPERATION;
         }
     }

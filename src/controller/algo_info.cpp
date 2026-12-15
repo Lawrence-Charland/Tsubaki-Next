@@ -261,7 +261,7 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
     if (find_pro.error != provider_msg::success)
     {
         logger::ins().write(log_level::error,
-                            "Unknown algorithm: \"" + algo + "\".");
+                            "Unknown algorithm: \'" + algo + "\'.");
         return TSUBAKI_INVALID_OPERATION;
     }
     os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';
