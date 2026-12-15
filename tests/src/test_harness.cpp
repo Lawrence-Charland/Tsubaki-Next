@@ -7,6 +7,7 @@
 
 #include <reproc++/reproc.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -18,9 +19,11 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#include <cwchar>
 #include <windows.h>
 #else
 #include <unistd.h>
+extern char **environ;
 #endif
 
 #if !defined(TSUBAKI_BIN)
@@ -45,6 +48,60 @@ bool report_fields_match(
         if (field(report, name) != want)
             return false;
     return true;
+}
+
+#if defined(_WIN32)
+std::string utf8_from_wide(const wchar_t *text)
+{
+    const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0,
+                                         nullptr, nullptr);
+    if (size <= 0)
+        return {};
+    std::string out(static_cast<size_t>(size), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, out.data(), size, nullptr,
+                        nullptr);
+    out.pop_back();
+    return out;
+}
+#endif
+
+// reproc only appends variables, so an override loses to a variable already in
+// the parent environment. Build the whole block with the overrides applied.
+std::vector<std::pair<std::string, std::string>> child_environment(
+    const std::vector<std::pair<std::string, std::string>> &overrides)
+{
+    std::vector<std::pair<std::string, std::string>> entries;
+#if defined(_WIN32)
+    if (wchar_t *block = GetEnvironmentStringsW())
+    {
+        for (const wchar_t *p = block; *p; p += std::wcslen(p) + 1)
+        {
+            const std::string entry = utf8_from_wide(p);
+            const auto eq = entry.find('=');
+            if (eq != std::string::npos)
+                entries.emplace_back(entry.substr(0, eq),
+                                     entry.substr(eq + 1));
+        }
+        FreeEnvironmentStringsW(block);
+    }
+#else
+    for (char **entry = ::environ; entry && *entry; ++entry)
+    {
+        const std::string text(*entry);
+        const auto eq = text.find('=');
+        if (eq != std::string::npos)
+            entries.emplace_back(text.substr(0, eq), text.substr(eq + 1));
+    }
+#endif
+    for (const auto &[name, value] : overrides)
+    {
+        entries.erase(
+            std::remove_if(entries.begin(), entries.end(),
+                           [&](const auto &item) { return item.first == name; }),
+            entries.end());
+        entries.emplace_back(name, value);
+    }
+    return entries;
 }
 } // namespace
 
@@ -128,7 +185,8 @@ run_result test_instance::process(const std::vector<arg> &argv,
         opts.cwd ? opts.cwd->string() : std::string{};
 
     reproc::options options;
-    options.env.extra = opts.env;
+    options.env.behavior = reproc::env::empty;
+    options.env.extra = child_environment(opts.env);
     if (!cwd_text.empty())
         options.working_directory = cwd_text.c_str();
     if (opts.stdin_data)
