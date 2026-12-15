@@ -32,21 +32,26 @@ TEST_F(abi_test, argument_trio)
                                                : mods.at("args_no_take")});
         run_options env;
         env.env = env_for({dir});
-        return std::make_pair(
-            test.run({"-a"}, env),
-            dpf_error(std::errc::executable_format_error,
-                      dir / module_file(label),
-                      "does not export every required symbol"));
+        return std::make_pair(test.run({"-a"}, env),
+                              dir / module_file(label));
     };
 
-    auto [r_script, want_script] = load_failure("args_no_script");
-    EXPECT_TRUE(r_script.rc == 0 && r_script.err == want_script &&
-                !provider_row(r_script.out, "args_no_script"))
+    auto [r_script, mod_script] = load_failure("args_no_script");
+    EXPECT_TRUE(
+        r_script.rc == 0 &&
+        dpf_error_matches(r_script.err, std::errc::executable_format_error,
+                          mod_script,
+                          "does not export every required symbol") &&
+        !provider_row(r_script.out, "args_no_script"))
         << "need_more_args() true without a script fails the load | "
         << r_script;
 
-    auto [r_take, want_take] = load_failure("args_no_take");
-    EXPECT_TRUE(r_take.rc == 0 && r_take.err == want_take &&
+    auto [r_take, mod_take] = load_failure("args_no_take");
+    EXPECT_TRUE(r_take.rc == 0 &&
+                dpf_error_matches(r_take.err,
+                                  std::errc::executable_format_error,
+                                  mod_take,
+                                  "does not export every required symbol") &&
                 !provider_row(r_take.out, "args_no_take"))
         << "need_more_args() true without take_args fails the load | "
         << r_take;

@@ -76,10 +76,12 @@ std::string module(const std::string &name,
 // The file name a module gets once built.
 std::string module_file(const std::string &name);
 
-// The `DPF Error:` line a module that got past its name symbol leaves on
-// stderr; the loader prints it on every run without changing the exit status.
-std::string dpf_error(std::errc code, const std::filesystem::path &module,
-                      const std::string &why);
+// Whether stderr is the single `DPF Error:` line a module that got past its
+// name symbol leaves on stderr. The path, code and reason are checked; the
+// quote style and the exact wording around them are not contract.
+bool dpf_error_matches(const std::string &err, std::errc code,
+                       const std::filesystem::path &module,
+                       const std::string &why);
 
 class build_error : public std::runtime_error
 {

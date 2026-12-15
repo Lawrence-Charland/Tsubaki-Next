@@ -89,11 +89,12 @@ TEST_F(abi_test, keyed_module)
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
-    const std::string want = dpf_error(std::errc::executable_format_error,
-                                       staged / module_file("keyed_no_check"),
-                                       "does not export every required symbol");
-    EXPECT_TRUE(result.rc == 0 && result.err == want &&
-                !provider_row(result.out, "keyed_no_check"))
+    EXPECT_TRUE(
+        result.rc == 0 &&
+        dpf_error_matches(result.err, std::errc::executable_format_error,
+                          staged / module_file("keyed_no_check"),
+                          "does not export every required symbol") &&
+        !provider_row(result.out, "keyed_no_check"))
         << "is_keyed() true without a checker fails the load loudly | "
         << result;
 
@@ -130,11 +131,13 @@ TEST_F(abi_test, abi_version)
     run_options with_env;
     with_env.env = env_of(staged);
     const auto result = test.run({"-a"}, with_env);
-    const std::string want = dpf_error(
-        std::errc::executable_format_error, staged / module_file("old_abi"),
-        "speaks ABI version 2, not " + std::to_string(TSUBAKI_ABI_VERSION));
-    EXPECT_TRUE(result.rc == 0 && result.err == want &&
-                !provider_row(result.out, "old_abi"))
+    EXPECT_TRUE(
+        result.rc == 0 &&
+        dpf_error_matches(result.err, std::errc::executable_format_error,
+                          staged / module_file("old_abi"),
+                          "speaks ABI version 2, not " +
+                              std::to_string(TSUBAKI_ABI_VERSION)) &&
+        !provider_row(result.out, "old_abi"))
         << "a module built for another major version does not load | "
         << result;
 }
@@ -146,10 +149,11 @@ TEST_F(abi_test, builtin_shadow)
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
-    const std::string want =
-        dpf_error(std::errc::file_exists, staged / module_file("shadow"),
-                  "claims the built-in name \"sha256\"");
-    EXPECT_TRUE(result.rc == 0 && result.err == want &&
+    EXPECT_TRUE(result.rc == 0 &&
+                dpf_error_matches(result.err, std::errc::file_exists,
+                                  staged / module_file("shadow"),
+                                  "claims the built-in name") &&
+                tsubakit::contains(result.err, "sha256") &&
                 !provider_row(result.out, "shadow"))
         << "a module claiming sha256 is refused at load | " << result;
 

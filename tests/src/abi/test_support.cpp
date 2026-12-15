@@ -131,13 +131,19 @@ std::string module_file(const std::string &name)
     return name + ext;
 }
 
-std::string dpf_error(std::errc code, const std::filesystem::path &module,
-                      const std::string &why)
+bool dpf_error_matches(const std::string &err, std::errc code,
+                       const std::filesystem::path &module,
+                       const std::string &why)
 {
     const std::error_code ec = std::make_error_code(code);
-    return "DPF Error:  Value: " + std::to_string(ec.value()) +
-           ", Message: " + ec.message() + ", Operation: loading \"" +
-           tsubakit::pstr(module) + "\", which " + why + "\n";
+    const std::string prefix = "DPF Error:  Value: " +
+                               std::to_string(ec.value()) +
+                               ", Message: " + ec.message() +
+                               ", Operation: loading ";
+    return tsubakit::split_lines(err).size() == 1 &&
+           tsubakit::starts_with(err, prefix) &&
+           tsubakit::contains(err, tsubakit::pstr(module)) &&
+           tsubakit::contains(err, why) && tsubakit::ends_with(err, "\n");
 }
 
 builder::builder(std::string compiler, std::filesystem::path outdir,

@@ -79,13 +79,13 @@ TEST_F(abi_test, one_scan)
     run_options with_env;
     with_env.env = env_for({staged});
     const auto result = test.sum({"sha256", file}, with_env);
-    const std::string want =
-        dpf_error(std::errc::file_exists, staged / module_file("shadow"),
-                  "claims the built-in name \"sha256\"");
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::contains(result.err, "claims the built-in name") &&
-                tsubakit::contains(result.out, " " + tsubakit::pstr(file)) &&
-                result.err == want)
+    EXPECT_TRUE(
+        result.rc == 0 &&
+        dpf_error_matches(result.err, std::errc::file_exists,
+                          staged / module_file("shadow"),
+                          "claims the built-in name") &&
+        tsubakit::contains(result.err, "sha256") &&
+        tsubakit::contains(result.out, " " + tsubakit::pstr(file)))
         << "a module claiming a built-in name is refused by sum | " << result;
 }
 } // namespace tsubakit::abi
