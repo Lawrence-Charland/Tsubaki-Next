@@ -163,6 +163,7 @@
       "cacheVariables": {
         "CMAKE_SYSTEM_NAME": "Windows",
         "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "x86_64-w64-mingw32-gcc",
         "CMAKE_CXX_COMPILER": "x86_64-w64-mingw32-g++",
         "OPENSSL_ROOT_DIR": "${sourceDir}/res/openssl-static-for-tsubaki-windows-x86_64"
       }

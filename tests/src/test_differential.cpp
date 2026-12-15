@@ -13,8 +13,10 @@
 // coreutils (`*sum`, `b2sum`) and `openssl` are the references. A tool that is
 // not installed turns its algorithms into skips rather than failures, and so
 // does an `openssl` without `EVP_MAC` (LibreSSL, 1.x); a bare machine still
-// runs the rest. When every algorithm is skipped the driver turns the run into
-// exit status 2, so CTest can mark the suite skipped.
+// runs the rest. A build without `EVP_MAC` (TSUBAKI_NOMAC) has no keyed
+// algorithms, so their cases are compiled out. When every algorithm is skipped
+// the driver turns the run into exit status 2, so CTest can mark the suite
+// skipped.
 
 #include "test_harness.hpp"
 #include "test_utilities.hpp"
@@ -76,6 +78,7 @@ const algorithm algorithms[] = {
     {"sha3_384", "openssl", "sha3-384", kind::dgst},
     {"sha3_512", "openssl", "sha3-512", kind::dgst},
     {"blake2s256", "openssl", "blake2s256", kind::dgst},
+#if !defined(TSUBAKI_NOMAC)
     {"hmac_md5", "openssl", "md5", kind::hmac},
     {"hmac_sha1", "openssl", "sha1", kind::hmac},
     {"hmac_sha224", "openssl", "sha224", kind::hmac},
@@ -90,6 +93,7 @@ const algorithm algorithms[] = {
     {"hmac_sha3_512", "openssl", "sha3-512", kind::hmac},
     {"blake2b512_mac", "openssl", "BLAKE2BMAC", kind::mac},
     {"blake2s256_mac", "openssl", "BLAKE2SMAC", kind::mac},
+#endif
 };
 
 bool is_mac(const algorithm &algo)
@@ -321,10 +325,6 @@ void differential_test::TearDownTestSuite()
 TEST_P(differential_test, matches_reference)
 {
     const auto &algo = GetParam();
-#if defined(TSUBAKI_NOMAC)
-    if (is_hmac(algo) || is_mac(algo))
-        GTEST_SKIP() << "built without EVP_MAC";
-#endif
     const bool openssl_problem =
         std::string(algo.tool) == "openssl" && !openssl_usable;
     if (!on_path(algo.tool) || openssl_problem)

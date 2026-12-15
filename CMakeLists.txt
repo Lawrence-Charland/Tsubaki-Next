@@ -183,9 +183,11 @@ if(NOT TSUBAKI_NOSSL AND NOT OPENSSL_VERSION
         "3.18 or newer. Set TSUBAKI_FORCE_OPENSSL_NOMAC=ON to build without "
         "the keyed algorithms.")
 endif()
+set(_tsubaki_nomac OFF)
 if(TSUBAKI_NOSSL)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOSSL)
 elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
+    set(_tsubaki_nomac ON)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOMAC)
 endif()
 
@@ -281,6 +283,9 @@ elseif(BUILD_TESTING)
         tests/src/test_differential.cpp)
 
     target_link_libraries(tsubaki-tests PRIVATE reproc++ OpenSSL::Crypto)
+    if(WIN32)
+        target_link_libraries(tsubaki-tests PRIVATE ws2_32 crypt32 bcrypt)
+    endif()
     target_include_directories(tsubaki-tests PRIVATE
         ${CMAKE_SOURCE_DIR}/include
         ${CMAKE_SOURCE_DIR}/tests/include
@@ -315,6 +320,9 @@ elseif(BUILD_TESTING)
     target_compile_definitions(tsubaki-tests PRIVATE
         TSUBAKI_BIN="$<TARGET_FILE:tsubaki>"
         TSUBAKI_ABI_FIXTURE_DIR="${TSUBAKI_ABI_FIXTURE_DIR}")
+    if(_tsubaki_nomac)
+        target_compile_definitions(tsubaki-tests PRIVATE TSUBAKI_NOMAC)
+    endif()
 
     add_test(NAME general COMMAND tsubaki-tests general)
     add_test(NAME abi COMMAND tsubaki-tests abi)
