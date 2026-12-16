@@ -50,7 +50,7 @@
       "inherits": "linux-gcc-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
       "cacheVariables": {
-        "TSUBAKI_FORCE_OPENSSL_NOMAC": "ON"
+        "TSUBAKI_NOMAC": "ON"
       }
     },
     {
@@ -60,7 +60,7 @@
       "inherits": "linux-gcc-release",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
       "cacheVariables": {
-        "TSUBAKI_FORCE_OPENSSL_NOMAC": "ON"
+        "TSUBAKI_NOMAC": "ON"
       }
     },
     {

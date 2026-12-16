@@ -98,21 +98,59 @@ On FreeBSD and the other POSIX systems, configure by hand:
 `cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release`. That path only needs the
 3.13 floor, not the 3.21 the presets require.
 
+### For Windows users
+
 `windows-x86_64-debug` cross-compiles from a POSIX host, which is not how a
 Windows user gets a binary: take the prebuilt x86_64 tarball from the releases
 page, or build from source on Windows with your own toolchain (no preset
-applies on a Windows host). Both the prebuilt and the cross-built exe link the
-runtime statically, so they need only the system DLLs. The exe is a console
-program: with Windows users' habits in mind, started with no arguments it
-prints a hint, waits for a key and exits `64`, so a double-clicked exe does not
-vanish without a word.
+applies on a Windows host).
+
+Both the prebuilt and the cross-built exe link the runtime statically, so they
+need only the system DLLs.
+
+The exe is a console program: with Windows users' habits in mind, started with
+no arguments it prints a hint, waits for a key and exits `64`, so a
+double-clicked exe does not vanish without a word.
+
+The install script `tools/install.py` does not work on a Windows host, since
+the presets it drives do not exist there; build by hand instead, or better, use
+the prebuilt binary.
 
 ## Building
 
-Every platform without a prebuilt tarball builds from source, needing CMake
-3.21+, a compiler for C++17 or newer (C++20 is the default), OpenSSL and Ninja.
-OpenSSL 3.0 or newer gives the full algorithm set; 1.1.1 also works, without the
-keyed algorithms:
+Every platform without a prebuilt tarball builds from source.
+
+### Dependencies
+
+Configure cannot proceed without:
+
+- CMake 3.21+ for the presets; configuring by hand has a floor of 3.13.
+- A C++17 compiler — GCC 11+, Clang 18+, or Xcode 15 on macOS — with C++20 the
+  default.
+- Ninja, because the presets name it as the generator; configuring by hand
+  accepts any generator.
+- OpenSSL 1.1.1 or newer, 3.0+ for the full algorithm set (1.1.1 builds the
+  digests only, without the keyed algorithms). LibreSSL is rejected.
+  `-DTSUBAKI_NOSSL=ON` drops OpenSSL entirely and leaves the binary with no
+  built-in algorithm; see [Supported platforms](#supported-platforms).
+- The `external/LC-ArgParser` submodule, whose sources are compiled into
+  `tsubaki`.
+
+Configure tolerates anything missing from this list:
+
+- Git, only for the commit and branch that `tsubaki -V` reports; without git
+  or a `.git` directory `-V` prints `unknown`.
+- Python 3, only for the man page via `tools/gen-manpage.py`; without it
+  configure warns and there is no `manpage` target, so `cmake --install`
+  installs no man page. `tools/install.py` is a Python script and does need
+  Python 3.
+- The test submodules `external/googletest` and `external/reproc`: the test
+  binary is on by default (`BUILD_TESTING=ON`) and configure fails when they
+  are empty, so pass `-DBUILD_TESTING=OFF` to build without them. They serve
+  the tests only, and the install script builds no tests, so it needs none of
+  them.
+
+### From source
 
 ```sh
 git clone https://github.com/Lawrence-Charland/Tsubaki-Next --recursive
@@ -121,20 +159,25 @@ cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 ```
 
+`--recursive` populates all three submodules; in an existing checkout run
+`git submodule update --init`. Configure itself needs no network access. The
+example uses `linux-gcc-release`; on other platforms pick the matching preset
+from [Presets](#presets) — `macos-release` on macOS — and on Windows configure
+by hand (see [For Windows users](#for-windows-users)).
+
 The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
 it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default) and the man page to
-`CMAKE_INSTALL_PREFIX/share/man/man1`. LC-ArgParser comes from the
-`external/LC-ArgParser` submodule; the tests depend on GoogleTest from the
-`external/googletest` submodule and reproc from the `external/reproc` submodule,
-so clone with `git clone --recursive`, or run `git submodule update --init` in
-an existing checkout; configure itself needs no network access.
+`CMAKE_INSTALL_PREFIX/share/man/man1`.
 
-Installing into the system has a script: `tools/install.py` picks the release
-preset for the host (the no-OpenSSL configuration when OpenSSL is missing),
-fetches `external/LC-ArgParser` when it is empty, reuses `build/<preset>`
-incrementally, builds and only then asks whether to install. It configures with
-`-DBUILD_TESTING=OFF` and does not fetch the test dependencies, so installing
-the program does not pull in the test framework:
+### Installing
+
+On Linux and macOS, installing into the system has a script:
+`tools/install.py` picks the release preset for the host (the no-OpenSSL
+configuration when OpenSSL is missing), fetches `external/LC-ArgParser` when it
+is empty, reuses `build/<preset>` incrementally, builds and only then asks
+whether to install. It configures with `-DBUILD_TESTING=OFF` and does not fetch
+the test dependencies, so installing the program does not pull in the test
+framework:
 
 ```sh
 ./tools/install.py            # into /usr/local
@@ -145,44 +188,50 @@ Its only argument is an optional prefix. It needs Python 3 and the same CMake
 3.21+, but not Ninja: a new build directory is configured with Unix Makefiles.
 It does not run on Windows, where there is no native preset.
 
-The presets differ in the details below; each name replaces `linux-gcc-release`
-in the two commands above.
+### Presets
 
-`linux-clang-debug` is the Clang preset; `linux-clang-libcxx-debug` builds the
-same code against libc++ for local runs. `linux-gcc-san` adds AddressSanitizer
-and UndefinedBehaviorSanitizer to the Debug build for local runs.
-`linux-gcc-nomac-debug` forces `TSUBAKI_NOMAC` on, so the code path
-taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL; CI also
-builds against a real 1.1.1w.
+#### Platform presets
 
-A build with no OpenSSL at all is a compatibility option, not the normal way to
-run the program; it carries no built-in algorithm, so dynamic providers are all
-it can hash with. `-DTSUBAKI_NOSSL=ON` skips `find_package(OpenSSL)` entirely,
-and the `linux-gcc-nossl-debug` and `linux-gcc-nossl-release` presets set it.
-That build leaves `tsubaki-tests` out, since the suites need the built-in
-algorithms; apart from those tables it compiles the same code as the other
-presets, whose tests therefore cover it too.
+Day-to-day builds; the install script picks the release one for the host.
 
-Three presets pin `CMAKE_CXX_STANDARD=17`, where the standard library has no
-`std::osyncstream`, so the hand-written fallback is built instead:
-`linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` and
-`linux-clang-libcxx-cxx17-debug`. CI runs the first, so the C++17 floor is
-built and tested on every push; any other cell takes
-`-DCMAKE_CXX_STANDARD=17`. `linux-clang-libcxx-debug` already builds the
-fallback at C++20, since libc++ does not ship `std::osyncstream`.
+| Preset                                 | What it changes                       |
+| -------------------------------------- | ------------------------------------- |
+| `linux-gcc-debug`, `linux-gcc-release` | Default GCC build on Linux           |
+| `macos-debug`, `macos-release`         | Apple toolchain                       |
+| `windows-x86_64-debug`                 | Cross-compile from a POSIX host with MinGW-w64 |
 
-`TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the `linux-gcc-beta-debug` and
-`linux-gcc-beta-release` configure presets) enables experimental features and
-marks the build: `-V` prints `-beta` after the version. Experimental features
-are the free exploration space. Unlike the non-experimental part of `dev`,
-which is the development frontier and graduates finished work at once,
-experimental features may be dropped or may graduate in some later version. An
-experimental build carries no contract at all — nothing in
-[Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
-binds it — so do not rely on it in scripts, packages or releases. What an
-experimental build adds or changes is in [Experimental features](docs/BETA.md),
-which may lag behind the code. The `--help` text describes the standard build
-and says so only in a notice at the end.
+#### Special presets
+
+Linux-only variations meant for development — local checks and CI. Each
+exercises one code path and is not a daily build choice.
+
+| Preset                                                     | What it changes                                                                              |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `linux-clang-debug`                                        | Clang instead of GCC                                                                         |
+| `linux-clang-libcxx-debug`                                 | Clang against libc++, for local runs                                                         |
+| `linux-clang-libcxx-cxx17-debug`                           | Clang against libc++ under C++17                                                             |
+| `linux-gcc-san`                                            | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only            |
+| `linux-gcc-nomac-debug`, `linux-gcc-nomac-release`         | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                     |
+| `linux-gcc-nossl-debug`, `linux-gcc-nossl-release`         | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                       |
+| `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release`         | `CMAKE_CXX_STANDARD=17`                                                                      |
+| `linux-gcc-beta-debug`, `linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`: experimental features, no test binary; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
+
+### Build options
+
+- `TSUBAKI_NOSSL=ON`: a compatibility option, not the normal way to run the
+  program; it skips OpenSSL entirely and carries no built-in algorithm, so
+  dynamic providers are all it can hash with. `tsubaki-tests` is left out,
+  since the suites need the built-in algorithms; apart from those tables it
+  compiles the same code as the other presets.
+- `TSUBAKI_NOMAC=ON`: defines `TSUBAKI_NOMAC` even on OpenSSL 3.0+, so the code
+  path taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL.
+- `CMAKE_CXX_STANDARD=17`: pins C++17, where the standard library has no
+  `std::osyncstream`, so the hand-written fallback is built instead (libc++
+  takes that fallback at C++20 too, since it does not ship `std::osyncstream`).
+- `TSUBAKI_BETA=ON`: experimental features; the test binary is left out
+  too. See [Development branches and
+  experimental builds](#development-branches-and-experimental-builds).
+- `BUILD_TESTING=OFF`: leave out the test binary; see [Testing](#testing).
 
 ## Documentation
 
@@ -268,22 +317,41 @@ the test binary is configured and are not part of the installed program. The
 provider ABI fixtures under `tests/fixtures/abi` are compiled as shared modules
 by CMake alongside the test binary.
 
-The test binary is built with `-DBUILD_TESTING=ON`. Use `ctest`, or run
-`tsubaki-tests` from the build directory.
+The test binary is built by default (`BUILD_TESTING=ON`); pass
+`-DBUILD_TESTING=OFF` to leave it out. A `TSUBAKI_NOSSL` or `TSUBAKI_BETA` tree
+builds no test binary. Use `ctest`, or run `tsubaki-tests` from the build
+directory.
+
+CI runs the preset matrix on every push to `main`: `linux-gcc-cxx17-debug`
+keeps the C++17 floor built and tested, and a real OpenSSL 1.1.1w build checks
+the path `linux-gcc-nomac-debug` forces on. The `TSUBAKI_NOSSL` build leaves the
+tests out; apart from the algorithm tables it compiles the same code, so the
+other jobs cover it.
 
 The test program's and the install script's own usage and output are not
 guaranteed to stay stable.
 
+## Development branches and experimental builds
+
 `dev` is where the work happens: commits land as they are, sometimes untested,
 and a push to it starts no CI. The non-experimental part of `dev` is the
-development frontier, where finished features graduate at once; experimental
-features are separate, a free exploration space whose features may be dropped or
-may graduate in a later version, and an experimental build has no contract (see
-[Building](#building)). `main`
-is different: every push and pull request goes through GitHub Actions,
-building and testing the tree. `main` usually fast-forwards from `dev` when a
-version is tagged, so a release usually corresponds to a build from `main`.
-Follow the work on `dev`; build a release from `main`.
+development frontier, where finished features graduate at once. `main` is
+different: every push and pull request goes through GitHub Actions, building
+and testing the tree. `main` usually fast-forwards from `dev` when a version is
+tagged, so a release usually corresponds to a build from `main`. Follow the
+work on `dev`; build a release from `main`.
+
+Experimental features are a separate, free exploration space within `dev`:
+unlike the non-experimental part there, they may be dropped or may graduate in
+some later version. `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the
+`linux-gcc-beta-debug` and `linux-gcc-beta-release` configure presets) enables
+them and marks the build: `-V` prints `-beta` after the version; the test binary
+is left out. An experimental build carries no contract at all — nothing in
+[Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
+binds it — so do not rely on it in scripts, packages or releases. What an experimental build adds or changes is in
+[Experimental features](docs/BETA.md), which may lag behind the code. The
+`--help` text describes the standard build and says so only in a notice at the
+end.
 
 ## License
 

@@ -17,6 +17,8 @@ if(NOT CMAKE_CXX_STANDARD IN_LIST _tsubaki_cxx_supported)
     message(FATAL_ERROR
         "Tsubaki-Next needs C++17 or newer, but CMAKE_CXX_STANDARD="
         "${CMAKE_CXX_STANDARD}")
+else()
+message(STATUS "Standard: C++" ${CMAKE_CXX_STANDARD})
 endif()
 unset(_tsubaki_cxx_supported)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,12 +29,26 @@ include(GNUInstallDirs)
 # ---- Options ----------------------------------------------------------------
 
 option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
-option(TSUBAKI_FORCE_OPENSSL_NOMAC
+option(TSUBAKI_NOMAC
        "Define TSUBAKI_NOMAC even with OpenSSL 3.0 or newer" OFF)
 option(TSUBAKI_BETA "Enable experimental features" OFF)
 
-message(STATUS "Tsubaki-Next: building for ${CMAKE_SYSTEM_NAME} "
-               "(${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID})")
+string(ASCII 27 Esc)
+
+if(TSUBAKI_NOSSL)
+message(STATUS "Build option TSUBAKI_NOSSL: Will build without OpenSSL")
+endif()
+if(TSUBAKI_NOMAC AND NOT TSUBAKI_NOSSL)
+message(STATUS "Build option TSUBAKI_NOMAC: Will build without OpenSSL MAC")
+elseif(TSUBAKI_NOMAC AND TSUBAKI_NOSSL)
+message(WARNING "Build option TSUBAKI_NOMAC: is redundant under TSUBAKI_NOSSL")
+endif()
+if(TSUBAKI_BETA)
+message(STATUS "Build option TSUBAKI_BETA: Will enable the experimental features")
+endif()
+
+message(STATUS "Building for ${CMAKE_SYSTEM_NAME} "
+               "(${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID}) ...")
 
 # ---- Dependencies -----------------------------------------------------------
 #
@@ -73,17 +89,29 @@ if(NOT TSUBAKI_NOSSL)
     # Before 3.18 FindOpenSSL cannot parse 3.0+'s OPENSSL_VERSION_NUMBER, which
     # is an expression rather than a literal, so an empty version would
     # silently take the NOMAC path on a modern OpenSSL.
-    if(NOT OPENSSL_VERSION AND NOT TSUBAKI_FORCE_OPENSSL_NOMAC)
+    if(NOT OPENSSL_VERSION AND NOT TSUBAKI_NOMAC)
         message(FATAL_ERROR
             "FindOpenSSL reported no version; reading OpenSSL 3.0+ needs CMake "
-            "3.18 or newer. Set TSUBAKI_FORCE_OPENSSL_NOMAC=ON to build "
+            "3.18 or newer. Set TSUBAKI_NOMAC=ON to build "
             "without the keyed algorithms.")
     endif()
+    message(STATUS "Dependency:\n"
+        "       OpenSSL include:    " ${OPENSSL_INCLUDE_DIR} "\n"
+        "       OpenSSL lib:        " ${OPENSSL_CRYPTO_LIBRARY} "\n"
+        "                           " ${OPENSSL_SSL_LIBRARY})
 endif()
 
 # Threads
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
+if(CMAKE_THREAD_LIBS_INIT)
+    set(_tsubaki_threads "${CMAKE_THREAD_LIBS_INIT}")
+else()
+    set(_tsubaki_threads "in libc")
+endif()
+message(STATUS "Dependency:\n"
+    "       Threads:            " ${_tsubaki_threads})
+unset(_tsubaki_threads)
 
 # LC-ArgParser
 #
@@ -92,7 +120,10 @@ find_package(Threads REQUIRED)
 set(LC_ARGPARSER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/LC-ArgParser")
 if(NOT EXISTS "${LC_ARGPARSER_DIR}/src/argparser.cpp")
     message(FATAL_ERROR
-        "external/LC-ArgParser is not populated; run `git submodule update --init`.")
+        "Dependency: ./external/LC-ArgParser is not populated; run `git submodule update --init`.")
+else()
+message(STATUS "Dependency:\n"
+    "       LC-ArgParser:       ./external/LC-ArgParser")
 endif()
 
 # ---- Provenance for `tsubaki -V` --------------------------------------------
@@ -148,6 +179,8 @@ if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
         endif()
     endif()
 endif()
+message(STATUS "Provenance: commit ${TSUBAKI_GIT_COMMIT}, "
+               "branch ${TSUBAKI_GIT_BRANCH}")
 
 # ---- tsubaki_core -----------------------------------------------------------
 #
@@ -192,7 +225,7 @@ target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSIO
 set(_tsubaki_nomac OFF)
 if(TSUBAKI_NOSSL)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOSSL)
-elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_FORCE_OPENSSL_NOMAC)
+elseif(OPENSSL_VERSION VERSION_LESS 3 OR TSUBAKI_NOMAC)
     set(_tsubaki_nomac ON)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOMAC)
 endif()
@@ -240,7 +273,7 @@ endif()
 
 # On by default through include(CTest); pass -DBUILD_TESTING=OFF to build the
 # single release binary only. The tests use GoogleTest from the
-# external/googletest submodule and reproc from external/reproc, compiled
+# ./external/googletest submodule and reproc from ./external/reproc, compiled
 # directly into the test binary. A TSUBAKI_NOSSL build has neither the built-in
 # algorithms nor the OpenSSL the suites compare against, so the target is left
 # out instead of guarding every case on the macro.
@@ -248,20 +281,23 @@ endif()
 include(CTest)
 
 if(TSUBAKI_NOSSL)
-    message(STATUS "TSUBAKI_NOSSL: tsubaki-tests is not built")
+    message(STATUS "Tests: tsubaki-tests is not built (TSUBAKI_NOSSL)")
 elseif(TSUBAKI_BETA)
-    message(STATUS "TSUBAKI_BETA: tsubaki-tests is not built")
+    message(STATUS "Tests: tsubaki-tests is not built (TSUBAKI_BETA)")
 elseif(BUILD_TESTING)
     set(GOOGLETEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/googletest")
     set(REPROC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/reproc")
     if(NOT EXISTS "${GOOGLETEST_DIR}/googletest/src/gtest-all.cc")
         message(FATAL_ERROR
-            "external/googletest is not populated; run `git submodule update --init`.")
+            "Dependency: ./external/googletest is not populated; run `git submodule update --init`.")
     endif()
     if(NOT EXISTS "${REPROC_DIR}/CMakeLists.txt")
         message(FATAL_ERROR
-            "external/reproc is not populated; run `git submodule update --init`.")
+            "Dependency: ./external/reproc is not populated; run `git submodule update --init`.")
     endif()
+    message(STATUS "Dependency:\n"
+        "       GoogleTest:         ./external/googletest\n"
+        "       reproc:             ./external/reproc")
 
     set(REPROC_DEVELOP OFF CACHE BOOL "" FORCE)
     set(REPROC_INSTALL OFF CACHE BOOL "" FORCE)
@@ -347,6 +383,8 @@ endif()
 # Rendered from the English usage document so the page cannot drift from it.
 find_package(Python3 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
+    message(STATUS "Dependency:\n"
+        "       Python 3:           " ${Python3_EXECUTABLE})
     set(TSUBAKI_MANPAGE "${CMAKE_CURRENT_BINARY_DIR}/tsubaki.1")
     add_custom_command(
         OUTPUT "${TSUBAKI_MANPAGE}"
@@ -364,7 +402,7 @@ if(Python3_Interpreter_FOUND)
     install(FILES "${TSUBAKI_MANPAGE}"
             DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
 else()
-    message(STATUS "Python 3 not found: no man page target")
+    message(WARNING "Python 3 not found: no man page target")
 endif()
 
 # ---- Install ----------------------------------------------------------------
