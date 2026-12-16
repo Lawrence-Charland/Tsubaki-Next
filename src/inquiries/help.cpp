@@ -156,6 +156,11 @@ void print_help(std::ostream &os, const std::string &program)
     for (auto &ph : placeholders)
         help = replace_placeholder(help, ph.first, ph.second);
     os << help;
+#if defined(TSUBAKI_BETA)
+    os << "\nExperimental features:\n"
+          "  This build has experimental features enabled. The text above\n"
+          "  describes the standard build and may not be correct here.\n";
+#endif
 }
 
 void list_algorithm(std::ostream &os)

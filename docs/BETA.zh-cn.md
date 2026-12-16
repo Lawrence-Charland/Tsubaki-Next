@@ -1,11 +1,11 @@
-# Tsubaki-Next beta 功能
+# Tsubaki-Next 实验性功能
 
 [English](BETA.md)
 
-beta 构建多出或改动的地方。beta 构建指用 `TSUBAKI_BETA` 配置出来的构建，它没有任何
+实验性构建多出或改动的地方。实验性构建指用 `TSUBAKI_BETA` 配置出来的构建，它没有任何
 契约：这里写的内容都不作承诺，功能随时可能被丢弃、改动，或转正进正式文档。man 页由
-[USAGE.md](USAGE.md) 生成，不包含本文件；本文件本身也不一定跟着代码更新，
-`--help` 文本则完全不提 beta 功能。
+[USAGE.md](USAGE.md) 生成，不包含本文件；本文件本身也不保证跟着代码更新。
+`--help` 描述的是标准构建，只在末尾提示本构建启用了实验性功能。
 
 ## 构建标记
 

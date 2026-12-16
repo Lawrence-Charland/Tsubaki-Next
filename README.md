@@ -172,16 +172,17 @@ built and tested on every push; any other cell takes
 fallback at C++20, since libc++ does not ship `std::osyncstream`.
 
 `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the `linux-gcc-beta-debug` and
-`linux-gcc-beta-release` configure presets) enables beta features and marks the
-build: `-V` prints `-beta` after the version. Beta is the free exploration
-space. Unlike the non-beta part of `dev`, which is the development frontier and
-graduates finished work at once, beta features may be dropped or may graduate
-in some later version. A beta build carries no contract at all — nothing in
+`linux-gcc-beta-release` configure presets) enables experimental features and
+marks the build: `-V` prints `-beta` after the version. Experimental features
+are the free exploration space. Unlike the non-experimental part of `dev`,
+which is the development frontier and graduates finished work at once,
+experimental features may be dropped or may graduate in some later version. An
+experimental build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
-binds it — so do not rely on it in scripts, packages or releases. What a beta
-build adds or changes is in [Beta features](docs/BETA.md), which may lag
-behind the code; the `--help` text is never adjusted for beta features, so it
-always leaves them out.
+binds it — so do not rely on it in scripts, packages or releases. What an
+experimental build adds or changes is in [Experimental features](docs/BETA.md),
+which may lag behind the code. The `--help` text describes the standard build
+and says so only in a notice at the end.
 
 ## Documentation
 
@@ -191,6 +192,8 @@ always leaves them out.
   diagnostic output, exit status
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
+- [Experimental features](docs/BETA.md): what experimental builds add or
+  change, on top of the standard build
 
 The man page is generated from the English [Usage](docs/USAGE.md), so the two
 cannot drift apart: `tools/gen-manpage.py` renders it to `tsubaki.1` in the
@@ -272,10 +275,11 @@ The test program's and the install script's own usage and output are not
 guaranteed to stay stable.
 
 `dev` is where the work happens: commits land as they are, sometimes untested,
-and a push to it starts no CI. The non-beta part of `dev` is the development
-frontier, where finished features graduate at once; beta is separate, a free
-exploration space whose features may be dropped or may graduate in a later
-version, and a beta build has no contract (see [Building](#building)). `main`
+and a push to it starts no CI. The non-experimental part of `dev` is the
+development frontier, where finished features graduate at once; experimental
+features are separate, a free exploration space whose features may be dropped or
+may graduate in a later version, and an experimental build has no contract (see
+[Building](#building)). `main`
 is different: every push and pull request goes through GitHub Actions,
 building and testing the tree. `main` usually fast-forwards from `dev` when a
 version is tagged, so a release usually corresponds to a build from `main`.

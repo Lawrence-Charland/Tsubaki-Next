@@ -1,13 +1,14 @@
-# Tsubaki-Next beta features
+# Tsubaki-Next experimental features
 
 [中文](BETA.zh-cn.md)
 
-What a beta build adds or changes. A beta build is one configured with
-`TSUBAKI_BETA`; it carries no contract at all, so nothing described here is
-promised, and a feature may be dropped, changed or graduate into the release
-documentation at any time. The manual page is generated from
-[USAGE.md](USAGE.md) and does not include this file, and this file itself may
-lag behind the code; `--help` never mentions beta features at all.
+What an experimental build adds or changes. An experimental build is one
+configured with `TSUBAKI_BETA`; it carries no contract at all, so nothing
+described here is promised, and a feature may be dropped, changed or graduate
+into the release documentation at any time. The manual page is generated from
+[USAGE.md](USAGE.md) and does not include this file, and this file itself is
+not guaranteed to sync with the code. `--help` describes the standard build
+and only appends a notice that experimental features are enabled.
 
 ## Build marker
 
