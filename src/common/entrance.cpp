@@ -71,7 +71,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
     dpf_instance::allow =
         !static_cast<bool>(cmdline.entry(cmdline_entry::no_dpf).repetition);
 #if defined(TSUBAKI_BETA)
-    auto pro_paths_extra = cmdline.entry(cmdline_entry::provider).content;
+    auto &pro_paths_extra = cmdline.entry(cmdline_entry::provider).content;
 #else
     std::vector<std::string> pro_paths_extra = {};
 #endif

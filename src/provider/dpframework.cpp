@@ -37,6 +37,10 @@ void *find_symbol(void *module, const char *name)
     return reinterpret_cast<void *>(
         GetProcAddress(static_cast<HMODULE>(module), name));
 }
+void close_lib(void *handle)
+{
+    FreeLibrary(static_cast<HMODULE>(handle));
+}
 #else
 constexpr const char *provider_extension = ".so";
 constexpr char search_path_separator = ':';
@@ -46,6 +50,10 @@ void *find_symbol(void *module, const char *name)
     dlerror();
     void *found = dlsym(module, name);
     return dlerror() ? nullptr : found;
+}
+void close_lib(void *handle)
+{
+    dlclose(handle);
 }
 #endif
 
@@ -79,11 +87,7 @@ provider::provider(const std::filesystem::path &path) : display_path(path)
     if (!name_symbol)
     { // missing name means not a provider, should free.
         error = provider_msg::not_a_provider;
-#if defined(_WIN32)
-        FreeLibrary(static_cast<HMODULE>(handle));
-#else
-        dlclose(handle);
-#endif
+        close_lib(handle);
         handle = nullptr;
         return;
     }
@@ -197,11 +201,17 @@ const provider &dpf_instance::find_provider(const std::string &key) const
     return find->second;
 }
 
-void dpf_instance::add_provider(const std::filesystem::path &pro_path)
+void dpf_instance::add_provider(const std::filesystem::path &pro_path,
+                                bool manual)
 {
     provider so_open(pro_path);
     if (so_open.error == provider_msg::success)
-        provider_mapper.emplace(so_open.name, std::move(so_open));
+    {
+        if (manual)
+            provider_mapper[so_open.name] = std::move(so_open);
+        else
+            provider_mapper.emplace(so_open.name, std::move(so_open));
+    }
     else if (so_open.error == provider_msg::refused)
     {
         errors.emplace_back(std::make_error_code(std::errc::file_exists),
@@ -225,6 +235,12 @@ void dpf_instance::add_provider(const std::filesystem::path &pro_path)
             "loading \'" + from_fs_path(pro_path) +
                 "\', which does not export every required symbol");
     }
+    else if (so_open.error == provider_msg::not_a_provider && manual)
+    {
+        errors.emplace_back(
+            std::make_error_code(std::errc::executable_format_error),
+            "opening \'" + from_fs_path(pro_path) + "\' as a provider");
+    }
 }
 
 void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras)
@@ -232,7 +248,8 @@ void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras)
     try
     {
         for (auto extra : extras)
-            dpf_instance::ins().add_provider(std::filesystem::path(extra));
+            dpf_instance::ins().add_provider(std::filesystem::path(extra),
+                                             true);
         auto dpf_errors = dpf_instance::ins().show_errors();
         for (auto error : dpf_errors)
             es << "DPF Error:  " << error << '\n';

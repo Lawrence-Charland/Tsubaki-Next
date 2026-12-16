@@ -178,7 +178,10 @@ space. Unlike the non-beta part of `dev`, which is the development frontier and
 graduates finished work at once, beta features may be dropped or may graduate
 in some later version. A beta build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
-binds it — so do not rely on it in scripts, packages or releases.
+binds it — so do not rely on it in scripts, packages or releases. What a beta
+build adds or changes is in [Beta features](docs/BETA.md), which may lag
+behind the code; the `--help` text is never adjusted for beta features, so it
+always leaves them out.
 
 ## Documentation
 

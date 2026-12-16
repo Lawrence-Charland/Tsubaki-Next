@@ -149,7 +149,8 @@ OpenSSL 走 1.1.1 那条路径；CI 另有一份真 1.1.1w 的构建。
 后者是开发前沿，做完的功能立即转正——beta 里的功能可能被丢弃，也可能在以后的某个
 版本转正。beta 构建没有任何契约——[契约](docs/CONTRACTS.zh-cn.md)和
 [provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不约束它——不要拿它写脚本、打包或
-发布。
+发布。beta 构建多出或改动的地方见 [beta 功能](docs/BETA.zh-cn.md)，它不一定跟着
+代码更新；`--help` 文本也从不照顾 beta 功能，所以一定缺内容。
 
 ## 文档
 

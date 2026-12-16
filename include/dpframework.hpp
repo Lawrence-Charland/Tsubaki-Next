@@ -80,7 +80,8 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     dpf_instance &operator=(const dpf_instance &) = delete;
 
     const provider &find_provider(const std::string &key) const;
-    void add_provider(const std::filesystem::path &pro_path);
+    void add_provider(const std::filesystem::path &pro_path,
+                      bool manual = false);
     const std::vector<error_entry> &show_errors() const
     {
         return errors;
