@@ -70,11 +70,15 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
 
     dpf_instance::allow =
         !static_cast<bool>(cmdline.entry(cmdline_entry::no_dpf).repetition);
-
+#if defined(TSUBAKI_BETA)
+    auto pro_paths_extra = cmdline.entry(cmdline_entry::provider).content;
+#else
+    srd::vector<std::string> pro_paths_extra = {};
+#endif
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)
     {
-        dpf_instantiate(es);
+        dpf_instantiate(es, pro_paths_extra);
         print_help(os, program);
         return TSUBAKI_SUCCESS;
     }
@@ -85,13 +89,13 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
     }
     if (cmdline.entry(cmdline_entry::list_alg).repetition)
     {
-        dpf_instantiate(es);
+        dpf_instantiate(es, pro_paths_extra);
         list_algorithm(os);
         return TSUBAKI_SUCCESS;
     }
     if (cmdline.entry(cmdline_entry::comp).repetition)
     {
-        dpf_instantiate(es);
+        dpf_instantiate(es, pro_paths_extra);
         print_completion(os);
         return TSUBAKI_SUCCESS;
     }
@@ -109,7 +113,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
     const auto &record = cmdline.entry(cmdline_entry::record_arg).content;
     if (subcommand == subcommands::sum)
     {
-        dpf_instantiate(es);
+        dpf_instantiate(es, pro_paths_extra);
         std::ostringstream oss;
         for (auto &arg : record)
         {
@@ -142,21 +146,20 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
         }
         if (subcommand == subcommands::verify)
         {
-            dpf_instantiate(es);
+            dpf_instantiate(es, pro_paths_extra);
             return verify_main(cmdline, is, os, es, ls);
         }
         else if (subcommand == subcommands::cmp)
             return cmp_main(cmdline, is, os, es, ls);
         else if (subcommand == subcommands::algo)
         {
-            dpf_instantiate(es);
+            dpf_instantiate(es, pro_paths_extra);
             return algo_info(cmdline, is, os, es, ls);
         }
         else
         {
             logger::ins().write(log_level::error,
-                                "Unknown subcommand \'" + subcommand +
-                                    "\'.");
+                                "Unknown subcommand \'" + subcommand + "\'.");
             logger::ins().write(log_level::info,
                                 "Try \'" + program +
                                     " --help\' for more information.");

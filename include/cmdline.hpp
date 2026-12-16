@@ -32,6 +32,7 @@ namespace tsubaki
     X(list_alg)                                                                \
     X(help)                                                                    \
     X(no_dpf)                                                                  \
+    X(provider)                                                                \
     X(comp)                                                                    \
     X(key)                                                                     \
     X(key_file)                                                                \
@@ -78,9 +79,9 @@ SUBCOMMAND_LIST(SUBCOMMANDS_STRINGS)
 
 using namespace argparser;
 
-void error_prompt(std::ostream &es, ap_instance &cmdline,
-                                bool ignore_redundant, bool hint = true);
+void error_prompt(std::ostream &es, ap_instance &cmdline, bool ignore_redundant,
+                  bool hint = true);
 
 ap_instance def_args();
-}
+} // namespace tsubaki
 #endif

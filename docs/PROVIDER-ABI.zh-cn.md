@@ -253,6 +253,11 @@ provider 命令行的全部麻烦，因为它们会让某个参数吃掉本该�
 **名字。** `short_name` 与 `long_name` 匹配的是 tsubaki 正在解析的同一条命令行，
 provider 条目又先于文件列表认领 token。
 
+**强烈不建议写 `short_name`。** 定义短名并不违背这份契约，但长远来看风险很大。
+短名占用的是 tsubaki 与所有被加载的 provider 共用、彼此之间又没有协调的单字母
+命名空间：今天空着的字母，之后可能被 tsubaki 自己的选项或另一个 provider 的开关
+占用，而撞名是静默的——哪一方先评估，哪一方就拿到 token。优先只写 `long_name`。
+
 - 短名禁区：`h V a C K T k t o v e l s f u c`。
 - 长名禁区：`help`、`version`、`algorithm`、`completions`、`key-file`、
   `text`、`key`、`thread`、`output`、`verbose`、`exclude`、`list`、

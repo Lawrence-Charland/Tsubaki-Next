@@ -36,7 +36,8 @@ void error_prompt(std::ostream &os, ap_instance &cmdline, bool ignore_redundant,
         const std::string self = from_fs_path(
             to_fs_path(std::string(cmdline.argv_zero())).filename());
         logger::ins().write(log_level::info,
-                            "Try \'" + self + " --help\' for more information.");
+                            "Try \'" + self +
+                                " --help\' for more information.");
     }
 }
 
@@ -47,7 +48,18 @@ ap_instance def_args()
     // clang-format off
     return ap_instance(
         {
-            ap_entry( // Handled in src/common/entrance.cpp
+            #if defined (TSUBAKI_BETA)
+            ap_entry(
+                cmdline_entry::provider,
+                ap_type::option,
+                {
+                    {ap_defkey::group, cmdline_group::general},
+                    {ap_defkey::explanations,"--provider"},
+                    {ap_defkey::long_name,"provider"},
+                }
+            ),
+            #endif
+            ap_entry(
                 cmdline_entry::subcmd,
                 ap_type::positional,
                 {

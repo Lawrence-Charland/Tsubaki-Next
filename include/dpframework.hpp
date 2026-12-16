@@ -68,9 +68,10 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
   public:
     inline static bool allow = true;
     inline static const provider not_found;
-    inline static const dpf_instance &ins()
+
+    inline static dpf_instance &ins()
     {
-        static const dpf_instance result;
+        static dpf_instance result;
         return result;
     }
 
@@ -79,6 +80,7 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     dpf_instance &operator=(const dpf_instance &) = delete;
 
     const provider &find_provider(const std::string &key) const;
+    void add_provider(const std::filesystem::path &pro_path);
     const std::vector<error_entry> &show_errors() const
     {
         return errors;
@@ -93,7 +95,7 @@ class dpf_instance // [D]ynamic [P]rovider [F]ramework
     }
 };
 
-void dpf_instantiate(std::ostream &es);
+void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras);
 } // namespace tsubaki
 
 #endif

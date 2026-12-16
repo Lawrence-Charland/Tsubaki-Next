@@ -8,6 +8,7 @@
 
 #include <exception>
 #include <filesystem>
+#include <iostream>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -175,35 +176,7 @@ dpf_instance::dpf_instance()
                 // hold anything else.
                 if (!has_provider_extension(target.value().p))
                     continue;
-                provider so_open(target.value().p);
-                if (so_open.error == provider_msg::success)
-                    provider_mapper.emplace(so_open.name, std::move(so_open));
-                else if (so_open.error == provider_msg::refused)
-                {
-                    errors.emplace_back(
-                        std::make_error_code(std::errc::file_exists),
-                        "loading \'" + from_fs_path(target.value().p) +
-                            "\', which claims the built-in name \'" +
-                            so_open.name + "\'");
-                }
-                else if (so_open.error == provider_msg::bad_version)
-                {
-                    errors.emplace_back(
-                        std::make_error_code(
-                            std::errc::executable_format_error),
-                        "loading \'" + from_fs_path(target.value().p) +
-                            "\', which speaks ABI version " +
-                            std::to_string(so_open.abi_version) + ", not " +
-                            std::to_string(TSUBAKI_ABI_VERSION));
-                }
-                else if (so_open.error == provider_msg::dlsym_fail)
-                {
-                    errors.emplace_back(
-                        std::make_error_code(
-                            std::errc::executable_format_error),
-                        "loading \'" + from_fs_path(target.value().p) +
-                            "\', which does not export every required symbol");
-                }
+                add_provider(target.value().p);
             }
         }
         catch (const std::exception &e)
@@ -224,14 +197,45 @@ const provider &dpf_instance::find_provider(const std::string &key) const
     return find->second;
 }
 
-void dpf_instantiate(std::ostream &es)
+void dpf_instance::add_provider(const std::filesystem::path &pro_path)
+{
+    provider so_open(pro_path);
+    if (so_open.error == provider_msg::success)
+        provider_mapper.emplace(so_open.name, std::move(so_open));
+    else if (so_open.error == provider_msg::refused)
+    {
+        errors.emplace_back(std::make_error_code(std::errc::file_exists),
+                            "loading \'" + from_fs_path(pro_path) +
+                                "\', which claims the built-in name \'" +
+                                so_open.name + "\'");
+    }
+    else if (so_open.error == provider_msg::bad_version)
+    {
+        errors.emplace_back(
+            std::make_error_code(std::errc::executable_format_error),
+            "loading \'" + from_fs_path(pro_path) +
+                "\', which speaks ABI version " +
+                std::to_string(so_open.abi_version) + ", not " +
+                std::to_string(TSUBAKI_ABI_VERSION));
+    }
+    else if (so_open.error == provider_msg::dlsym_fail)
+    {
+        errors.emplace_back(
+            std::make_error_code(std::errc::executable_format_error),
+            "loading \'" + from_fs_path(pro_path) +
+                "\', which does not export every required symbol");
+    }
+}
+
+void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras)
 {
     try
     {
+        for (auto extra : extras)
+            dpf_instance::ins().add_provider(std::filesystem::path(extra));
         auto dpf_errors = dpf_instance::ins().show_errors();
-        if (!dpf_errors.empty())
-            for (auto error : dpf_errors)
-                es << "DPF Error:  " << error << '\n';
+        for (auto error : dpf_errors)
+            es << "DPF Error:  " << error << '\n';
     }
     catch (const std::exception &e)
     {

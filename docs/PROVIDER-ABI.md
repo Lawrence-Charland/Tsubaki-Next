@@ -304,6 +304,14 @@ bug.
 **Names.** `short_name` and `long_name` are matched against the same command line
 tsubaki parses, and a provider entry claims a token before the file list does.
 
+**Strongly discouraged: `short_name`.** Defining a short name does not violate
+this contract, but the long-term risk is high. Short names occupy a
+single-letter namespace shared by tsubaki and every provider that happens to be
+loaded, with no coordination between them. A letter that is free today can be
+claimed by a future tsubaki option or another provider's switch, and the
+collision is silent: whichever side evaluates first takes the token. Prefer
+`long_name` alone.
+
 - Reserved short letters: `h V a C K T k t o v e l s f u c`.
 - Reserved long names: `help`, `version`, `algorithm`, `completions`,
   `key-file`, `text`, `key`, `thread`, `output`, `verbose`, `exclude`, `list`,
