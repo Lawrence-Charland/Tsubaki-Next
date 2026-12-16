@@ -73,7 +73,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
 #if defined(TSUBAKI_BETA)
     auto pro_paths_extra = cmdline.entry(cmdline_entry::provider).content;
 #else
-    srd::vector<std::string> pro_paths_extra = {};
+    std::vector<std::string> pro_paths_extra = {};
 #endif
     // Help, version and list args. Shouldn't check errors.
     if (cmdline.entry(cmdline_entry::help).repetition)
