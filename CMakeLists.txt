@@ -5,6 +5,8 @@ cmake_minimum_required(VERSION 3.13...3.21)
 
 project(Tsubaki-Next VERSION 3.1.0 LANGUAGES CXX)
 
+# ---- C++ standard -----------------------------------------------------------
+
 # C++20 by default, which brings std::osyncstream. C++17 is the floor: it builds
 # with the hand-written one instead (see include/inquiries.hpp).
 if(NOT DEFINED CMAKE_CXX_STANDARD)
@@ -22,18 +24,25 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(GNUInstallDirs)
 
+# ---- Options ----------------------------------------------------------------
+
+option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
+option(TSUBAKI_FORCE_OPENSSL_NOMAC
+       "Define TSUBAKI_NOMAC even with OpenSSL 3.0 or newer" OFF)
+option(TSUBAKI_BETA "Enable experimental features" OFF)
+
+message(STATUS "Tsubaki-Next: building for ${CMAKE_SYSTEM_NAME} "
+               "(${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID})")
+
+# ---- Dependencies -----------------------------------------------------------
+#
 # The few POSIX dependencies sit behind `_WIN32` branches: dlfcn.h becomes
 # LoadLibrary/GetProcAddress, unistd.h and fcntl.h become _open/_read/_close,
 # pthread.h is only used by std::thread, and sys/ioctl.h becomes
 # GetConsoleScreenBufferInfo. Linux, macOS, the BSDs, illumos, Solaris and
 # Cygwin take the POSIX path; native Windows takes the other one.
 
-# ---- OpenSSL ----------------------------------------------------------------
-
-option(TSUBAKI_NOSSL "Build without OpenSSL" OFF)
-
-option(TSUBAKI_BETA "Enable experimental features" OFF)
-
+# OpenSSL
 if(NOT TSUBAKI_NOSSL)
     # Homebrew keeps OpenSSL outside the default search path on macOS.
     if(APPLE AND NOT DEFINED OPENSSL_ROOT_DIR)
@@ -46,8 +55,7 @@ if(NOT TSUBAKI_NOSSL)
     endif()
 
     # No version floor: below 3.0 the <openssl/core_names.h> and EVP_MAC paths
-    # are expected to be compiled out behind TSUBAKI_NOMAC, injected
-    # below.
+    # are expected to be compiled out behind TSUBAKI_NOMAC, injected below.
     find_package(OpenSSL REQUIRED)
 
     # FindOpenSSL derives OPENSSL_VERSION from OPENSSL_VERSION_NUMBER, which
@@ -61,16 +69,24 @@ if(NOT TSUBAKI_NOSSL)
             "point OPENSSL_ROOT_DIR at it.")
     endif()
     unset(_tsubaki_libressl)
+
+    # Before 3.18 FindOpenSSL cannot parse 3.0+'s OPENSSL_VERSION_NUMBER, which
+    # is an expression rather than a literal, so an empty version would
+    # silently take the NOMAC path on a modern OpenSSL.
+    if(NOT OPENSSL_VERSION AND NOT TSUBAKI_FORCE_OPENSSL_NOMAC)
+        message(FATAL_ERROR
+            "FindOpenSSL reported no version; reading OpenSSL 3.0+ needs CMake "
+            "3.18 or newer. Set TSUBAKI_FORCE_OPENSSL_NOMAC=ON to build "
+            "without the keyed algorithms.")
+    endif()
 endif()
 
+# Threads
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 
-message(STATUS "Tsubaki-Next: building for ${CMAKE_SYSTEM_NAME} "
-               "(${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID})")
-
-# ---- LC-ArgParser -----------------------------------------------------------
-
+# LC-ArgParser
+#
 # A submodule, so a recursive clone is the only setup step. Its source is
 # compiled into tsubaki directly rather than linked as a library.
 set(LC_ARGPARSER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/LC-ArgParser")
@@ -79,34 +95,34 @@ if(NOT EXISTS "${LC_ARGPARSER_DIR}/src/argparser.cpp")
         "external/LC-ArgParser is not populated; run `git submodule update --init`.")
 endif()
 
-# ---- provenance for `tsubaki -V` --------------------------------------------
+# ---- Provenance for `tsubaki -V` --------------------------------------------
 
 # A staged source tree has no .git, and the machine that builds the release
 # may have no git at all, so the build scripts pass the values in.
 set(TSUBAKI_GIT_COMMIT "unknown" CACHE STRING "commit reported by `tsubaki -V`")
 set(TSUBAKI_GIT_BRANCH "unknown" CACHE STRING "branch reported by `tsubaki -V`")
 
-if(EXISTS "${CMAKE_SOURCE_DIR}/.git")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
     # Both values are only knowable while configure runs, so make configure run
     # again once the commit or the index moves; otherwise a build keeps printing
     # whatever the first configure saw.
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        "${CMAKE_SOURCE_DIR}/.git/HEAD"
-        "${CMAKE_SOURCE_DIR}/.git/index")
+        "${CMAKE_CURRENT_SOURCE_DIR}/.git/HEAD"
+        "${CMAKE_CURRENT_SOURCE_DIR}/.git/index")
 endif()
 
 find_package(Git QUIET)
-if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
+if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
     if(TSUBAKI_GIT_COMMIT STREQUAL "unknown")
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
             OUTPUT_VARIABLE _tsubaki_sha
             OUTPUT_STRIP_TRAILING_WHITESPACE
             ERROR_QUIET)
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" status --porcelain --untracked-files=no
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
             OUTPUT_VARIABLE _tsubaki_dirty
             OUTPUT_STRIP_TRAILING_WHITESPACE
             ERROR_QUIET)
@@ -120,7 +136,7 @@ if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     if(TSUBAKI_GIT_BRANCH STREQUAL "unknown")
         execute_process(
             COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
             OUTPUT_VARIABLE _tsubaki_branch
             OUTPUT_STRIP_TRAILING_WHITESPACE
             ERROR_QUIET)
@@ -140,12 +156,13 @@ endif()
 add_library(tsubaki_core OBJECT
     src/common/cmdline.cpp
     src/common/entrance.cpp
+    src/common/logger.cpp
     src/common/utilities.cpp
 
     src/stream/basic_taskstream.cpp
     src/stream/cached_taskstream.cpp
-    src/stream/fanin_taskstream.cpp
     src/stream/dirscanner.cpp
+    src/stream/fanin_taskstream.cpp
     src/stream/listscanner.cpp
 
     src/checksum/checksum.cpp
@@ -154,18 +171,17 @@ add_library(tsubaki_core OBJECT
 
     src/provider/dpframework.cpp
 
+    src/inquiries/completion.cpp
     src/inquiries/help.cpp
     src/inquiries/version.cpp
-    src/inquiries/completion.cpp
 
+    src/controller/algo_info.cpp
+    src/controller/cmp.cpp
     src/controller/sum.cpp
     src/controller/verify.cpp
-    src/controller/cmp.cpp
-    src/controller/algo_info.cpp
 
     ${LC_ARGPARSER_DIR}/src/argparser.cpp
-    ${LC_ARGPARSER_DIR}/src/ap_script.cpp
-    src/common/logger.cpp)
+    ${LC_ARGPARSER_DIR}/src/ap_script.cpp)
 
 set_target_properties(tsubaki_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
@@ -173,18 +189,6 @@ target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_VERSION="${PROJECT_VERSIO
 
 # EVP_MAC and <openssl/core_names.h> arrived in 3.0. The option forces the same
 # path on a newer OpenSSL, so linux-gcc-nomac-debug can exercise it anywhere.
-option(TSUBAKI_FORCE_OPENSSL_NOMAC
-       "Define TSUBAKI_NOMAC even with OpenSSL 3.0 or newer" OFF)
-# Before 3.18 FindOpenSSL cannot parse 3.0+'s OPENSSL_VERSION_NUMBER, which is
-# an expression rather than a literal, so an empty version would silently take
-# the NOMAC path on a modern OpenSSL.
-if(NOT TSUBAKI_NOSSL AND NOT OPENSSL_VERSION
-   AND NOT TSUBAKI_FORCE_OPENSSL_NOMAC)
-    message(FATAL_ERROR
-        "FindOpenSSL reported no version; reading OpenSSL 3.0+ needs CMake "
-        "3.18 or newer. Set TSUBAKI_FORCE_OPENSSL_NOMAC=ON to build without "
-        "the keyed algorithms.")
-endif()
 set(_tsubaki_nomac OFF)
 if(TSUBAKI_NOSSL)
     target_compile_definitions(tsubaki_core PUBLIC TSUBAKI_NOSSL)
@@ -204,21 +208,21 @@ set_source_files_properties(src/inquiries/version.cpp PROPERTIES
     "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\";TSUBAKI_GIT_BRANCH=\"${TSUBAKI_GIT_BRANCH}\"")
 
 target_include_directories(tsubaki_core PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
     ${LC_ARGPARSER_DIR}/include)
 
 # ${CMAKE_DL_LIBS} is empty where dlopen lives in libc (macOS, the BSDs) and
 # resolves to dl where it is a separate library (glibc, illumos, Cygwin).
-if(NOT TSUBAKI_NOSSL)
-    target_link_libraries(tsubaki_core PUBLIC OpenSSL::Crypto)
-endif()
 target_link_libraries(tsubaki_core PUBLIC
     Threads::Threads
     ${CMAKE_DL_LIBS})
-
-if(WIN32 AND NOT TSUBAKI_NOSSL)
-    # A static OpenSSL drags these in; nothing in tsubaki calls them directly.
-    target_link_libraries(tsubaki_core PUBLIC ws2_32 crypt32 bcrypt)
+if(NOT TSUBAKI_NOSSL)
+    target_link_libraries(tsubaki_core PUBLIC OpenSSL::Crypto)
+    if(WIN32)
+        # A static OpenSSL drags these in; nothing in tsubaki calls them
+        # directly.
+        target_link_libraries(tsubaki_core PUBLIC ws2_32 crypt32 bcrypt)
+    endif()
 endif()
 
 # ---- tsubaki ----------------------------------------------------------------
@@ -243,12 +247,13 @@ endif()
 
 include(CTest)
 
-set(GOOGLETEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/googletest")
-set(REPROC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/reproc")
-
 if(TSUBAKI_NOSSL)
     message(STATUS "TSUBAKI_NOSSL: tsubaki-tests is not built")
+elseif(TSUBAKI_BETA)
+    message(STATUS "TSUBAKI_BETA: tsubaki-tests is not built")
 elseif(BUILD_TESTING)
+    set(GOOGLETEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/googletest")
+    set(REPROC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/external/reproc")
     if(NOT EXISTS "${GOOGLETEST_DIR}/googletest/src/gtest-all.cc")
         message(FATAL_ERROR
             "external/googletest is not populated; run `git submodule update --init`.")
@@ -293,8 +298,8 @@ elseif(BUILD_TESTING)
         target_link_libraries(tsubaki-tests PRIVATE ws2_32 crypt32 bcrypt)
     endif()
     target_include_directories(tsubaki-tests PRIVATE
-        ${CMAKE_SOURCE_DIR}/include
-        ${CMAKE_SOURCE_DIR}/tests/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/include
         ${GOOGLETEST_DIR}/googletest/include
         ${GOOGLETEST_DIR}/googletest)
 
@@ -309,8 +314,8 @@ elseif(BUILD_TESTING)
         set(_target "tsubaki-fixture-${_fixture}")
         add_library(${_target} MODULE "tests/fixtures/abi/${_fixture}.cpp")
         target_include_directories(${_target} PRIVATE
-            ${CMAKE_SOURCE_DIR}/include
-            ${CMAKE_SOURCE_DIR}/tests/fixtures/abi)
+            ${CMAKE_CURRENT_SOURCE_DIR}/include
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/abi)
         set_target_properties(${_target} PROPERTIES
             PREFIX ""
             OUTPUT_NAME "${_fixture}"
@@ -337,7 +342,7 @@ elseif(BUILD_TESTING)
     set_tests_properties(differential PROPERTIES SKIP_RETURN_CODE 2)
 endif()
 
-# ---- man page ---------------------------------------------------------------
+# ---- Man page ---------------------------------------------------------------
 
 # Rendered from the English usage document so the page cannot drift from it.
 find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -362,7 +367,7 @@ else()
     message(STATUS "Python 3 not found: no man page target")
 endif()
 
-# ---- install ----------------------------------------------------------------
+# ---- Install ----------------------------------------------------------------
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
