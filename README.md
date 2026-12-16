@@ -253,6 +253,28 @@ Each rule usually has one home across these documents — user-visible behaviour
 Usage, the fixed shapes in Contracts, the module contract in Provider contract —
 and the other documents link to it.
 
+## Development branches and experimental builds
+
+`dev` is where the work happens: commits land as they are, sometimes untested,
+and a push to it starts no CI. The non-experimental part of `dev` is the
+development frontier, where finished features graduate at once. `main` is
+different: every push and pull request goes through GitHub Actions, building
+and testing the tree. `main` usually fast-forwards from `dev` when a version is
+tagged, so a release usually corresponds to a build from `main`. Follow the
+work on `dev`; build a release from `main`.
+
+Experimental features are a separate, free exploration space within `dev`:
+unlike the non-experimental part there, they may be dropped or may graduate in
+some later version. `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the
+`linux-gcc-beta-debug` and `linux-gcc-beta-release` configure presets) enables
+them and marks the build: `-V` prints `-beta` after the version; the test binary
+is left out. An experimental build carries no contract at all — nothing in
+[Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
+binds it — so do not rely on it in scripts, packages or releases. What an experimental build adds or changes is in
+[Experimental features](docs/BETA.md), which may lag behind the code. The
+`--help` text describes the standard build and says so only in a notice at the
+end.
+
 ## Relationship to the original Tsubaki
 
 This project is the spiritual successor of the original
@@ -330,28 +352,6 @@ other jobs cover it.
 
 The test program's and the install script's own usage and output are not
 guaranteed to stay stable.
-
-## Development branches and experimental builds
-
-`dev` is where the work happens: commits land as they are, sometimes untested,
-and a push to it starts no CI. The non-experimental part of `dev` is the
-development frontier, where finished features graduate at once. `main` is
-different: every push and pull request goes through GitHub Actions, building
-and testing the tree. `main` usually fast-forwards from `dev` when a version is
-tagged, so a release usually corresponds to a build from `main`. Follow the
-work on `dev`; build a release from `main`.
-
-Experimental features are a separate, free exploration space within `dev`:
-unlike the non-experimental part there, they may be dropped or may graduate in
-some later version. `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the
-`linux-gcc-beta-debug` and `linux-gcc-beta-release` configure presets) enables
-them and marks the build: `-V` prints `-beta` after the version; the test binary
-is left out. An experimental build carries no contract at all — nothing in
-[Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
-binds it — so do not rely on it in scripts, packages or releases. What an experimental build adds or changes is in
-[Experimental features](docs/BETA.md), which may lag behind the code. The
-`--help` text describes the standard build and says so only in a notice at the
-end.
 
 ## License
 

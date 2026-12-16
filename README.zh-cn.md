@@ -214,6 +214,40 @@ man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：�
 每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，固定的形状在契约，
 模块契约在 provider 契约——其它文档只做链接。
 
+## 测试
+
+个人项目，单作者维护。测试覆盖基础行为、provider ABI 契约和内建算法的差分对拍，
+用 GoogleTest 框架编写。GoogleTest 和 reproc 是构建期的测试依赖，分别来自
+`external/googletest` 和 `external/reproc` 子仓库；只要配置测试二进制就需要它们，
+它们不属于安装出的程序。
+
+测试二进制默认就会构建（`BUILD_TESTING=ON`），不要它传 `-DBUILD_TESTING=OFF`。
+`TSUBAKI_NOSSL` 和 `TSUBAKI_BETA` 构建不构建测试二进制。
+用 `ctest` 运行，也可以直接运行构建目录下的 `tsubaki-tests`。
+
+CI 在每次推送到 `main` 时跑这组预设：`linux-gcc-cxx17-debug` 让 C++17 下限一直
+有构建和测试，真正的 OpenSSL 1.1.1w 构建则检查 `linux-gcc-nomac-debug` 强制打开
+的那条路径。`TSUBAKI_NOSSL` 构建不跑测试，但除了算法表之外编的是同一份代码，
+由其它任务覆盖。
+
+测试程序、安装脚本自身的用法和输出不做稳定性保证。
+
+## 开发分支与实验性构建
+
+`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`dev` 里的
+非实验部分是开发前沿，做完的功能立即转正。`main` 不同，每次推送和 PR 都过
+GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时从 `dev` 快进过来，
+所以一个发布通常对应从 `main` 构建出来的东西。看进展用 `dev`，要发布用 `main`。
+
+实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
+可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，
+由 `linux-gcc-beta-debug` 和 `linux-gcc-beta-release` 两个配置预设打开）启用它们并
+标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。实验性构建没有任何契约——
+[契约](docs/CONTRACTS.zh-cn.md)和[provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不
+约束它——不要拿它写脚本、打包或发布。实验性构建多出或改动的地方见
+[实验性功能](docs/BETA.zh-cn.md)，它不一定跟着代码更新；`--help` 文本描述的是标准
+构建，只在末尾加一句提示。
+
 ## 与旧版 Tsubaki 的关系
 
 本项目是旧版 [Tsubaki](https://github.com/Lawrence-Charland/Tsubaki) 的精神续作。
@@ -253,40 +287,6 @@ man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：�
 
 名字是旧版就定下的，取自《四月是你的谎言》里的泽部椿（Sawabe Tsubaki），
 纯纯个人喜好，和校验和没有关系。
-
-## 测试
-
-个人项目，单作者维护。测试覆盖基础行为、provider ABI 契约和内建算法的差分对拍，
-用 GoogleTest 框架编写。GoogleTest 和 reproc 是构建期的测试依赖，分别来自
-`external/googletest` 和 `external/reproc` 子仓库；只要配置测试二进制就需要它们，
-它们不属于安装出的程序。
-
-测试二进制默认就会构建（`BUILD_TESTING=ON`），不要它传 `-DBUILD_TESTING=OFF`。
-`TSUBAKI_NOSSL` 和 `TSUBAKI_BETA` 构建不构建测试二进制。
-用 `ctest` 运行，也可以直接运行构建目录下的 `tsubaki-tests`。
-
-CI 在每次推送到 `main` 时跑这组预设：`linux-gcc-cxx17-debug` 让 C++17 下限一直
-有构建和测试，真正的 OpenSSL 1.1.1w 构建则检查 `linux-gcc-nomac-debug` 强制打开
-的那条路径。`TSUBAKI_NOSSL` 构建不跑测试，但除了算法表之外编的是同一份代码，
-由其它任务覆盖。
-
-测试程序、安装脚本自身的用法和输出不做稳定性保证。
-
-## 开发分支与实验性构建
-
-`dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`dev` 里的
-非实验部分是开发前沿，做完的功能立即转正。`main` 不同，每次推送和 PR 都过
-GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时从 `dev` 快进过来，
-所以一个发布通常对应从 `main` 构建出来的东西。看进展用 `dev`，要发布用 `main`。
-
-实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
-可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，
-由 `linux-gcc-beta-debug` 和 `linux-gcc-beta-release` 两个配置预设打开）启用它们并
-标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。实验性构建没有任何契约——
-[契约](docs/CONTRACTS.zh-cn.md)和[provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不
-约束它——不要拿它写脚本、打包或发布。实验性构建多出或改动的地方见
-[实验性功能](docs/BETA.zh-cn.md)，它不一定跟着代码更新；`--help` 文本描述的是标准
-构建，只在末尾加一句提示。
 
 ## 许可证
 
