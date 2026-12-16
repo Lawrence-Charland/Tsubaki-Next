@@ -216,6 +216,16 @@
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
     },
     {
+      "name": "linux-gcc-nossl-debug",
+      "configurePreset": "linux-gcc-nossl-debug",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc-nossl-release",
+      "configurePreset": "linux-gcc-nossl-release",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
       "name": "linux-gcc-beta-debug",
       "configurePreset": "linux-gcc-beta-debug",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
