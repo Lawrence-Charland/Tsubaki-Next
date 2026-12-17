@@ -78,9 +78,6 @@ ap_instance def_args()
                     {ap_defkey::explanations,"-r or --record"},
                     {ap_defkey::long_name,"record"},
                     {ap_defkey::short_name,"r"},
-                    #if defined (TSUBAKI_BETA)
-                    {ap_defkey::no_variadic,""},
-                    #endif
                 }
             ),
             ap_entry( // Handled in src/common/entrance.cpp
@@ -221,9 +218,6 @@ ap_instance def_args()
                     {ap_defkey::explanations,"-e or --exclude"},
                     {ap_defkey::long_name,"exclude"},
                     {ap_defkey::short_name,"e"},
-                    #if defined (TSUBAKI_BETA)
-                    {ap_defkey::no_variadic,""},
-                    #endif
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp
@@ -234,9 +228,6 @@ ap_instance def_args()
                     {ap_defkey::explanations,"-l or --list"},
                     {ap_defkey::long_name,"list"},
                     {ap_defkey::short_name,"l"},
-                    #if defined (TSUBAKI_BETA)
-                    {ap_defkey::no_variadic,""},
-                    #endif
                 }
             ),
             ap_entry( // Handled in src/controller/sum.cpp

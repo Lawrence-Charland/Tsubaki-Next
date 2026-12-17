@@ -295,11 +295,12 @@ tsubaki sum hmac_sha256 . --key=secret
 tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 ```
 
-只有两处不合惯例：
+有两处与 getopt 式解析器不同：
 
-- `-e` 和 `-l` 有两种多值写法。分开写——`-e a b c`——会一直吃普通参数，直到
-  下一个开关，适合手敲命令；贴在一起写——`--exclude=a`、`-ea`——只取贴上的那一个
-  值，后面的一概不动，适合脚本集成。
+- `-e` 和 `-l` 可以取多个值，规则同 Python `argparse` 的 `nargs='+'`，而不是一
+  开关一值。分开写——`-e a b c`——会一直吃普通参数，直到下一个开关，适合手敲
+  命令；贴在一起写——
+  `--exclude=a`、`-ea`——只取贴上的那一个值，后面的一概不动，适合脚本集成。
   `tsubaki sum sha256 . -e a b c -l list1 list2` 是三个排除和两个清单。`-e` 在
   `-l` 前停下，因为 `-l` 是已注册的选项名；文件列表在最后，所以这两个留下的东西
   仍然能到它那里。`tsubaki sum sha256 . --exclude=build src` 只排除 `build`，

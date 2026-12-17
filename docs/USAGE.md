@@ -344,12 +344,14 @@ tsubaki sum hmac_sha256 . --key=secret
 tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
 ```
 
-Only two things break with convention:
+Two details differ from getopt-style parsers:
 
-- `-e` and `-l` take more than one value, two ways. Spaced out — `-e a b c` —
+- `-e` and `-l` take more than one value, using the `nargs='+'` rule of
+  Python's argparse rather than one value per switch. Spaced out — `-e a b c` —
   they keep taking plain arguments until the next switch: handy when typing a
-  command by hand. Attached — `--exclude=a`, `-ea` — they take exactly that
-  value and nothing after it: fits script integration. `tsubaki sum sha256 .
+  command by hand.
+  Attached — `--exclude=a`, `-ea` — they take exactly that value and nothing
+  after it: fits script integration. `tsubaki sum sha256 .
   -e a b c -l list1 list2` is three excludes and two lists. `-e` stops before
   `-l` because `-l` is a registered option name; the file list comes last, so
   whatever those two leave behind still reaches it. `tsubaki sum sha256 .

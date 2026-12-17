@@ -9,12 +9,15 @@
 #include "dpframework.hpp"
 #include "dpheader.hpp"
 #include "exit_codes.hpp"
+#include "logger.hpp"
 #include "utilities.hpp"
 
 #include <atomic>
 #include <iostream>
 #include <optional>
+#include <ostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -102,6 +105,45 @@ bool checksum_api::set_key(std::string key_)
     return true;
 }
 
+namespace
+{
+// Throw or print to logger.
+void check_entry(const ap_entry &entry, ap_instance &cmdline)
+{
+#if defined(TSUBAKI_BETA)
+    const std::string where_log =
+        "Bad script in entry \'" + entry.name + "\':\n";
+    const std::string where_throw = "In entry \'" + entry.name + "\': ";
+    if (entry.group.size() > 1)
+        logger::ins().write(log_level::warning,
+                            where_log + "defining \'group\' has no effort.");
+    if (!entry.consume)
+        logger::ins().write(log_level::warning,
+                            where_log +
+                                "defining \'no_consume\' has no effort.");
+    if (entry.type == ap_type::option && entry.valcnt_range.second < 0 &&
+        !entry.no_variadic)
+        logger::ins().write(log_level::warning,
+                            where_log + "it consumes all following arguments "
+                                        "until the next option.");
+    else if (entry.type == ap_type::positional)
+        logger::ins().write(
+            log_level::warning,
+            where_log + "defining a positional is strongly not recommended.");
+    static auto internal_opt = cmdline.ls_options();
+    for (auto &long_name : entry.long_names)
+        if (internal_opt.find("--" + long_name) != internal_opt.end())
+            throw std::invalid_argument(
+                where_throw + "conflicting long name: --" + long_name);
+    for (auto short_name : entry.short_names)
+        if (internal_opt.find(std::string("-") + short_name) !=
+            internal_opt.end())
+            throw std::invalid_argument(
+                where_throw + "conflicting short name: -" + short_name);
+#endif
+}
+} // namespace
+
 // Might throw!
 std::optional<std::string>
 checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
@@ -120,8 +162,18 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
     auto get_argdef = argparser::parse_script(std::string(pro.arg_def));
     std::vector<std::string> names;
     for (auto &entry : get_argdef)
-        entry.name += "@dynamic", entry.group.insert("#dynamic"),
-            cmdline.add_entry(entry), names.push_back(entry.name);
+    {
+        entry.name += "@dynamic";
+#if defined(TSUBAKI_BETA)
+        check_entry(entry, cmdline);
+        entry.group.clear(); // Discarding 'default' makes no sense
+        entry.consume = true;
+#endif
+        entry.group.insert("#dynamic");
+        names.push_back(entry.name);
+    }
+    for (auto &entry : get_argdef)
+        cmdline.add_entry(entry);
     cmdline.reparse();
     std::vector<std::vector<const char *>> argv_storage;
     std::vector<tsubaki_pass_content> pass;

@@ -1,11 +1,12 @@
 #include "logger.hpp"
 #include "exit_codes.hpp"
-#include "utilities.hpp"
 
 #include <csignal>
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <sstream>
+#include <string>
 #include <unistd.h>
 
 namespace tsubaki
@@ -31,11 +32,18 @@ logger::logger()
 
 void logger::write(log_level level, const std::string &message) const
 {
-#define GEN_LOG_LEVEL_BRANCH(name, color, str)                                 \
+#define GEN_LOG_LEVEL_BRANCH(name, color, head_str)                            \
     if (enabled && level == log_level::name)                                   \
     {                                                                          \
-        osyncstream(std::cerr) << '[' << sgr::color << str << sgr::reset       \
-                               << "] " << message << '\n';                     \
+        std::istringstream iss(message);                                       \
+        std::ostringstream oss;                                                \
+        std::string tmpstr;                                                    \
+        while (std::getline(iss, tmpstr))                                      \
+        {                                                                      \
+            oss << '[' << sgr::color << head_str << sgr::reset << "] "         \
+                << tmpstr << '\n';                                             \
+        }                                                                      \
+        std::cerr << oss.str();                                                \
         return;                                                                \
     }
     LOG_LEVEL_LIST(GEN_LOG_LEVEL_BRANCH)

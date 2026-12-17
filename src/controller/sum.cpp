@@ -105,8 +105,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             {
                 logger::ins().write(log_level::error,
                                     "Failed to check the arguments required by "
-                                    "the dynamic provider.\n what():\n" +
-                                        std::string(e.what()) + ".");
+                                    "the dynamic provider:\nwhat(): " +
+                                        std::string(e.what()));
                 return TSUBAKI_FATAL;
             }
         }

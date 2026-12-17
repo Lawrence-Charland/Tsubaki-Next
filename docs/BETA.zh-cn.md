@@ -35,20 +35,18 @@ tsubaki sum plain ./file --provider ./plain.so
 - `-a` 和 `algo` 会像对待扫描到的 provider 一样列出它和它的路径，`-C` 也会包含
   自带参数脚本的 provider 的选项词。
 
-## `-e`、`-l` 和 `-r` 只取单值
+## 防御性检查脚本
 
-`-e`（`--exclude`）、`-l`（`--list`）和 `-r`（`--record`）每次出现只取一个值。
-值后面的普通词不再被该选项吞掉：它成为位置参数，相应地进入文件列表或列表参数。
-多个值就重复写开关：
+实验性构建里，从动态 provider 的 ArgParser 脚本解析出的每个条目在加入命令行之前
+都会检查一遍：
 
-```sh
-tsubaki sum sha256 . -e build -e dist -l old.txt -l extra.txt
-```
+- 长名或短名与内建选项冲突是致命错误：本次运行会报告检查 provider 所需参数失败，
+  并以致命状态码退出。
+- 选项没有值上限（`max_value_count`）又没有 `no_variadic` 时，会警告它会一直吞到
+  下一个选项为止。
+- 定义 `group`（默认值之外）、定义 `no_consume`、以及定义位置参数，各记一条警告，
+  不会中止运行。
 
-其余贴写与分离写法不变：`-ebuild`、`--exclude=build`、`-e build` 和
-`--exclude build` 都排除 `build`，且都不再往后吃词。正式构建在
-[USAGE.zh-cn.md](USAGE.zh-cn.md#参数解析) 里描述的多词写法以及
-[sum](USAGE.zh-cn.md#sum) 下的 `-r` 示例在这里不成立：`-e a b c` 只排除 `a`，
-`b`、`c` 会被当作文件计算；`tsubaki sum crc32 . -r --variant posix` 只记录
-`--variant`，把 `posix` 当成路径。记录 provider 开关和它的值时请贴在一起写：
-`-r--variant=posix`。
+这些检查只作诊断，随时可能变化。脚本怎么写、引来哪些警告都不影响结果：`group` 和
+`consume` 会被强制重置，条目只被放进内部的动态组，`no_consume` 也会被改回照常消费
+值。

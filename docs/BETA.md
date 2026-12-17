@@ -43,22 +43,21 @@ tsubaki sum plain ./file --provider ./plain.so
 - `-a` and `algo` list it with its path like any scanned provider, and `-C`
   includes the option words of a provider that declares its own arguments.
 
-## Single-value `-e`, `-l` and `-r`
+## Defensive script check
 
-`-e` (`--exclude`), `-l` (`--list`) and `-r` (`--record`) take exactly one
-value per occurrence. A plain word after that value is no longer swallowed by
-the option: it is a positional, so it reaches the file list or the listing
-argument accordingly. Repeat the switch for each value:
+In an experimental build, every entry parsed from a dynamic provider's
+ArgParser script is checked before it is added to the command line:
 
-```sh
-tsubaki sum sha256 . -e build -e dist -l old.txt -l extra.txt
-```
+- A long or short name that collides with a built-in option is fatal: the run
+  reports that checking the provider's arguments failed and exits with the
+  fatal status.
+- Defining an option without an upper value limit (`max_value_count`) and
+  without `no_variadic` warns that it consumes every following argument up to
+  the next option.
+- Defining `group` (beyond the default), defining `no_consume`, and defining a
+  positional entry each log a warning and do not stop the run.
 
-The attached and separated forms are otherwise unchanged: `-ebuild`,
-`--exclude=build`, `-e build` and `--exclude build` all exclude `build`, and
-each takes nothing after it. The multi-word forms described for release builds
-in [USAGE.md](USAGE.md#argument-parsing) and the `-r` examples under
-[sum](USAGE.md#sum) do not apply: `-e a b c` excludes only `a` and hashes `b`
-and `c`, while `tsubaki sum crc32 . -r --variant posix` records only
-`--variant` and treats `posix` as a path. Glue a provider's switch and value
-when recording: `-r--variant=posix`.
+The checks are diagnostics only and may change without notice. Regardless of
+what the script says or which warnings it draws, `group` and `consume` are
+forcibly reset: the entries are placed in the internal dynamic group alone, and
+`no_consume` is turned back into consuming the value as usual.
