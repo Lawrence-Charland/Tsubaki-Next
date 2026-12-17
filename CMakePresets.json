@@ -1,6 +1,10 @@
 {
   "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "base",
@@ -11,25 +15,34 @@
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       }
     },
-
     {
       "name": "linux-gcc-debug",
       "displayName": "Linux GCC Debug",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++",
+        "CMAKE_C_COMPILER": "/usr/bin/gcc"
       }
     },
     {
       "name": "linux-gcc-release",
       "displayName": "Linux GCC Release",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "CMAKE_CXX_COMPILER": "/usr/bin/g++"
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++",
+        "CMAKE_C_COMPILER": "/usr/bin/gcc"
       }
     },
     {
@@ -37,7 +50,11 @@
       "displayName": "Linux GCC ASan+UBSan",
       "description": "Debug build with AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only: much slower and not redistributable.",
       "inherits": "linux-gcc-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined"
@@ -48,7 +65,11 @@
       "displayName": "Linux GCC Debug (no EVP_MAC)",
       "description": "Defines TSUBAKI_NOMAC on a modern OpenSSL, so the code path used with OpenSSL older than 3.0 is compiled and testable anywhere.",
       "inherits": "linux-gcc-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_NOMAC": "ON"
       }
@@ -58,7 +79,11 @@
       "displayName": "Linux GCC Release (no EVP_MAC)",
       "description": "Defines TSUBAKI_NOMAC on a modern OpenSSL, so the code path used with OpenSSL older than 3.0 is compiled and testable anywhere.",
       "inherits": "linux-gcc-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_NOMAC": "ON"
       }
@@ -68,7 +93,11 @@
       "displayName": "Linux GCC Debug (no OpenSSL)",
       "description": "Defines TSUBAKI_NOSSL; CMake skips OpenSSL entirely.",
       "inherits": "linux-gcc-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_NOSSL": "ON"
       }
@@ -78,7 +107,11 @@
       "displayName": "Linux GCC Release (no OpenSSL)",
       "description": "Defines TSUBAKI_NOSSL; CMake skips OpenSSL entirely.",
       "inherits": "linux-gcc-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_NOSSL": "ON"
       }
@@ -88,7 +121,11 @@
       "displayName": "Linux GCC Debug (with experimental features)",
       "description": "Defines TSUBAKI_BETA; enable experimental features.",
       "inherits": "linux-gcc-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_BETA": "ON"
       }
@@ -98,7 +135,11 @@
       "displayName": "Linux GCC Release (with experimental features)",
       "description": "Defines TSUBAKI_BETA; enable experimental features.",
       "inherits": "linux-gcc-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "TSUBAKI_BETA": "ON"
       }
@@ -126,10 +167,15 @@
       "displayName": "Linux Clang Debug (second opinion)",
       "description": "The one non-GCC preset: build this when you want a second compiler to look at warnings.",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+        "CMAKE_C_COMPILER": "/usr/bin/clang"
       }
     },
     {
@@ -137,7 +183,11 @@
       "displayName": "Linux Clang Debug (libc++)",
       "description": "Clang against libc++ instead of libstdc++: libc++ ships std::osyncstream only as an experimental feature, so this preset exercises the code that has to work without it.",
       "inherits": "linux-clang-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
       "cacheVariables": {
         "CMAKE_CXX_FLAGS": "-stdlib=libc++",
         "CMAKE_EXE_LINKER_FLAGS": "-stdlib=libc++"
@@ -152,13 +202,16 @@
         "CMAKE_CXX_STANDARD": "17"
       }
     },
-
     {
       "name": "macos-debug",
       "displayName": "macOS Debug",
       "description": "Uses the default Apple toolchain: GCC cannot target Darwin.",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -168,18 +221,28 @@
       "displayName": "macOS Release",
       "description": "Uses the default Apple toolchain: GCC cannot target Darwin.",
       "inherits": "base",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
     },
-
     {
       "name": "windows-x86_64-debug",
       "displayName": "Windows x86_64 Debug (cross, MinGW-w64)",
       "description": "Cross build from a POSIX host. Needs x86_64-w64-mingw32-g++ and the libcrypto that scripts/build-static-openssl.sh windows-x86_64 produces.",
       "inherits": "base",
-      "condition": { "type": "not", "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" } },
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
+        }
+      },
       "cacheVariables": {
         "CMAKE_SYSTEM_NAME": "Windows",
         "CMAKE_BUILD_TYPE": "Debug",
@@ -193,87 +256,158 @@
     {
       "name": "linux-gcc-debug",
       "configurePreset": "linux-gcc-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-release",
       "configurePreset": "linux-gcc-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-san",
       "configurePreset": "linux-gcc-san",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-nomac-debug",
       "configurePreset": "linux-gcc-nomac-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-nomac-release",
       "configurePreset": "linux-gcc-nomac-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-nossl-debug",
       "configurePreset": "linux-gcc-nossl-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-nossl-release",
       "configurePreset": "linux-gcc-nossl-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-beta-debug",
       "configurePreset": "linux-gcc-beta-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-beta-release",
       "configurePreset": "linux-gcc-beta-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-cxx17-debug",
       "configurePreset": "linux-gcc-cxx17-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-gcc-cxx17-release",
       "configurePreset": "linux-gcc-cxx17-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-clang-debug",
       "configurePreset": "linux-clang-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-clang-libcxx-debug",
       "configurePreset": "linux-clang-libcxx-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "linux-clang-libcxx-cxx17-debug",
       "configurePreset": "linux-clang-libcxx-cxx17-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      }
     },
     {
       "name": "macos-debug",
       "configurePreset": "macos-debug",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
     },
     {
       "name": "macos-release",
       "configurePreset": "macos-release",
-      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      }
     },
     {
       "name": "windows-x86_64-debug",
       "configurePreset": "windows-x86_64-debug",
-      "condition": { "type": "not", "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" } }
+      "condition": {
+        "type": "not",
+        "condition": {
+          "type": "equals",
+          "lhs": "${hostSystemName}",
+          "rhs": "Windows"
+        }
+      }
     }
   ]
 }
