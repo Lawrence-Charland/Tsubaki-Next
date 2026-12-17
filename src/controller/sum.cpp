@@ -73,8 +73,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         // Decide the algorithm
         {
             auto &content = cmdline.entry(cmdline_entry::algorithm).content;
-            api.set_algo(content.at(0));
-            if (!api.ok())
+            if (!api.set_algo(content.at(0)))
             {
                 logger::ins().write(log_level::error, "Unknown algorithm: \'" +
                                                           content.at(0) +

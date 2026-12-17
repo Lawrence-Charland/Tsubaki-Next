@@ -39,7 +39,6 @@ class checksum_api
     checksum_api(const checksum_api &) = delete;
     checksum_api &operator=(const checksum_api &) = delete;
 
-    bool ok() const;
     checksum_error error() const;
     bool hashing() const;
     bool keyed() const;

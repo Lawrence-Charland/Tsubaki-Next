@@ -25,11 +25,6 @@
 
 namespace tsubaki
 {
-bool checksum_api::ok() const
-{
-    return err == checksum_error::none;
-}
-
 checksum_error checksum_api::error() const
 {
     return err;
@@ -78,7 +73,7 @@ bool checksum_api::set_algo(const std::string &name)
 
 bool checksum_api::set_key(std::string key_)
 {
-    if (!ok())
+    if (err != checksum_error::none)
         return false;
     if (!keyed())
         return true;
