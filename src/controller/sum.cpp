@@ -31,13 +31,11 @@ namespace tsubaki
 {
 int sum_main(argparser::ap_instance &cmdline, std::istream &is,
              std::ostream &os, std::ostream &es, std::ostream &ls,
-             bool internal, const std::string &append)
+             bool verify_mode, const std::string &append)
 {
     using namespace std::filesystem;
 
     cmdline.evaluate(cmdline_group::sum);
-    if (internal)
-        cmdline.evaluate(cmdline_group::sum_int);
 
     const std::string program =
         from_fs_path(to_fs_path(std::string(cmdline.argv_zero())).filename());
@@ -62,8 +60,6 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
              cmdline.entry(cmdline_entry::force_rescan).repetition),
          verbose = static_cast<bool>(
              cmdline.entry(cmdline_entry::verbose).repetition),
-         verify = static_cast<bool>(
-             cmdline.entry(cmdline_entry::verify_sumint).repetition),
          key_from_stdin = false;
     std::ostream *out;
     std::ofstream fout;
@@ -277,7 +273,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
                 tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", is, *out, force_rescan, verify));
+                    "stdin", is, *out, force_rescan, verify_mode));
             }
             else
             {
@@ -314,7 +310,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
                 tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", is, *out, force_rescan, verify));
+                    "stdin", is, *out, force_rescan, verify_mode));
             }
             else if (std::error_code ec; is_directory(to_fs_path(it), ec))
             {
@@ -346,14 +342,14 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(
-                        it, *lists.back(), *out, force_rescan, verify));
+                        it, *lists.back(), *out, force_rescan, verify_mode));
             }
         }
     }
 
     // Run work
     work_result result =
-        work_manager(tasks, *out, es, api, verify, verbose, true).run(threads);
+        work_manager(tasks, *out, es, api, verify_mode, verbose, true).run(threads);
     *out << "#\n";
     result.print(*out, true);
     if (out != &os)
@@ -373,7 +369,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INTERRUPTED;
     if (!result.errors.empty())
         return TSUBAKI_HASH_ERROR;
-    if (verify && (!result.changed.empty() || !result.unsure.empty()))
+    if (verify_mode && (!result.changed.empty() || !result.unsure.empty()))
         return TSUBAKI_VERIFY;
     return TSUBAKI_SUCCESS;
 }

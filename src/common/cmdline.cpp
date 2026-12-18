@@ -80,7 +80,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"r"},
                 }
             ),
-            ap_entry( // Handled in src/common/entrance.cpp
+            ap_entry(
                 cmdline_entry::help,
                 ap_type::flag,
                 {
@@ -90,7 +90,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"h"},
                 }
             ),
-            ap_entry( // Handled in src/common/entrance.cpp
+            ap_entry(
                 cmdline_entry::version,
                 ap_type::flag,
                 {
@@ -100,7 +100,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"V"},
                 }
             ),
-            ap_entry( // Handled in src/common/entrance.cpp
+            ap_entry(
                 cmdline_entry::list_alg,
                 ap_type::flag,
                 {
@@ -110,7 +110,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"a"},
                 }
             ),
-            ap_entry( // Handled in src/common/entrance.cpp
+            ap_entry(
                 cmdline_entry::comp,
                 ap_type::flag,
                 {
@@ -128,7 +128,7 @@ ap_instance def_args()
                     {ap_defkey::long_name,"no-dpf,restrict"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::key_file,
                 ap_type::option,
                 {
@@ -140,7 +140,7 @@ ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::text,
                 ap_type::flag,
                 {
@@ -151,7 +151,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"T"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::key,
                 ap_type::option,
                 {
@@ -163,7 +163,7 @@ ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::threads,
                 ap_type::option,
                 {
@@ -175,7 +175,7 @@ ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp, src/controller/cmp.cpp
+            ap_entry(
                 cmdline_entry::output,
                 ap_type::option,
                 {
@@ -188,7 +188,7 @@ ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp, src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::verbose,
                 ap_type::flag,
                 {
@@ -200,7 +200,7 @@ ap_instance def_args()
                 }
             ),
             #if defined (_WIN32)
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::crlf,
                 ap_type::flag,
                 {
@@ -210,7 +210,7 @@ ap_instance def_args()
                 }
             ),
             #endif
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::excludes,
                 ap_type::option,
                 {
@@ -220,7 +220,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"e"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::lists,
                 ap_type::option,
                 {
@@ -230,7 +230,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"l"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::follow_symlinks,
                 ap_type::flag,
                 {
@@ -240,7 +240,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"s"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::force_rescan,
                 ap_type::flag,
                 {
@@ -250,7 +250,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"f"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::algorithm,
                 ap_type::positional,
                 {
@@ -260,7 +260,7 @@ ap_instance def_args()
                     {ap_defkey::max_positional_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
+            ap_entry(
                 cmdline_entry::files,
                 ap_type::positional,
                 {
@@ -268,16 +268,7 @@ ap_instance def_args()
                     {ap_defkey::explanations,"files or directories"},
                 }
             ),
-            ap_entry( // Handled in src/controller/sum.cpp
-                cmdline_entry::verify_sumint,
-                ap_type::flag,
-                { // This is the internal option, which should not be exposed to the user.
-                    {ap_defkey::group,cmdline_group::sum_int},
-                    {ap_defkey::explanations,"--verify"},
-                    {ap_defkey::long_name,"verify"},
-                }
-            ),
-            ap_entry( // Handled in src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::use_algo,
                 ap_type::option,
                 {
@@ -288,7 +279,7 @@ ap_instance def_args()
                     {ap_defkey::max_value_count,"1"},
                 }
             ),
-            ap_entry( // Handled in src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::to_verify,
                 ap_type::positional,
                 {
@@ -306,7 +297,7 @@ ap_instance def_args()
                     {ap_defkey::long_name,"show-cmd"},
                 }
             ),
-            ap_entry( // Handled in src/controller/verify.cpp
+            ap_entry(
                 cmdline_entry::extra_args,
                 ap_type::positional,
                 {
@@ -314,7 +305,7 @@ ap_instance def_args()
                     {ap_defkey::explanations,"more arguments for checksum"},
                 }
             ),
-            ap_entry( // Handled in src/controller/cmp.cpp
+            ap_entry(
                 cmdline_entry::canonical,
                 ap_type::flag,
                 {
@@ -324,7 +315,7 @@ ap_instance def_args()
                     {ap_defkey::short_name,"c"},
                 }
             ),
-            ap_entry( // Handled in src/controller/cmp.cpp
+            ap_entry(
                 cmdline_entry::to_compare,
                 ap_type::positional,
                 {
@@ -334,7 +325,7 @@ ap_instance def_args()
                     {ap_defkey::max_positional_count,"2"},
                 }
             ),
-            ap_entry( // Handled in src/controller/algo_info.cpp
+            ap_entry(
                 cmdline_entry::algo_to_info,
                 ap_type::positional,
                 {

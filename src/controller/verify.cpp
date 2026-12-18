@@ -165,7 +165,6 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
     if (cmdline.entry(cmdline_entry::text).repetition)
         sum_cmd.push_back("--text");
     sum_cmd.push_back("--force-rescan");
-    sum_cmd.push_back("--verify");
 
     const auto &manifest_args = manifest.at(arg_key);
     sum_cmd.insert(sum_cmd.end(), manifest_args.begin(), manifest_args.end());

@@ -106,6 +106,7 @@ exe 是控制台程序：考虑到 Windows 用户的操作习惯，不带参数
 
 - 用预设要 CMake 3.21+；手工配置的下限是 3.13。
 - C++17 编译器——GCC 11+、Clang 18+，macOS 上是 Xcode 15；默认标准是 C++20。
+  Linux 预设通过 `PATH` 找 `g++`/`gcc` 或 `clang++`/`clang`。
 - Ninja：预设把它指定为生成器；手工配置可以用任何生成器。
 - OpenSSL 1.1.1 或更新，3.0+ 才是完整算法集（1.1.1 只有摘要，没有密钥哈希）。
   不接受 LibreSSL。`-DTSUBAKI_NOSSL=ON` 完全不要 OpenSSL，代价是二进制不带任何
@@ -144,8 +145,8 @@ configure 本身不需要网络。示例用的是 `linux-gcc-release`；其它�
 ### 安装
 
 在 Linux 和 macOS 上，装进系统有现成脚本：`tools/install.py` 按宿主挑
-release 预设（没有 OpenSSL 时挑不带 OpenSSL 的那份），`external/LC-ArgParser`
-是空的就先拉取，然后在 `build/<预设>` 里增量构建，最后才问要不要安装。它用
+release 预设，`external/LC-ArgParser` 是空的就先拉取，然后在 `build/<预设>` 里
+增量构建，最后才问要不要安装。它用
 `-DBUILD_TESTING=OFF` 配置，也不拉取测试依赖，安装程序时不会引入测试框架：
 
 ```sh
@@ -153,8 +154,9 @@ release 预设（没有 OpenSSL 时挑不带 OpenSSL 的那份），`external/LC
 ./tools/install.py /opt/tsubaki
 ```
 
-唯一的参数是安装前缀，省略就用 `/usr/local`。它需要 Python 3 和上面同样的
-CMake 3.21+，但不需要 Ninja：新建的构建目录用 Unix Makefiles 配置。
+唯一的位置参数是安装前缀，省略就用 `/usr/local`，另外的可选项有：`--beta` 启用实验性功能，
+`--fresh` 强制刷新构建文件， `--preset <preset-name>` 指定预设而不是自动判断。它需要
+Python 3 和上面同样的 CMake 3.21+，但不需要 Ninja：新建的构建目录用 Unix Makefiles 配置。
 Windows 上不跑它——那里没有可安装的原生预设。
 
 ### 预设
@@ -176,7 +178,7 @@ Windows 上不跑它——那里没有可安装的原生预设。
 
 | 预设                                                       | 作用                                                                                   |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `linux-clang-debug`                                        | 改用 Clang                                                                             |
+| `linux-clang-debug`、`linux-clang-release`                 | 改用 Clang                                                                             |
 | `linux-clang-libcxx-debug`                                 | Clang 配 libc++，只在本机跑                                                           |
 | `linux-clang-libcxx-cxx17-debug`                           | Clang 配 libc++，C++17                                                                 |
 | `linux-gcc-san`                                            | Debug 加 AddressSanitizer 和 UndefinedBehaviorSanitizer，只用于本机检查                |

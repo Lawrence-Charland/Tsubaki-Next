@@ -19,8 +19,6 @@ namespace
 std::unordered_set<std::string> option_words()
 {
     auto result = def_args().ls_options();
-    // Must exist, or it is unexpected error.
-    result.erase(result.find("--verify"));
 #if defined(_GLIBCXX_RELEASE) && _GLIBCXX_RELEASE < 16
     for (const auto &word : mapper)
         result.emplace(word.data(), word.size());

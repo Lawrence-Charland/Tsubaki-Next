@@ -43,12 +43,11 @@ TEST_F(verify_test, basics)
     const auto r_default = test.verify({manifest});
     const auto produced =
         std::filesystem::path(tsubakit::pstr(manifest) + ".verify");
-    EXPECT_TRUE(tsubakit::report_matches(result, 0,
-                                         {{"Changed", "0"},
-                                          {"Unsure", "0"},
-                                          {"Errors", "0"}}) &&
-                tsubakit::report_matches(r_default, 0, {{"Changed", "0"}}) &&
-                !std::filesystem::exists(produced))
+    EXPECT_TRUE(
+        tsubakit::report_matches(
+            result, 0, {{"Changed", "0"}, {"Unsure", "0"}, {"Errors", "0"}}) &&
+        tsubakit::report_matches(r_default, 0, {{"Changed", "0"}}) &&
+        !std::filesystem::exists(produced))
         << "unchanged: Changed/Unsure/Errors all 0, exit 0, and the default "
            "output is stdout | "
         << result;
@@ -60,13 +59,13 @@ TEST_F(verify_test, basics)
         std::filesystem::exists(out) ? read_text(out) : "";
     const auto new_digest = tsubakit::digest(file_a);
     const auto r_again = test.verify({out, "-o", "-"});
-    EXPECT_TRUE(result.rc == 2 &&
-                tsubakit::report_matches(
-                    report, {{"Changed", "1"}, {"Unsure", "0"}}) &&
-                tsubakit::contains(report, "# " + tsubakit::pstr(file_a)) &&
-                tsubakit::contains(report, new_digest + "  " +
-                                               tsubakit::pstr(file_a)) &&
-                tsubakit::report_matches(r_again, 0, {{"Changed", "0"}}))
+    EXPECT_TRUE(
+        result.rc == 2 &&
+        tsubakit::report_matches(report, {{"Changed", "1"}, {"Unsure", "0"}}) &&
+        tsubakit::contains(report, "# " + tsubakit::pstr(file_a)) &&
+        tsubakit::contains(report,
+                           new_digest + "  " + tsubakit::pstr(file_a)) &&
+        tsubakit::report_matches(r_again, 0, {{"Changed", "0"}}))
         << "a modified file: Changed 1, exit 2, and the refreshed listing then "
            "verifies as 0 | "
         << result;
@@ -76,13 +75,12 @@ TEST_F(verify_test, basics)
                                          tsubakit::pstr(file_b) + "\n" +
                                          tsubakit::pstr(file_a) + "\n");
     result = test.verify({unsure_manifest, "-o", "-"});
-    EXPECT_TRUE(tsubakit::report_matches(result, 1,
-                                         {{"Changed", "0"},
-                                          {"Unsure", "1"},
-                                          {"Errors", "1"}}) &&
-                tsubakit::count_results(result.out) == 1 &&
-                tsubakit::contains(result.out, tsubakit::digest(file_b) + "  " +
-                                                   tsubakit::pstr(file_b)))
+    EXPECT_TRUE(
+        tsubakit::report_matches(
+            result, 1, {{"Changed", "0"}, {"Unsure", "1"}, {"Errors", "1"}}) &&
+        tsubakit::count_results(result.out) == 1 &&
+        tsubakit::contains(result.out, tsubakit::digest(file_b) + "  " +
+                                           tsubakit::pstr(file_b)))
         << "<NONE> lines count as unsure and still get hashed; a line without "
            "a checksum is an error, which outranks the verify code | "
         << result;
@@ -113,13 +111,11 @@ TEST_F(verify_test, basics)
     const auto none_manifest = root / "none-manifest.txt";
     test.sum({"none", file_b, "-o", none_manifest});
     const auto r_none = test.verify({none_manifest});
-    const auto r_hidden = test.sum({"sha256", file_b, "--verify"});
-    EXPECT_TRUE(r_missing.rc == 66 && r_plain.rc == 64 && r_none.rc == 64 &&
-                r_hidden.rc == 64)
+    EXPECT_TRUE(r_missing.rc == 66 && r_plain.rc == 64 && r_none.rc == 64)
         << "input errors: missing 66, no Algorithm header 64, none manifest "
-           "64, --verify unavailable | "
+           "64 | "
         << "missing=" << r_missing.rc << " plain=" << r_plain.rc
-        << " none=" << r_none.rc << " hidden=" << r_hidden.rc;
+        << " none=" << r_none.rc;
 
     const auto repeated_header = root / "repeated-header.txt";
     tsubakit::write(repeated_header, sha256_header + tsubakit::digest(file_b) +
@@ -151,8 +147,8 @@ TEST_F(verify_test, basics)
     const auto verify_paths_manifest = root / "verify-paths.txt";
     test.sum({"sha256", fx_paths, "-o", verify_paths_manifest});
     result = test.verify({verify_paths_manifest, "-o", "-"});
-    EXPECT_TRUE(tsubakit::report_matches(
-                    result, 0, {{"Changed", "0"}, {"Unsure", "0"}}) &&
+    EXPECT_TRUE(tsubakit::report_matches(result, 0,
+                                         {{"Changed", "0"}, {"Unsure", "0"}}) &&
                 tsubakit::count_results(result.out) == 3)
         << "paths containing #, a space and = can be verified | " << result;
 }
@@ -197,13 +193,12 @@ TEST_F(verify_test, unreadable_path)
                                      std::filesystem::perms::owner_write |
                                      std::filesystem::perms::group_read |
                                      std::filesystem::perms::others_read);
-    EXPECT_TRUE(tsubakit::report_matches(
-                    result, 1, {{"Failed", "1"}, {"Unsure", "1"}}) &&
-                tsubakit::contains(result.out, "<NONE>  " +
-                                                   tsubakit::pstr(target)) &&
-                tsubakit::contains(result.out, "# Unsure files:\n# " +
-                                                   tsubakit::pstr(target) +
-                                                   "\n"))
+    EXPECT_TRUE(
+        tsubakit::report_matches(result, 1,
+                                 {{"Failed", "1"}, {"Unsure", "1"}}) &&
+        tsubakit::contains(result.out, "<NONE>  " + tsubakit::pstr(target)) &&
+        tsubakit::contains(result.out, "# Unsure files:\n# " +
+                                           tsubakit::pstr(target) + "\n"))
         << "a path that cannot be hashed: Failed 1, unsure 1, exit 1 rather "
            "than 2, and <NONE> in the refreshed listing | "
         << result;

@@ -126,7 +126,8 @@ Configure cannot proceed without:
 
 - CMake 3.21+ for the presets; configuring by hand has a floor of 3.13.
 - A C++17 compiler — GCC 11+, Clang 18+, or Xcode 15 on macOS — with C++20 the
-  default.
+  default. The Linux presets resolve `g++`/`gcc` or `clang++`/`clang` through
+  `PATH`.
 - Ninja, because the presets name it as the generator; configuring by hand
   accepts any generator.
 - OpenSSL 1.1.1 or newer, 3.0+ for the full algorithm set (1.1.1 builds the
@@ -172,9 +173,9 @@ it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default) and the man page to
 ### Installing
 
 On Linux and macOS, installing into the system has a script:
-`tools/install.py` picks the release preset for the host (the no-OpenSSL
-configuration when OpenSSL is missing), fetches `external/LC-ArgParser` when it
-is empty, reuses `build/<preset>` incrementally, builds and only then asks
+`tools/install.py` picks the release preset for the host, fetches
+`external/LC-ArgParser` when it is empty, reuses `build/<preset>` incrementally,
+builds and only then asks
 whether to install. It configures with `-DBUILD_TESTING=OFF` and does not fetch
 the test dependencies, so installing the program does not pull in the test
 framework:
@@ -184,9 +185,12 @@ framework:
 ./tools/install.py /opt/tsubaki
 ```
 
-Its only argument is an optional prefix. It needs Python 3 and the same CMake
-3.21+, but not Ninja: a new build directory is configured with Unix Makefiles.
-It does not run on Windows, where there is no native preset.
+The only positional argument is the install prefix, `/usr/local` when omitted;
+the optional flags are `--beta` to enable experimental features, `--fresh` to
+refresh the build files, and `--preset <preset-name>` to pick the preset
+instead of choosing one automatically. It needs Python 3 and the same CMake
+3.21+ as above, but not Ninja: a new build directory is configured with Unix
+Makefiles. It does not run on Windows, where there is no native preset.
 
 ### Presets
 
@@ -207,7 +211,7 @@ exercises one code path and is not a daily build choice.
 
 | Preset                                                     | What it changes                                                                              |
 | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `linux-clang-debug`                                        | Clang instead of GCC                                                                         |
+| `linux-clang-debug`, `linux-clang-release`                 | Clang instead of GCC                                                                         |
 | `linux-clang-libcxx-debug`                                 | Clang against libc++, for local runs                                                         |
 | `linux-clang-libcxx-cxx17-debug`                           | Clang against libc++ under C++17                                                             |
 | `linux-gcc-san`                                            | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only            |

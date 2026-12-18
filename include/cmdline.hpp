@@ -19,7 +19,6 @@ namespace tsubaki
 #define CMDGROUP_LIST(X)                                                       \
     X(general)                                                                 \
     X(sum)                                                                     \
-    X(sum_int)                                                                 \
     X(sum_greedy)                                                              \
     X(verify)                                                                  \
     X(cmp)                                                                     \
@@ -46,7 +45,6 @@ namespace tsubaki
     X(excludes)                                                                \
     X(lists)                                                                   \
     X(files)                                                                   \
-    X(verify_sumint)                                                           \
     X(to_verify)                                                               \
     X(extra_args)                                                              \
     X(show_command)                                                            \
