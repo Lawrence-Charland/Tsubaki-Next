@@ -69,14 +69,17 @@ sidesteps it for now.
 
 ## Supported platforms
 
-Formally supported — GitHub Actions builds and tests these platforms on every
-push:
+Formally supported — GitHub Actions builds and tests these platforms:
 
 | System       | Presets                                                                      | Notes                                                                   |
 | ------------ | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Linux, glibc | `linux-gcc-debug`, `linux-gcc-release`, `linux-gcc-san`, `linux-clang-debug` | x86_64 and aarch64; release tarballs cover six architectures            |
 | macOS 12+    | `macos-debug`, `macos-release`                                               | arm64 and x86_64; Xcode 15+, Homebrew's `openssl@3` found automatically |
 | Windows 10+  | MSYS2 mingw64 build; `windows-x86_64-debug` cross-compiles from POSIX        | x86_64; the prebuilt tarball is the recommended way                     |
+
+Linux and Windows run on every push and pull request. macOS runs only on the
+weekly schedule and on manual dispatch: GitHub's macOS runners seem to be in
+short supply and queue for a long time.
 
 Only libstdc++ and libc++ are supported standard libraries. libc++ is there
 mainly for macOS; Linux + libc++ builds and works too, it just has no CI job —
@@ -264,7 +267,8 @@ and the other documents link to it.
 and a push to it starts no CI. The non-experimental part of `dev` is the
 development frontier, where finished features graduate at once. `main` is
 different: every push and pull request goes through GitHub Actions, building
-and testing the tree. `main` usually fast-forwards from `dev` when a version is
+and testing the tree, except macOS, which only runs on the weekly schedule and
+manual dispatch. `main` usually fast-forwards from `dev` when a version is
 tagged, so a release usually corresponds to a build from `main`. Follow the
 work on `dev`; build a release from `main`.
 
@@ -277,10 +281,10 @@ is left out. `TSUBAKI_BETA` is accepted only on `dev`: any other branch,
 including `main`, a detached HEAD and a source tree without `.git`, fails at
 configure time. An experimental build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
-binds it — so do not rely on it in scripts, packages or releases. What an experimental build adds or changes is in
-[Experimental features](docs/BETA.md), which may lag behind the code. The
-`--help` text describes the standard build and says so only in a notice at the
-end.
+binds it — so do not rely on it in scripts, packages or releases. What an
+experimental build adds or changes is in [Experimental features](docs/BETA.md),
+which may lag behind the code. The `--help` text describes the standard build
+and says so only in a notice at the end.
 
 ## Relationship to the original Tsubaki
 

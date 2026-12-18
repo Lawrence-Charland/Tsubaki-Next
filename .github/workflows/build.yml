@@ -173,20 +173,15 @@ jobs:
             exit 1
           fi
 
+  # macOS runners are scarce on GitHub Actions; keep them out of push/PR CI
+  # and run them on the weekly schedule and manual dispatch only.
   macos:
-    name: ${{ matrix.os }} / ${{ matrix.preset }}
-    runs-on: ${{ matrix.os }}
+    name: macos-15 / macos-release
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
     timeout-minutes: 30
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-26
-            preset: macos-release
-          - os: macos-26-intel
-            preset: macos-release
     steps:
       - uses: actions/checkout@v4
         with:
@@ -200,13 +195,42 @@ jobs:
           echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
 
       - name: Configure
-        run: cmake --preset ${{ matrix.preset }}
+        run: cmake --preset macos-release
 
       - name: Build
-        run: cmake --build build/${{ matrix.preset }} -j"$(sysctl -n hw.ncpu)"
+        run: cmake --build build/macos-release -j"$(sysctl -n hw.ncpu)"
 
       - name: Test
-        run: ctest --test-dir build/${{ matrix.preset }} --verbose
+        run: ctest --test-dir build/macos-release --verbose
+
+  # Intel runners are scarcer and much slower than arm64.
+  macos-intel:
+    name: macos-26-intel / macos-release
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The differential suite runs `openssl mac`, which the system LibreSSL
+      # does not have; put the Homebrew OpenSSL 3 in front of it.
+      - name: Install dependencies
+        run: |
+          brew install ninja openssl@3
+          echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
+
+      - name: Configure
+        run: cmake --preset macos-release
+
+      - name: Build
+        run: cmake --build build/macos-release -j"$(sysctl -n hw.ncpu)"
+
+      - name: Test
+        run: ctest --test-dir build/macos-release --verbose
 
   windows:
     name: windows / mingw64 / ${{ matrix.build_type }}

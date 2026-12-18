@@ -56,13 +56,16 @@ glibc 版本不匹配，可以用该选项暂时避开。
 
 ## 支持的平台
 
-正式支持——每次 push 都会在 GitHub Actions 上构建并测试这些平台：
+正式支持——GitHub Actions 上会构建并测试这些平台：
 
 | 系统         | 预设                                                                         | 说明                                                       |
 | ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Linux，glibc | `linux-gcc-debug`、`linux-gcc-release`、`linux-gcc-san`、`linux-clang-debug` | x86_64 和 aarch64；预编译包覆盖六个架构                    |
 | macOS 12+    | `macos-debug`、`macos-release`                                               | arm64 和 x86_64；Xcode 15+，自动找 Homebrew 的 `openssl@3` |
 | Windows 10+  | MSYS2 mingw64 原生构建；`windows-x86_64-debug` 从 POSIX 宿主交叉编译         | x86_64；推荐直接用预编译包                                 |
+
+Linux 和 Windows 每次 push 和 PR 都跑；macOS 只在每周定时任务和手动触发时跑——
+GitHub 的 macOS runner 似乎供给紧张，排队要很久。
 
 标准库只支持 libstdc++ 和 libc++。libc++ 主要是为了适配 macOS；Linux + libc++
 也能编译、能跑，只是没有 CI——用 `linux-clang-libcxx-debug` 在本机验证。下限是
@@ -238,8 +241,9 @@ CI 在每次推送到 `main` 时跑这组预设：`linux-gcc-cxx17-debug` 让 C+
 
 `dev` 是干活的分支：提交按原样进，有时还没测过，推上去也不跑 CI。`dev` 里的
 非实验部分是开发前沿，做完的功能立即转正。`main` 不同，每次推送和 PR 都过
-GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时从 `dev` 快进过来，
-所以一个发布通常对应从 `main` 构建出来的东西。看进展用 `dev`，要发布用 `main`。
+GitHub Actions，构建和测试都会跑一遍；macOS 例外，只在每周定时任务和手动触发
+时跑。`main` 常在打版本号时从 `dev` 快进过来，所以一个发布通常对应从 `main`
+构建出来的东西。看进展用 `dev`，要发布用 `main`。
 
 实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
 可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，
