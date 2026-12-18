@@ -465,7 +465,7 @@ fixed in [CONTRACTS.md](CONTRACTS.md#result-stream) and
 [CONTRACTS.md](CONTRACTS.md#report-block); what is not fixed there is
 formatting — the spaces after a colon, the way `Duration` prints, and the order
 of the result lines. Errors, warnings and informational notices go to stderr as
-`[ERROR]`, `[WARNING]` or `[INFO ]` lines, with the label colored; logger is
+`[ERROR]`, `[WARN ]` or `[INFO ]` lines, with the label colored; logger is
 introduced at this stage to improve the user experience, and its output is not
 part of the 3.x contract and may change, so rely on the exit status and the
 error messages on stdout rather than the text. `DPF Error:` lines and the
@@ -488,14 +488,9 @@ result-stream blocks are the exceptions, see
 - When `--output` names a file, the report block is additionally written to
   stderr, without the per-entry error messages, so the summary stays visible on
   the terminal while the results go to the file.
-- With `-v`, a one-line progress indicator is redrawn on stderr periodically,
-  but only when stderr is a terminal wide enough to fit it: a `[N files]`
-  counter and, if there is room, the path of one file currently being hashed,
-  truncated or padded to fit. While an interrupt is being handled that second
-  part reads `Completing the output manifest, please wait...`; the final line
-  reads `Finished.` or `Interrupted.`. Nothing is drawn when stderr is not a
-  terminal. It goes to stderr and never into the result stream; its layout,
-  wording and refresh rate are not part of the contract and may change.
+- With `-v`, the progress indicator goes to stderr and never into the result
+  stream; its layout, wording and refresh rate are not part of the contract and
+  may change.
 - A failed write — a full disk, a broken descriptor, a file on a removed mount —
   exits `73`; the result stream is checked when the run ends. If the results go
   to a pipe whose reader has already closed it, the process is killed by

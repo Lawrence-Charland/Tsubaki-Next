@@ -7,7 +7,7 @@ namespace tsubaki
 {
 #define LOG_LEVEL_LIST(X)                                                      \
     X(info, green, "INFO ")                                                    \
-    X(warning, yellow, "WARNING")                                              \
+    X(warning, yellow, "WARN ")                                                \
     X(error, red, "ERROR")
 
 enum class log_level

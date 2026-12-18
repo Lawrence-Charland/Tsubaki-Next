@@ -94,8 +94,8 @@ std::atomic<unsigned> volatile int_count = 0;
 // write_line() takes the digest as a string; the literal is a C string.
 const std::string none_sum(none_checksum);
 
-const constexpr char *term_msg =
-    "\n\033[0mTerminated after Ctrl+C was pressed 5 times.\n";
+const constexpr char *term_msg = "\n\033[0mTerminated after Ctrl+C was pressed "
+                                 "5 times. The manifest might be incomplete.\n";
 
 // is_checksum() accepts uppercase input, so a listing written by another tool
 // must not look changed merely because its hex digits are uppercase.
@@ -235,7 +235,10 @@ void work_manager::printer()
                 else
                     line.append("Finished.");
             else if (interrupted_)
-                line.append("Completing the output manifest, please wait...");
+                line.append("Completing the output manifest, press Ctrl+C " +
+                            std::to_string(5 - int_count) + " more " +
+                            (int_count == 4 ? "time" : "times") +
+                            " to terminate...");
             else
             {
                 std::lock_guard<std::mutex> lg(mutex_);
