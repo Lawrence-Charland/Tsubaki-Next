@@ -9,6 +9,9 @@
 #include "inquiries.hpp"
 #include "logger.hpp"
 #include "utilities.hpp"
+#if defined(TSUBAKI_BETA)
+#include "easter.hpp"
+#endif
 
 #include <filesystem>
 #include <iomanip>
@@ -155,6 +158,13 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
             dpf_instantiate(es, pro_paths_extra);
             return algo_info(cmdline, is, os, es, ls);
         }
+#if defined(TSUBAKI_BETA)
+        else if (subcommand == subcommands::tsubaki)
+        {
+            os << easter_pick_sentence() << '\n';
+            return TSUBAKI_SUCCESS;
+        }
+#endif
         else
         {
             logger::ins().write(log_level::error,

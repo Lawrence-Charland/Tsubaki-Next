@@ -10,11 +10,17 @@
 
 namespace tsubaki
 {
-#define SUBCOMMAND_LIST(X)                                                     \
+#define SUBCOMMAND_LIST_CORE(X)                                                \
     X(sum)                                                                     \
     X(verify)                                                                  \
     X(cmp)                                                                     \
     X(algo)
+
+#if defined(TSUBAKI_BETA)
+#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X) X(tsubaki)
+#else
+#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X)
+#endif
 
 #define CMDGROUP_LIST(X)                                                       \
     X(general)                                                                 \
