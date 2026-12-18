@@ -148,29 +148,30 @@ def main():
     preset = ""
 
     i = 1
-    while True:
-        if sys.argv[i] == "--beta":
-            beta = True
-        elif sys.argv[i] == "--fresh":
-            fresh = True
-        elif sys.argv[i] == "--preset":
-            if i == len(sys.argv) - 1:
+    if len(sys.argv) > 1:
+        while True:
+            if sys.argv[i] == "--beta":
+                beta = True
+            elif sys.argv[i] == "--fresh":
+                fresh = True
+            elif sys.argv[i] == "--preset":
+                if i == len(sys.argv) - 1:
+                    fail(
+                        "--preset needs value; usage: install.py [prefix] [--beta] [--fresh]"
+                    )
+                else:
+                    preset = sys.argv[i + 1]
+                    i += 1
+            elif prefix != DEFAULT_PREFIX:
+                print(prefix)
                 fail(
-                    "--preset needs value; usage: install.py [prefix] [--beta] [--fresh]"
+                    "too many paths specified; usage: install.py [prefix] [--beta] [--fresh]"
                 )
             else:
-                preset = sys.argv[i + 1]
-                i += 1
-        elif prefix != DEFAULT_PREFIX:
-            print(prefix)
-            fail(
-                "too many paths specified; usage: install.py [prefix] [--beta] [--fresh]"
-            )
-        else:
-            prefix = Path(sys.argv[i])
-        i += 1
-        if i == len(sys.argv):
-            break
+                prefix = Path(sys.argv[i])
+            i += 1
+            if i == len(sys.argv):
+                break
 
     check_cmake()
     system = platform.system()
