@@ -7,15 +7,13 @@
     tools/install.py ./_stage     # install to another prefix
 
 Picks the release preset for this machine -- linux-gcc-release or
-macos-release, or the matching configuration with TSUBAKI_NOSSL when there is
-no usable OpenSSL -- fetches an empty ArgParser submodule, configures the
+macos-release -- fetches an empty ArgParser submodule, configures the
 preset into build/<preset>, builds and only then asks whether to install.  Tests are left
 out: the installed product does not need them, so their dependencies are not
 fetched.  The build directory is kept, so a second run is incremental.
 
 The only argument is the installation prefix.  There is deliberately no way
-to pass CMake options or to pick a build type: the preset decides, and the
-script only asks the machine two questions (which system, which OpenSSL).
+to pass CMake options or to pick a build type: the preset decides.
 """
 
 import os
@@ -28,11 +26,8 @@ from pathlib import Path
 
 SOURCE_DIR = Path(__file__).resolve().parent.parent
 CMAKE_MINIMUM = (3, 21)
-DEFAULT_PREFIX = "/usr/local"
+DEFAULT_PREFIX = Path("/usr/local")
 
-LIBRESSL_VERSION = re.compile(r"#\s*define\s+LIBRESSL_VERSION_NUMBER")
-OPENSSL_VERSION_TEXT = re.compile(
-    r'#\s*define\s+OPENSSL_VERSION_TEXT\s+"([^"]*)"')
 GENERATOR_LINE = re.compile(r"^CMAKE_GENERATOR:INTERNAL=(.+)$", re.MULTILINE)
 
 
@@ -69,10 +64,11 @@ def confirm(question, default=True):
 
 def check_cmake():
     try:
-        output = subprocess.run(["cmake", "--version"], capture_output=True,
-                                text=True).stdout
+        output = subprocess.run(
+            ["cmake", "--version"], capture_output=True, text=True
+        ).stdout
     except FileNotFoundError:
-        fail("cmake is not installed")
+        fail("can not detect cmake, install cmake or add it to env")
     match = re.search(r"cmake version (\d+)\.(\d+)(?:\.(\d+))?", output)
     if not match:
         fail("cannot read the version of the installed cmake")
@@ -83,95 +79,11 @@ def check_cmake():
         fail(f"CMakePresets needs cmake {needed} or newer, found {found}")
 
 
-def pkg_config_include_dir():
-    pkg_config = shutil.which("pkg-config")
-    if not pkg_config:
-        return None
-    result = subprocess.run([pkg_config, "--variable=includedir", "openssl"],
-                            capture_output=True, text=True)
-    if result.returncode != 0 or not result.stdout.strip():
-        return None
-    return Path(result.stdout.strip())
-
-
-def sdk_include_dir():
-    result = subprocess.run(["xcrun", "--show-sdk-path"], capture_output=True,
-                            text=True)
-    if result.returncode != 0 or not result.stdout.strip():
-        return None
-    return Path(result.stdout.strip(), "usr", "include")
-
-
-def openssl_include_dirs():
-    """Where a compiler would plausibly find <openssl/opensslv.h>."""
-    directories = []
-    root = os.environ.get("OPENSSL_ROOT_DIR")
-    if root:
-        directories.append(Path(root, "include"))
-    from_pkg_config = pkg_config_include_dir()
-    if from_pkg_config:
-        directories.append(from_pkg_config)
-    if platform.system() == "Darwin":
-        directories += [
-            Path("/opt/homebrew/opt/openssl@3/include"),
-            Path("/usr/local/opt/openssl@3/include"),
-            Path("/opt/homebrew/include"),
-            Path("/usr/local/include"),
-            Path("/opt/local/include"),
-        ]
-        from_sdk = sdk_include_dir()
-        if from_sdk:
-            directories.append(from_sdk)
-    else:
-        directories += [Path("/usr/local/include"), Path("/usr/include")]
-    return directories
-
-
-def find_openssl():
-    """Return (description, usable).  The header names the library; the
-    version numbers in it are the only place LibreSSL admits to being
-    LibreSSL, which CMake refuses."""
-    for directory in openssl_include_dirs():
-        header = directory / "openssl" / "opensslv.h"
-        try:
-            text = header.read_text(errors="replace")
-        except OSError:
-            continue
-        if LIBRESSL_VERSION.search(text):
-            return f"LibreSSL at {directory}, which Tsubaki-Next cannot use", False
-        match = OPENSSL_VERSION_TEXT.search(text)
-        name = match.group(1) if match else "OpenSSL of unknown version"
-        return f"{name} ({directory})", True
-    return "not found", False
-
-
-def check_toolchain(system):
-    """The preset names the compiler, so check what it names."""
+def choose_preset(system):
     if system == "Linux":
-        compiler = Path("/usr/bin/g++")
-        if not compiler.is_file():
-            fail("the linux-gcc-* presets expect /usr/bin/g++; install g++")
-        result = subprocess.run([str(compiler), "--version"],
-                                capture_output=True, text=True)
-        first_line = result.stdout.splitlines()[0] if result.stdout else "g++"
-        return first_line
-    result = subprocess.run(["xcode-select", "-p"], capture_output=True,
-                            text=True)
-    if result.returncode != 0:
-        fail("the macOS presets need the Xcode command line tools; run "
-             "xcode-select --install")
-    return result.stdout.strip()
-
-
-def choose_preset(system, use_openssl):
-    """Return (preset, extra cache arguments)."""
-    if system == "Linux":
-        if use_openssl:
-            return "linux-gcc-release", []
-        return "linux-gcc-nossl-release", []
+        return "linux-gcc-release"
     if system == "Darwin":
-        # macOS has no *-nossl preset; the base preset takes the switch.
-        return "macos-release", ([] if use_openssl else ["-DTSUBAKI_NOSSL=ON"])
+        return "macos-release"
     fail(f"this script installs on Linux and macOS only, not on {system}")
 
 
@@ -210,22 +122,17 @@ def build(build_dir, jobs):
     return run(["cmake", "--build", str(build_dir), "--parallel", str(jobs)])
 
 
-def prefix_writable(prefix):
-    probe = prefix
-    while not probe.exists():
-        if probe.parent == probe:
-            return False
-        probe = probe.parent
-    return os.access(probe, os.W_OK)
-
-
 def install(build_dir, prefix):
     """Return "installed", "declined" or "failed"."""
     command = ["cmake", "--install", str(build_dir), "--prefix", str(prefix)]
-    if prefix_writable(prefix):
-        return "installed" if run(command) else "failed"
-    print(f"\n{prefix} is not writable as {os.environ.get('USER', 'you')}.")
-    if not confirm("Install with sudo?", default=True):
+    if not confirm(
+        "Will install tsubaki to "
+        + str(prefix)
+        + ", tsubaki.1 to "
+        + "/tmp/tmpinstall/share/man/man1/"
+        + ", \nInstall with sudo?",
+        default=True,
+    ):
         print(f"Nothing installed; the command was:\n  {' '.join(command)}")
         return "declined"
     return "installed" if run(["sudo", *command]) else "failed"
@@ -234,60 +141,87 @@ def install(build_dir, prefix):
 # ---- entry point ------------------------------------------------------------
 
 
-def parse_arguments():
-    arguments = sys.argv[1:]
-    if len(arguments) > 1:
-        fail("too many arguments; usage: install.py [prefix]")
-    return arguments[0] if arguments else DEFAULT_PREFIX
-
-
 def main():
-    prefix = Path(os.path.abspath(os.path.expanduser(parse_arguments())))
+    prefix = Path(DEFAULT_PREFIX)
+    beta = False
+    fresh = False
+    preset = ""
+
+    i = 1
+    while True:
+        if sys.argv[i] == "--beta":
+            beta = True
+        elif sys.argv[i] == "--fresh":
+            fresh = True
+        elif sys.argv[i] == "--preset":
+            if i == len(sys.argv) - 1:
+                fail(
+                    "--preset needs value; usage: install.py [prefix] [--beta] [--fresh]"
+                )
+            else:
+                preset = sys.argv[i + 1]
+                i += 1
+        elif prefix != DEFAULT_PREFIX:
+            print(prefix)
+            fail(
+                "too many paths specified; usage: install.py [prefix] [--beta] [--fresh]"
+            )
+        else:
+            prefix = Path(sys.argv[i])
+        i += 1
+        if i == len(sys.argv):
+            break
 
     check_cmake()
     system = platform.system()
     machine = platform.machine()
 
-    description, use_openssl = find_openssl()
-    preset, extra_cache = choose_preset(system, use_openssl)
-    compiler = check_toolchain(system)
+    if preset == "":
+        preset = choose_preset(system)
     build_dir = SOURCE_DIR / "build" / preset
 
     missing = missing_submodules()
     if missing:
         if not (SOURCE_DIR / ".git").exists():
-            fail(f"{', '.join(missing)} is empty and this is not a git "
-                 "checkout; clone with --recursive")
+            fail(
+                f"{', '.join(missing)} is empty and this is not a git "
+                "checkout; clone with --recursive"
+            )
         if not shutil.which("git"):
             fail("git is not installed, so the submodule cannot be fetched")
 
     print("\nTsubaki-Next installer\n")
     print(f"  system     {system} ({machine})")
-    print(f"  compiler   {compiler}")
-    print(f"  OpenSSL    {description}")
     print(f"  preset     {preset}")
-    if extra_cache:
-        print(f"  options    {' '.join(extra_cache)}")
     print(f"  build      {build_dir}")
     print(f"  install    {prefix}")
     if missing:
         print(f"  submodule  {' '.join(missing)} is empty and will be fetched")
-    if not use_openssl:
-        print("\nWithout OpenSSL only dynamic providers are available; every "
-              "built-in algorithm is OpenSSL's.")
     print()
 
     if not confirm("Configure and build this configuration?", default=True):
         print("Nothing done.")
         return 0
 
-    configure = ["cmake", "--preset", preset, "-G", choose_generator(build_dir),
-                 "-DBUILD_TESTING=OFF"]
-    configure += extra_cache
+    configure = [
+        "cmake",
+        "--preset",
+        preset,
+        "-G",
+        choose_generator(build_dir),
+        "-DBUILD_TESTING=OFF",
+    ]
+
+    if beta:
+        configure.append("-DTSUBAKI_BETA=ON")
+    if fresh:
+        configure.append("--fresh")
+
     build_ok = True
     if missing:
-        build_ok = run(["git", "submodule", "update", "--init", "--", *missing],
-                       cwd=SOURCE_DIR)
+        build_ok = run(
+            ["git", "submodule", "update", "--init", "--", *missing], cwd=SOURCE_DIR
+        )
         if not build_ok:
             print("\ninstall.py: git submodule update failed", file=sys.stderr)
     if build_ok:
@@ -299,13 +233,9 @@ def main():
         if not build_ok:
             print("\ninstall.py: build failed", file=sys.stderr)
 
-    if build_ok:
-        question = f"Install to {prefix}?"
-    else:
-        question = "The build failed; install whatever was produced anyway?"
-    if not confirm(question, default=build_ok):
+    if not build_ok:
         print("Nothing installed.")
-        return 0 if build_ok else 1
+        return 1
 
     result = install(build_dir, prefix)
     if result == "failed":
