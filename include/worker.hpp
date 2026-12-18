@@ -37,7 +37,7 @@ class work_manager
 {
   private:
     std::ostream &os;
-    std::ostream &es;
+    std::ostream &ls;
     basic_taskstream &tasks;
     std::vector<std::thread> workers;
     std::thread progress;
@@ -47,20 +47,21 @@ class work_manager
     std::atomic<unsigned> success = 0;
     std::atomic<unsigned> failed = 0;
     std::atomic<unsigned> unprocessed = 0;
+    std::string rend_str;
     work_result result;
 
-    bool quiet;
+    bool verbose;
     bool catch_sigint;
-    void worker(bool verify);
+    void worker(bool verify, bool rend);
     void printer();
     void wait();
     mutable std::mutex mutex_;
 
   public:
-    work_manager(basic_taskstream &tasks_, std::ostream &os_, std::ostream &es_,
-                 const checksum_api &api_, bool verify_, bool verbose,
+    work_manager(basic_taskstream &tasks_, std::ostream &os_, std::ostream &ls_,
+                 const checksum_api &api_, bool verify_, bool verbose_,
                  bool catch_sigint_)
-        : os(os_), es(es_), tasks(tasks_), api(api_), quiet(!verbose),
+        : os(os_), ls(ls_), tasks(tasks_), api(api_), verbose(verbose_),
           catch_sigint(catch_sigint_)
     {
         result.verify = verify_;

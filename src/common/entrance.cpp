@@ -52,7 +52,6 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
 #if defined(_WIN32)
     if (args.size() == 1)
     {
-        // TODO
         logger::ins().write(
             log_level::info,
             "This is a command-line program. If you started it by "

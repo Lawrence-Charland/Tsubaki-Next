@@ -245,6 +245,10 @@ void dpf_instance::add_provider(const std::filesystem::path &pro_path,
 
 void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras)
 {
+    static bool entered = false;
+    if (entered)
+        return;
+    entered = true;
     try
     {
         for (auto extra : extras)

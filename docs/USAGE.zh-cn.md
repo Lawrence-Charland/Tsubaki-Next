@@ -403,7 +403,12 @@ xargs -d '\n' tsubaki sum sha256 < paths.txt   # GNU xargs; keeps spaces
   也会落进错误块，所以一次运行可以 `Failed: 0` 却仍退 1。
 - `--output` 指定文件时，报告块会额外写一份到 stderr，不带逐条错误消息，这样
   结果进文件时摘要仍在终端上可见。
-- 进度指示器打开时写 stderr，绝不进结果流。
+- 打开 `-v` 时，只有 stderr 是终端且宽度够容纳时，才会定期重绘一行进度：一个
+  `[N files]` 计数，地方够的话再跟一段，显示某个正在计算的文件的路径，按剩余宽度
+  截断或补空格。处理中断期间这一段读作
+  `Completing the output manifest, please wait...`；最后一行是
+  `Finished.` 或 `Interrupted.`。stderr 不是终端时不画任何东西。它只写 stderr，
+  绝不进结果流；排版、文字和刷新频率都不进入契约，可能变动。
 - 写入失败——磁盘满、描述符坏、文件所在挂载被移除——以 `73` 退出；结果流在运行
   结束时检查。如果结果写往一个读端已经关闭的管道，进程改为被 `SIGPIPE` 杀掉
   （shell 报 141），所以到不了 `73` 那条路。

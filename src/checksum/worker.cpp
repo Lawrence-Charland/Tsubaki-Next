@@ -97,9 +97,6 @@ const std::string none_sum(none_checksum);
 const constexpr char *term_msg =
     "\n\033[0mTerminated after Ctrl+C was pressed 5 times.\n";
 
-const constexpr char *int_msg =
-    "Completing the output manifest, please wait...";
-
 // is_checksum() accepts uppercase input, so a listing written by another tool
 // must not look changed merely because its hex digits are uppercase.
 bool same_digest(const std::string &lhs, const std::string &rhs)
@@ -130,7 +127,7 @@ void on_interrupt(int)
 }
 } // namespace
 
-void work_manager::worker(bool verify)
+void work_manager::worker(bool verify, bool rend)
 {
     std::optional<task_token> target;
     std::vector<task_token> changed_;
@@ -147,6 +144,12 @@ void work_manager::worker(bool verify)
             if (verify)
                 unsure_.push_back(target.value());
             continue;
+        }
+
+        if (rend)
+        {
+            std::lock_guard<std::mutex> lg(mutex_);
+            rend_str = to_fs_path(target->p);
         }
 
         auto checksum = api.calc(target->p, g_interrupt);
@@ -198,9 +201,9 @@ void work_manager::worker(bool verify)
             }
         }
     }
+    std::lock_guard<std::mutex> lg(mutex_);
     if (verify)
     {
-        std::lock_guard<std::mutex> lg(mutex_);
         result.changed.insert(result.changed.end(), changed_.begin(),
                               changed_.end());
         result.unsure.insert(result.unsure.end(), unsure_.begin(),
@@ -210,11 +213,9 @@ void work_manager::worker(bool verify)
 
 void work_manager::printer()
 {
-    if (quiet)
+    if (!verbose)
         return;
     size_t width;
-    size_t tick = 0;
-    size_t last_size = 0;
     auto render = [&]() -> std::string
     {
         std::string line =
@@ -225,42 +226,43 @@ void work_manager::printer()
             " files]";
         if (width > line.size() + 2)
         {
-            const size_t inner = width - line.size() - 2;
-            const size_t head = line.size() + 1;
             line.push_back('[');
-            if (!interrupted.load(std::memory_order_relaxed))
-            {
-                line.append(inner, '.');
-                line[head + tick % inner] = '#';
-            }
+            bool stop_printer_ = stop_printer.load(std::memory_order_relaxed);
+            bool interrupted_ = interrupted.load(std::memory_order_relaxed);
+            if (stop_printer_)
+                if (interrupted_)
+                    line.append("Interrupted.");
+                else
+                    line.append("Finished.");
+            else if (interrupted_)
+                line.append("Completing the output manifest, please wait...");
             else
             {
-                line.append(int_msg);
-                line.resize(width - 1, '.');
+                std::lock_guard<std::mutex> lg(mutex_);
+                line.append(rend_str);
             }
+            line.resize(width - 1, ' ');
             line.push_back(']');
+            return line;
         }
-        if (line.size() < last_size)
-            line.append(last_size - line.size(), ' ');
-        last_size = line.size();
-        return line;
+        else
+            return "";
     };
     while (!stop_printer.load(std::memory_order_relaxed))
     {
-        if (&es == &std::cerr)
-            width = terminal_width(stderr) * 0.8;
+        if (auto tw = terminal_width(stderr); &ls == &std::clog)
+            width = (tw < 2 ? 0 : tw - 2);
         else
             width = 0;
         {
-            tsubaki::osyncstream out(es);
-            out << '\r' << render();
+            tsubaki::osyncstream out(ls);
+            out << "\r\x1b[2K" << render();
         }
-        ++tick;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     {
-        tsubaki::osyncstream out(es);
-        out << '\r' << render() << '\n';
+        tsubaki::osyncstream out(ls);
+        out << "\r\x1b[2K" << render() << '\n';
     }
 }
 
@@ -289,7 +291,9 @@ work_result work_manager::run(unsigned thread_count)
     auto steady_start = std::chrono::steady_clock::now();
     os << "# tsubaki checksum result" << '\n';
     for (unsigned i = 0; i < thread_count; ++i)
-        workers.emplace_back(&work_manager::worker, this, result.verify);
+        workers.emplace_back(&work_manager::worker, this, result.verify,
+                             // A lucky dog to rend the progress
+                             i == 0 && verbose);
     progress = std::thread(&work_manager::printer, this);
     wait();
     auto steady_finish = std::chrono::steady_clock::now();

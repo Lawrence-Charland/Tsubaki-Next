@@ -488,8 +488,14 @@ result-stream blocks are the exceptions, see
 - When `--output` names a file, the report block is additionally written to
   stderr, without the per-entry error messages, so the summary stays visible on
   the terminal while the results go to the file.
-- The progress indicator, when enabled, goes to stderr and never to the result
-  stream.
+- With `-v`, a one-line progress indicator is redrawn on stderr periodically,
+  but only when stderr is a terminal wide enough to fit it: a `[N files]`
+  counter and, if there is room, the path of one file currently being hashed,
+  truncated or padded to fit. While an interrupt is being handled that second
+  part reads `Completing the output manifest, please wait...`; the final line
+  reads `Finished.` or `Interrupted.`. Nothing is drawn when stderr is not a
+  terminal. It goes to stderr and never into the result stream; its layout,
+  wording and refresh rate are not part of the contract and may change.
 - A failed write — a full disk, a broken descriptor, a file on a removed mount —
   exits `73`; the result stream is checked when the run ends. If the results go
   to a pipe whose reader has already closed it, the process is killed by

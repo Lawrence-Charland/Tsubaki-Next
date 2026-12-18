@@ -349,7 +349,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
 
     // Run work
     work_result result =
-        work_manager(tasks, *out, es, api, verify_mode, verbose, true).run(threads);
+        work_manager(tasks, *out, ls, api, verify_mode, verbose, true)
+            .run(threads);
     *out << "#\n";
     result.print(*out, true);
     if (out != &os)
