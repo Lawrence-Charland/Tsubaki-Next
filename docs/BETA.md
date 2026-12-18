@@ -46,6 +46,26 @@ tsubaki sum plain ./file --provider ./plain.so
 - `-a` and `algo` list it with its path like any scanned provider, and `-C`
   includes the option words of a provider that declares its own arguments.
 
+## Omitted `sum`
+
+In an experimental build, `sum` may be left out. When the first positional
+word is not a known subcommand, the arguments are re-run as if `sum` had been
+written before them:
+
+```sh
+tsubaki blake2b image.bin
+tsubaki -T blake2b image.bin
+```
+
+are the same as `tsubaki sum blake2b image.bin` and
+`tsubaki sum -T blake2b image.bin`. General options such as `--provider` may
+still come first, and `-r` is accepted because the run becomes a `sum` run.
+
+Only the first positional word is checked; later inputs are unaffected by this.
+A word that already names a subcommand (`sum`, `verify`, `cmp`, `algo`, and the
+other subcommands this build adds) keeps its meaning, so an algorithm with such
+a name needs `sum` written out: `tsubaki sum verify image.bin`.
+
 ## Defensive script check
 
 In an experimental build, every entry parsed from a dynamic provider's

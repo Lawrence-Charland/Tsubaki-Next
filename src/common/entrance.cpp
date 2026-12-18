@@ -139,40 +139,61 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
     }
     else
     {
-        if (!record.empty())
-        {
-            logger::ins().write(
-                log_level::error,
-                "-r or --record is only available in sum mode.");
-            return TSUBAKI_INVALID_OPERATION;
-        }
+#define CHECK_RECORD                                                           \
+    if (                                                                       \
+        [&]()                                                                  \
+        {                                                                      \
+            if (!record.empty())                                               \
+            {                                                                  \
+                logger::ins().write(                                           \
+                    log_level::error,                                          \
+                    "-r or --record is only available in sum mode.");          \
+                return false;                                                  \
+            }                                                                  \
+            return true;                                                       \
+        }() == false)                                                          \
+        return TSUBAKI_INVALID_OPERATION;
+
         if (subcommand == subcommands::verify)
         {
+            CHECK_RECORD;
             dpf_instantiate(es, pro_paths_extra);
             return verify_main(cmdline, is, os, es, ls);
         }
         else if (subcommand == subcommands::cmp)
+        {
+            CHECK_RECORD;
             return cmp_main(cmdline, is, os, es, ls);
+        }
         else if (subcommand == subcommands::algo)
         {
+            CHECK_RECORD;
             dpf_instantiate(es, pro_paths_extra);
             return algo_info(cmdline, is, os, es, ls);
         }
 #if defined(TSUBAKI_BETA)
         else if (subcommand == subcommands::tsubaki)
         {
+            CHECK_RECORD;
             os << easter_pick_sentence() << '\n';
             return TSUBAKI_SUCCESS;
         }
 #endif
+#undef CHECK_RECORD
         else
         {
+#if defined(TSUBAKI_BETA)
+            auto fixed_cmdline = args;
+            fixed_cmdline.insert(fixed_cmdline.begin() + 1, "sum");
+            return tsubaki_entrance(fixed_cmdline, is, os, es, ls);
+#else
             logger::ins().write(log_level::error,
                                 "Unknown subcommand \'" + subcommand + "\'.");
             logger::ins().write(log_level::info,
                                 "Try \'" + program +
                                     " --help\' for more information.");
             return TSUBAKI_INVALID_OPERATION;
+#endif
         }
     }
 }

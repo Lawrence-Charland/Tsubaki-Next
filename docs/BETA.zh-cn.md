@@ -37,6 +37,24 @@ tsubaki sum plain ./file --provider ./plain.so
 - `-a` 和 `algo` 会像对待扫描到的 provider 一样列出它和它的路径，`-C` 也会包含
   自带参数脚本的 provider 的选项词。
 
+## 省略 `sum`
+
+实验性构建里可以省略 `sum`。第一个位置词不是已知子命令时，程序会把 `sum` 补在
+它之前重新运行：
+
+```sh
+tsubaki blake2b image.bin
+tsubaki -T blake2b image.bin
+```
+
+分别等同于 `tsubaki sum blake2b image.bin` 和
+`tsubaki sum -T blake2b image.bin`。`--provider` 这类全局选项仍可放在前面；`-r`
+也能用，因为这次运行最终就是 `sum`。
+
+只检查第一个位置词，后面的输入不受影响。本身已经是子命令名的词（`sum`、`verify`、
+`cmp`、`algo`，以及本次构建多出的其它子命令）保持原本含义，所以名字撞上的算法需要
+自己写出 `sum`：`tsubaki sum verify image.bin`。
+
 ## 防御性检查脚本
 
 实验性构建里，从动态 provider 的 ArgParser 脚本解析出的每个条目在加入命令行之前
