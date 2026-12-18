@@ -3,11 +3,12 @@
 [中文](BETA.zh-cn.md)
 
 What an experimental build adds or changes. An experimental build is one
-configured with `TSUBAKI_BETA`; it carries no contract at all, with one
-exception: if an easter egg exists, it never appears in a release build;
-nothing else described here is promised, and a feature may be dropped,
-changed or graduate into the release documentation at any time. The manual
-page is generated from
+configured with `TSUBAKI_BETA` on the `dev` branch; the build system refuses
+the option on any other branch or on a source tree without `.git`. It carries
+no contract at all, with one exception: if an easter egg exists, it never
+appears in a release build; nothing else described here is promised, and a
+feature may be dropped, changed or graduate into the release documentation at
+any time. The manual page is generated from
 [USAGE.md](USAGE.md) and does not include this file, and this file itself is
 not guaranteed to sync with the code. `--help` describes the standard build
 and only appends a notice that experimental features are enabled.

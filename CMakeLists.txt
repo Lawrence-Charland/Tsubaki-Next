@@ -182,6 +182,10 @@ endif()
 message(STATUS "Provenance: commit ${TSUBAKI_GIT_COMMIT}, "
                "branch ${TSUBAKI_GIT_BRANCH}")
 
+if(NOT TSUBAKI_GIT_BRANCH STREQUAL "dev" AND TSUBAKI_BETA)
+message(FATAL_ERROR "Build option TSUBAKI_BETA: Experimental features are not allowed to be enabled in non-dev branches.")
+endif()
+
 # ---- tsubaki_core -----------------------------------------------------------
 #
 # The program without its entry point; main.cpp calls tsubaki_entrance() from it.

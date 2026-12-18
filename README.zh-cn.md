@@ -154,10 +154,10 @@ release 预设，`external/LC-ArgParser` 是空的就先拉取，然后在 `buil
 ./tools/install.py /opt/tsubaki
 ```
 
-唯一的位置参数是安装前缀，省略就用 `/usr/local`，另外的可选项有：`--beta` 启用实验性功能，
-`--fresh` 强制刷新构建文件， `--preset <preset-name>` 指定预设而不是自动判断。它需要
-Python 3 和上面同样的 CMake 3.21+，但不需要 Ninja：新建的构建目录用 Unix Makefiles 配置。
-Windows 上不跑它——那里没有可安装的原生预设。
+唯一的位置参数是安装前缀，省略就用 `/usr/local`，另外的可选项有：`--beta` 启用实验性功能
+（仅限 `dev` 分支），`--fresh` 强制刷新构建文件， `--preset <preset-name>` 指定预设而不是
+自动判断。它需要 Python 3 和上面同样的 CMake 3.21+，但不需要 Ninja：新建的构建目录用
+Unix Makefiles 配置。Windows 上不跑它——那里没有可安装的原生预设。
 
 ### 预设
 
@@ -185,7 +185,7 @@ Windows 上不跑它——那里没有可安装的原生预设。
 | `linux-gcc-nomac-debug`、`linux-gcc-nomac-release`         | `TSUBAKI_NOMAC=ON`：在新 OpenSSL 上走 1.1.1 的代码路径                                 |
 | `linux-gcc-nossl-debug`、`linux-gcc-nossl-release`         | `TSUBAKI_NOSSL=ON`：不要 OpenSSL，没有内建算法，也不构建测试                           |
 | `linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release`         | `CMAKE_CXX_STANDARD=17`                                                                |
-| `linux-gcc-beta-debug`、`linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`：实验性功能，不构建测试，见[开发分支与实验性构建](#开发分支与实验性构建) |
+| `linux-gcc-beta-debug`、`linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`：实验性功能，不构建测试，仅限 `dev` 分支，见[开发分支与实验性构建](#开发分支与实验性构建) |
 
 ### 构建选项
 
@@ -197,7 +197,7 @@ Windows 上不跑它——那里没有可安装的原生预设。
 - `CMAKE_CXX_STANDARD=17`：把标准钉在 C++17；标准库没有 `std::osyncstream`，于是改
   编译手写的回退实现（libc++ 在 C++20 下本来也走回退实现，因为它不提供
   `std::osyncstream`）。
-- `TSUBAKI_BETA=ON`：实验性功能，测试二进制也不构建，见
+- `TSUBAKI_BETA=ON`：实验性功能，测试二进制也不构建，且只能在 `dev` 分支上打开，见
   [开发分支与实验性构建](#开发分支与实验性构建)。
 - `BUILD_TESTING=OFF`：不构建测试二进制，见[测试](#测试)。
 
@@ -244,7 +244,9 @@ GitHub Actions，构建和测试都会跑一遍。`main` 常在打版本号时�
 实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
 可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，
 由 `linux-gcc-beta-debug` 和 `linux-gcc-beta-release` 两个配置预设打开）启用它们并
-标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。实验性构建没有任何契约——
+标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。`TSUBAKI_BETA` 只允许在
+`dev` 分支上打开：其它分支（含 `main`、detached HEAD 以及没有 `.git` 的源码树）会在
+configure 阶段直接报错。实验性构建没有任何契约——
 [契约](docs/CONTRACTS.zh-cn.md)和[provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不
 约束它——不要拿它写脚本、打包或发布。实验性构建多出或改动的地方见
 [实验性功能](docs/BETA.zh-cn.md)，它不一定跟着代码更新；`--help` 文本描述的是标准

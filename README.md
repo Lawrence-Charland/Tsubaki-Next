@@ -186,11 +186,12 @@ framework:
 ```
 
 The only positional argument is the install prefix, `/usr/local` when omitted;
-the optional flags are `--beta` to enable experimental features, `--fresh` to
-refresh the build files, and `--preset <preset-name>` to pick the preset
-instead of choosing one automatically. It needs Python 3 and the same CMake
-3.21+ as above, but not Ninja: a new build directory is configured with Unix
-Makefiles. It does not run on Windows, where there is no native preset.
+the optional flags are `--beta` to enable experimental features (only on the
+`dev` branch), `--fresh` to refresh the build files, and
+`--preset <preset-name>` to pick the preset instead of choosing one
+automatically. It needs Python 3 and the same CMake 3.21+ as above, but not
+Ninja: a new build directory is configured with Unix Makefiles. It does not run
+on Windows, where there is no native preset.
 
 ### Presets
 
@@ -218,7 +219,7 @@ exercises one code path and is not a daily build choice.
 | `linux-gcc-nomac-debug`, `linux-gcc-nomac-release`         | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                     |
 | `linux-gcc-nossl-debug`, `linux-gcc-nossl-release`         | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                       |
 | `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release`         | `CMAKE_CXX_STANDARD=17`                                                                      |
-| `linux-gcc-beta-debug`, `linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`: experimental features, no test binary; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
+| `linux-gcc-beta-debug`, `linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`: experimental features, no test binary, `dev` branch only; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
 
 ### Build options
 
@@ -233,7 +234,7 @@ exercises one code path and is not a daily build choice.
   `std::osyncstream`, so the hand-written fallback is built instead (libc++
   takes that fallback at C++20 too, since it does not ship `std::osyncstream`).
 - `TSUBAKI_BETA=ON`: experimental features; the test binary is left out
-  too. See [Development branches and
+  too, and only the `dev` branch accepts it. See [Development branches and
   experimental builds](#development-branches-and-experimental-builds).
 - `BUILD_TESTING=OFF`: leave out the test binary; see [Testing](#testing).
 
@@ -272,7 +273,9 @@ unlike the non-experimental part there, they may be dropped or may graduate in
 some later version. `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the
 `linux-gcc-beta-debug` and `linux-gcc-beta-release` configure presets) enables
 them and marks the build: `-V` prints `-beta` after the version; the test binary
-is left out. An experimental build carries no contract at all — nothing in
+is left out. `TSUBAKI_BETA` is accepted only on `dev`: any other branch,
+including `main`, a detached HEAD and a source tree without `.git`, fails at
+configure time. An experimental build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
 binds it — so do not rely on it in scripts, packages or releases. What an experimental build adds or changes is in
 [Experimental features](docs/BETA.md), which may lag behind the code. The
