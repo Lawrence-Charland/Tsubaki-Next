@@ -149,7 +149,7 @@ void work_manager::worker(bool verify, bool rend)
         if (rend)
         {
             std::lock_guard<std::mutex> lg(mutex_);
-            rend_str = to_fs_path(target->p);
+            rend_str = from_fs_path(target->p);
         }
 
         auto checksum = api.calc(target->p, g_interrupt);
