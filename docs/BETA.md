@@ -66,6 +66,74 @@ A word that already names a subcommand (`sum`, `verify`, `cmp`, `algo`, and the
 other subcommands this build adds) keeps its meaning, so an algorithm with such
 a name needs `sum` written out: `tsubaki sum verify image.bin`.
 
+## Enhanced completion
+
+An experimental build adds `__complete`, a hidden subcommand that returns
+space-separated candidates for a partial command line. The words already typed
+before the cursor are passed as positionals after `--`, so option-looking
+context words are not taken for options. The first word names the subcommand,
+or `root` when there are none, and the second one narrows `sum` to an
+algorithm's options. A trailing `__FILE__` marker means filenames should be
+offered as well.
+
+In bash:
+
+```bash
+# tsubaki completion
+_tsubaki() {
+    local cur="${COMP_WORDS[COMP_CWORD]}"
+    local -a ctx=()
+    local i out
+    for ((i = 1; i < COMP_CWORD; i++)); do
+        ctx+=("${COMP_WORDS[i]}")
+    done
+    (( ${#ctx[@]} == 0 )) && ctx=(root)
+    out=$(tsubaki __complete -- "${ctx[@]}" 2>/dev/null)
+    COMPREPLY=()
+    if [[ -n $out ]]; then
+        mapfile -t COMPREPLY < <(compgen -W "${out%__FILE__}" -- "$cur")
+        [[ $out == *__FILE__ ]] &&
+            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY < <(compgen -f -- "$cur")
+    else
+        mapfile -t COMPREPLY < <(compgen -f -- "$cur")
+    fi
+}
+complete -o filenames -F _tsubaki tsubaki
+```
+
+In zsh (put the function in a file named `_tsubaki` in `$fpath`, or source it
+after `compinit`):
+
+```zsh
+#compdef tsubaki
+_tsubaki() {
+    local out i
+    local -a candidates ctx
+    local has_file=0
+    for ((i = 2; i < CURRENT; i++)); do
+        ctx+=("${words[i]}")
+    done
+    (( ${#ctx[@]} == 0 )) && ctx=(root)
+    out=$(tsubaki __complete -- "${ctx[@]}" 2>/dev/null)
+    if [[ -n $out ]]; then
+        if [[ $out == *__FILE__ ]]; then
+            has_file=1
+            out="${out%__FILE__}"
+        fi
+        candidates=(${=out})
+        (( ${#candidates[@]} )) && compadd -- "${candidates[@]}"
+        (( has_file )) && _files
+    else
+        _files
+    fi
+}
+compdef _tsubaki tsubaki
+```
+
+Both fall back to plain filename completion when `__complete` prints nothing,
+which is always the case in a release build. The flat word list from `-C`
+described in [USAGE.md](USAGE.md#shell-completion) is unchanged.
+
 ## Defensive script check
 
 In an experimental build, every entry parsed from a dynamic provider's

@@ -17,7 +17,7 @@ namespace tsubaki
     X(algo)
 
 #if defined(TSUBAKI_BETA)
-#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X) X(tsubaki)
+#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X) X(__complete) X(tsubaki)
 #else
 #define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X)
 #endif
@@ -25,10 +25,12 @@ namespace tsubaki
 #define CMDGROUP_LIST(X)                                                       \
     X(general)                                                                 \
     X(sum)                                                                     \
+    X(sum_keyed)                                                               \
     X(sum_greedy)                                                              \
     X(verify)                                                                  \
     X(cmp)                                                                     \
-    X(algo_info)
+    X(algo_info)                                                               \
+    X(__complete)
 
 #define CMDENTRY_LIST(X)                                                       \
     X(subcmd)                                                                  \
@@ -58,7 +60,8 @@ namespace tsubaki
     X(to_compare)                                                              \
     X(canonical)                                                               \
     X(algo_to_info)                                                            \
-    X(crlf)
+    X(crlf)                                                                    \
+    X(context)
 
 namespace cmdline_group
 {

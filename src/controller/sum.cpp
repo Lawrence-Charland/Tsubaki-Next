@@ -35,6 +35,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
 {
     using namespace std::filesystem;
 
+    cmdline.evaluate(cmdline_group::sum_keyed);
     cmdline.evaluate(cmdline_group::sum);
 
     const std::string program =

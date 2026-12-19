@@ -25,6 +25,9 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
 int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
              std::ostream &os, std::ostream &es, std::ostream &ls);
 
+int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
+                    std::ostream &os, std::ostream &es, std::ostream &ls);
+
 std::string_view get_info_builtin(algorithm algo);
 
 int algo_info(argparser::ap_instance &cmdline, std::istream &is,

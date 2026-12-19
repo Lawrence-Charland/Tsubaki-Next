@@ -132,7 +132,7 @@ ap_instance def_args()
                 cmdline_entry::key_file,
                 ap_type::option,
                 {
-                    {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_keyed},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-K or --key-file"},
                     {ap_defkey::long_name,"key-file"},
@@ -155,7 +155,7 @@ ap_instance def_args()
                 cmdline_entry::key,
                 ap_type::option,
                 {
-                    {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_keyed},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-k or --key"},
                     {ap_defkey::long_name,"key"},
@@ -334,7 +334,18 @@ ap_instance def_args()
                     {ap_defkey::min_positional_count,"1"},
                     {ap_defkey::max_positional_count,"1"},
                 }
-            )
+            ),
+            #if defined (TSUBAKI_BETA)
+            ap_entry(
+                cmdline_entry::context,
+                ap_type::positional,
+                {
+                    {ap_defkey::group, cmdline_group::__complete},
+                    {ap_defkey::explanations,"context words"},
+                    {ap_defkey::min_positional_count,"1"},
+                }
+            ),
+            #endif
         }
     );
     //clang-format on
