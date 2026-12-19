@@ -202,10 +202,10 @@ on Windows, where there is no native preset.
 
 Day-to-day builds; the install script picks the release one for the host.
 
-| Preset                                 | What it changes                       |
-| -------------------------------------- | ------------------------------------- |
-| `linux-gcc-debug`, `linux-gcc-release` | Default GCC build on Linux           |
-| `macos-debug`, `macos-release`         | Apple toolchain                       |
+| Preset                                 | What it changes                                |
+| -------------------------------------- | ---------------------------------------------- |
+| `linux-gcc-debug`, `linux-gcc-release` | Default GCC build on Linux                     |
+| `macos-debug`, `macos-release`         | Apple toolchain                                |
 | `windows-x86_64-debug`                 | Cross-compile from a POSIX host with MinGW-w64 |
 
 #### Special presets
@@ -213,16 +213,16 @@ Day-to-day builds; the install script picks the release one for the host.
 Linux-only variations meant for development — local checks and CI. Each
 exercises one code path and is not a daily build choice.
 
-| Preset                                                     | What it changes                                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `linux-clang-debug`, `linux-clang-release`                 | Clang instead of GCC                                                                         |
-| `linux-clang-libcxx-debug`                                 | Clang against libc++, for local runs                                                         |
-| `linux-clang-libcxx-cxx17-debug`                           | Clang against libc++ under C++17                                                             |
-| `linux-gcc-san`                                            | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only            |
-| `linux-gcc-nomac-debug`, `linux-gcc-nomac-release`         | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                     |
-| `linux-gcc-nossl-debug`, `linux-gcc-nossl-release`         | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                       |
-| `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release`         | `CMAKE_CXX_STANDARD=17`                                                                      |
-| `linux-gcc-beta-debug`, `linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`: experimental features, no test binary, `dev` branch only; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
+| Preset                                             | What it changes                                                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `linux-clang-debug`, `linux-clang-release`         | Clang instead of GCC                                                                                                                                                           |
+| `linux-clang-libcxx-debug`                         | Clang against libc++, for local runs                                                                                                                                           |
+| `linux-clang-libcxx-cxx17-debug`                   | Clang against libc++ under C++17                                                                                                                                               |
+| `linux-gcc-san`                                    | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only                                                                                              |
+| `linux-gcc-nomac-debug`, `linux-gcc-nomac-release` | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                                                                                                      |
+| `linux-gcc-nossl-debug`, `linux-gcc-nossl-release` | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                                                                                                         |
+| `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` | `CMAKE_CXX_STANDARD=17`                                                                                                                                                        |
+| `linux-gcc-beta-debug`, `linux-gcc-beta-release`   | `TSUBAKI_BETA=ON`: experimental features, no test binary, `dev` branch only; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
 
 ### Build options
 
@@ -249,8 +249,9 @@ exercises one code path and is not a daily build choice.
   diagnostic output, exit status
 - [Provider contract](docs/PROVIDER-ABI.md): what a dynamic algorithm module
   has to export
-- [Experimental features](docs/BETA.md): what experimental builds add or
-  change, on top of the standard build
+- [Experimental features](docs/BETA.zh-cn.md) (Chinese only): what experimental
+  builds add or change, on top of the standard build
+- [Changelog](CHANGELOG.zh-cn.md) (Chinese only): major changes by release
 
 The man page is generated from the English [Usage](docs/USAGE.md), so the two
 cannot drift apart: `tools/gen-manpage.py` renders it to `tsubaki.1` in the
@@ -282,7 +283,7 @@ including `main`, a detached HEAD and a source tree without `.git`, fails at
 configure time. An experimental build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
 binds it — so do not rely on it in scripts, packages or releases. What an
-experimental build adds or changes is in [Experimental features](docs/BETA.md),
+experimental build adds or changes is in [Experimental features](docs/BETA.zh-cn.md),
 which may lag behind the code. The `--help` text describes the standard build
 and says so only in a notice at the end.
 

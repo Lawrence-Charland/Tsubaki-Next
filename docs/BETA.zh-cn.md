@@ -1,6 +1,6 @@
 # Tsubaki-Next 实验性功能
 
-[English](BETA.md)
+This document is Chinese-only; there is no English version.
 
 实验性构建多出或改动的地方。实验性构建指在 `dev` 分支上用 `TSUBAKI_BETA` 配置出来的
 构建；构建系统在其它分支、以及没有 `.git` 的源码树上会拒绝这个选项。它没有任何契约，

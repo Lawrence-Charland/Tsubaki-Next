@@ -211,6 +211,7 @@ Unix Makefiles 配置。Windows 上不跑它——那里没有可安装的原生
   比较输出、诊断输出、退出状态
 - [provider 契约](docs/PROVIDER-ABI.zh-cn.md)：写一个动态算法模块要导出什么
 - [实验性功能](docs/BETA.zh-cn.md)：实验性构建在原版之上多出或改动的地方
+- [更新记录](CHANGELOG.zh-cn.md)：按版本归并的主要变化
 
 man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：每次构建时
 `tools/gen-manpage.py` 把它渲染成构建目录里的 `tsubaki.1`（只渲染这一个文件用
