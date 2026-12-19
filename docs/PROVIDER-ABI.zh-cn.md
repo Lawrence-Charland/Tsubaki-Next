@@ -173,7 +173,7 @@ Origin:     https://example.org/blake3-provider
 
 出处放在哪一行、用什么标签都行，关键是要有。**不要用 `Source:` 当标签**：那一行由
 tsubaki 自己打印，位于模块文本之上，永远写着模块的加载路径（内建算法写
-`built-in`）。模块再返回一个 `Source:` 只会显得自相矛盾。
+`built-in`）。模块的说明里再写一行 `Source:` 只会显得自相矛盾。
 
 这段字符串只读、与模块同寿，且原样打印——tsubaki 不解析其中任何内容。
 
@@ -183,14 +183,14 @@ tsubaki 自己打印，位于模块文本之上，永远写着模块的加载路
 
 - `tsubaki_need_more_args` 是开关，不导出它，与把它定义为 `false` 完全等价：provider
   不接受额外参数，tsubaki 也不会去看另外两个符号。
-- `tsubaki_arg_definition` 返回可接受的参数表，每个条目一个
+- `tsubaki_arg_definition` 是参数脚本，写明可接受的参数表，每个条目一个
   `{ entry_name = ...; entry_type = ...; ... }` 块，写法是
   [LC-ArgParser](https://github.com/Lawrence-Charland/LC-ArgParser) 的脚本语言，
   见它 `docs/USAGE.md` 的 “Script language”。`entry_name` 与 `entry_type`
   （positional、option 或 flag）是必需项，其余键都是 `ap_entry` 的字段名。
   `external/LC-ArgParser` 把该库固定在一个提交上，所以以那个提交里的文档为准，而
   不是仓库最新版；从 3.0.0 起，推进这个锁定不会改变现有脚本的含义（见
-  [参数脚本](#参数脚本)）。直接返回字面量即可；返回空指针是致命错误，状态码 70。
+  [参数脚本](#参数脚本)）。直接写字符串字面量即可；空指针是致命错误，状态码 70。
 - `tsubaki_take_args` 接收解析好的取值。数组保证与脚本声明的条目一一对应：条目数量
   恰好等于脚本定义的条目数，顺序也与定义顺序完全一致——下标 _i_ 永远是脚本里第 _i_
   个条目，`cnt` 就是条目总数。没有匹配到值的条目同样会传进来，此时 `contentc == 0`。
@@ -255,23 +255,22 @@ provider 条目又先于文件列表认领 token。
 
 **强烈不建议写 `short_name`。** 定义短名并不违背这份契约，但长远来看风险很大。
 短名占用的是 tsubaki 与所有被加载的 provider 共用、彼此之间又没有协调的单字母
-命名空间：今天空着的字母，之后可能被 tsubaki 自己的选项或另一个 provider 的开关
-占用，而撞名是静默的——哪一方先评估，哪一方就拿到 token。优先只写 `long_name`。
+命名空间：今天空着的字母，之后可能被 tsubaki 自己的选项占用，那时用了这个短名的
+模块会在注册脚本时被防御性检查拒绝。不同 provider 之间撞名无所谓——一次只会注册
+所选用那个算法的脚本。优先只写 `long_name`。
 
-- 短名禁区：`h V a C K T k t o v e l s f u c`。
-- 长名禁区：`help`、`version`、`algorithm`、`completions`、`key-file`、
-  `text`、`key`、`thread`、`output`、`verbose`、`exclude`、`list`、
-  `follow-symlinks`、`force-rescan`、`verify`、`use-algo`、`canonical`，
-  以及 Windows 上的 `crlf`。
-- 撞名有两种后果，都是静默的：早于 provider 评估的名字（`-o`、`-k`、`-t` 等）由
-  tsubaki 先消费，provider 什么也拿不到——脚本里设了 `min_value_count` 时，通常表现
-  为 `Not enough values for the option: <名字>@dynamic`；晚于它评估的名字
-  （`--exclude`、`--list` 以及文件列表）会被 provider 抢走，破坏 tsubaki 自己的
-  行为。
+- 与 tsubaki 自己的选项重名（短名或长名）会在注册脚本时被防御性检查拒绝（见下文），
+  不会再静默生效。
 - `entry_name` 在同一份脚本里必须唯一——重复会抛异常、退出 70；也不要含 `@`，
   因为 tsubaki 会追加 `@dynamic` 作为注册键和报错标签。
 - 注册短名还会改变一个词怎么切：`L` 是 option 时，`-Lv` 变成 `-L` 加粘着值 `v`，
   而在此之前这个整词会落到文件列表。
+
+**防御性检查。** 脚本条目在加入命令行之前会被检查一遍。完全符合本契约的脚本——
+不使用标为"绝对不要用"或"强烈不建议"的写法，并满足其他契约要求——不会产生任何
+错误或警告。反过来，只要检查产生错误或警告，就说明脚本不合规或没有完全合规。
+检查的诊断文案不是契约的一部分。重名拒斥也不构成兼容性变化：与 tsubaki 自己的
+选项重名从来就不在允许范围内，这项检查只是不再让它静默。
 
 **值得用的。** `no_variadic =`（每次只取一个值）、`explanations`（64 报错里替代
 内部 `@dynamic` 名字打印的标签）、`max_repetition`（只对 flag 有意义；option 的

@@ -7,9 +7,9 @@
 
 #include <reproc++/reproc.hpp>
 
-#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <iostream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -53,8 +53,8 @@ bool report_fields_match(
 #if defined(_WIN32)
 std::string utf8_from_wide(const wchar_t *text)
 {
-    const int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0,
-                                         nullptr, nullptr);
+    const int size =
+        WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
     if (size <= 0)
         return {};
     std::string out(static_cast<size_t>(size), '\0');
@@ -79,8 +79,7 @@ std::vector<std::pair<std::string, std::string>> child_environment(
             const std::string entry = utf8_from_wide(p);
             const auto eq = entry.find('=');
             if (eq != std::string::npos)
-                entries.emplace_back(entry.substr(0, eq),
-                                     entry.substr(eq + 1));
+                entries.emplace_back(entry.substr(0, eq), entry.substr(eq + 1));
         }
         FreeEnvironmentStringsW(block);
     }
@@ -95,10 +94,9 @@ std::vector<std::pair<std::string, std::string>> child_environment(
 #endif
     for (const auto &[name, value] : overrides)
     {
-        entries.erase(
-            std::remove_if(entries.begin(), entries.end(),
-                           [&](const auto &item) { return item.first == name; }),
-            entries.end());
+        for (auto ptr = entries.begin(); ptr != entries.end(); ptr++)
+            if (ptr->first == name)
+                ptr = entries.erase(ptr);
         entries.emplace_back(name, value);
     }
     return entries;
@@ -181,8 +179,7 @@ run_result test_instance::process(const std::vector<arg> &argv,
     const std::string in_text = in_path.string();
     const std::string out_text = out_path.string();
     const std::string err_text = err_path.string();
-    const std::string cwd_text =
-        opts.cwd ? opts.cwd->string() : std::string{};
+    const std::string cwd_text = opts.cwd ? opts.cwd->string() : std::string{};
 
     reproc::options options;
     options.env.behavior = reproc::env::empty;
@@ -201,8 +198,8 @@ run_result test_instance::process(const std::vector<arg> &argv,
     if (start_error)
     {
         result.rc = 127;
-        result.err = "could not start the child process: " +
-                     start_error.message();
+        result.err =
+            "could not start the child process: " + start_error.message();
         return result;
     }
 
@@ -212,15 +209,15 @@ run_result test_instance::process(const std::vector<arg> &argv,
     auto [status, wait_error] = child.wait(wait_for);
     if (wait_error == std::errc::timed_out)
     {
-        child.kill();
+        void(child.kill());
         child.wait(reproc::infinite);
         result.rc = 124;
     }
     else if (wait_error)
     {
         result.rc = 127;
-        result.err = "could not wait for the child process: " +
-                     wait_error.message();
+        result.err =
+            "could not wait for the child process: " + wait_error.message();
         return result;
     }
     else

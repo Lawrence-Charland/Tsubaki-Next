@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.13...3.21)
 
-project(Tsubaki-Next VERSION 3.1.0 LANGUAGES CXX)
+project(Tsubaki-Next VERSION 3.2.0 LANGUAGES CXX)
 
 # ---- C++ standard -----------------------------------------------------------
 

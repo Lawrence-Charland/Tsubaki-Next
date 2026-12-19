@@ -266,8 +266,8 @@ dynamic algorithms.
 
 ### Global options
 
-The four flags need no subcommand; `--restrict` may join them or a
-subcommand, and on its own still needs one. All of them are checked before
+The four flags need no subcommand; `--restrict` and `--provider` may join them
+or a subcommand, and on their own still need one. All of them are checked before
 argument validation.
 
 | Option                | Meaning                                                                                                                   |
@@ -276,13 +276,15 @@ argument validation.
 | `-V`, `--version`     | print the version and exit                                                                                                |
 | `-a`, `--algorithm`   | print the algorithms, their keyed state and the [provider](#dynamic-algorithms) table (`EXTRA ARGS`, `SOURCE`), then exit |
 | `-C`, `--completions` | print the [shell-completion](#shell-completion) word list, then exit                                                      |
-| `--restrict`          | skip the [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere                         |
+| `--restrict`          | skip the environment-directory [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere    |
+| `--provider=<path>`   | load one extra [provider](#dynamic-algorithms) module; repeatable                                                         |
 
 `-V` prints `<name> <version>` on its first line, for example `Tsubaki 2.3.0` —
 the part to parse. An experimental build — one configured with `TSUBAKI_BETA` —
-appends `-beta` to that version, for example `Tsubaki-Next 3.1.0-beta`.
-Experimental builds are exploratory and carry no contract at all: anything here
-or in [CONTRACTS.md](CONTRACTS.md) may change or be absent from one. The
+always contains the word `beta` on that first line, currently by appending
+`-beta` to the version, for example `Tsubaki-Next 3.1.0-beta`. Experimental
+builds are exploratory and carry no contract apart from that: anything here or in
+[CONTRACTS.md](CONTRACTS.md) may change or be absent from one. The
 `Key: value` lines under it describe the build and are named in
 [CONTRACTS.md](CONTRACTS.md#diagnostic-output). `Platform` names the
 OS, the architecture, and the libc and standard library the build links
@@ -328,9 +330,10 @@ the unconditional rescan all come from the checksum file.
 | `-c`, `--canonical`           | make both paths absolute, resolve symlinks and normalize separators before comparing |
 | `-o<file>`, `--output=<file>` | write the comparison to `<file>` instead of stdout                                   |
 
-`cmp` accepts only `-o`, `-c` and the global `--restrict`, and rejects `-v`,
-`-t`, `-k`, `-K`, `-T`, `-e`, `-l`, `-s` and `-f` with exit status 64. It never
-hashes anything, so its two positionals are result files, not paths to hash.
+`cmp` accepts only `-o`, `-c` and the global `--restrict` and `--provider` (the
+latter has no effect under `cmp`), and rejects `-v`, `-t`, `-k`, `-K`, `-T`,
+`-e`, `-l`, `-s` and `-f` with exit status 64. It never hashes anything, so its
+two positionals are result files, not paths to hash.
 
 ### Argument parsing
 
@@ -464,12 +467,11 @@ Results go to stdout unless `--output` names a file. The result stream, the
 fixed in [CONTRACTS.md](CONTRACTS.md#result-stream) and
 [CONTRACTS.md](CONTRACTS.md#report-block); what is not fixed there is
 formatting — the spaces after a colon, the way `Duration` prints, and the order
-of the result lines. Errors, warnings and informational notices go to stderr as
-`[ERROR]`, `[WARN ]` or `[INFO ]` lines, with the label colored; logger is
-introduced at this stage to improve the user experience, and its output is not
-part of the 3.x contract and may change, so rely on the exit status and the
-error messages on stdout rather than the text. `DPF Error:` lines and the
-result-stream blocks are the exceptions, see
+of the result lines. Errors, warnings and informational notices go to stderr, and every one contains
+a level word among `ERROR`, `WARN` and `INFO`; the characters around the level
+word (brackets, padding spaces), the color and the message wording are not fixed,
+so rely on the exit status and the error messages on stdout rather than the text.
+`DPF Error:` lines and the result-stream blocks are the exceptions, see
 [Dynamic algorithms](#dynamic-algorithms).
 
 - Lines appear in completion order, not input order, so with more than one
@@ -521,6 +523,25 @@ tsubaki -a                  # everything loaded, and the path each came from
 tsubaki algo blake3         # width, key, note, and the switches it claims
 ```
 
+`--provider <path>` loads a module directly, without
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS`, as a supplement to the directory scan; it may
+be repeated:
+
+```sh
+tsubaki -a --provider ./blake3.so --provider ./crc32.so
+tsubaki sum plain ./file --provider ./plain.so
+```
+
+Each `--provider` takes one value, and the module path must include a directory
+(`./x.so`, `/opt/providers/x.so`); a bare file name goes to the system loader
+unchanged and usually will not resolve. `--restrict` skips only the
+environment-directory scan, not `--provider`. A module named by `--provider`
+that cannot be opened or is not a provider prints one `DPF Error:` line; the
+directory scan still stays silent about such files. `--provider` is a global
+option; `cmp` loads no providers, so it has no effect under `cmp`. `-a` and
+`algo` list it and its path just like a scanned provider, and `-C` includes the
+option words of providers that carry an argument script.
+
 `algo` prints the module's path and, when the provider declares arguments, the
 whole script it accepts — enough to see whether the path is the copy you meant
 and which switches it will claim. A provider that follows the contract also
@@ -535,9 +556,11 @@ came from.
   `-u` included. A built-in name always wins: a module that reports one is
   refused while it loads and never reaches the table, so a module cannot shadow
   `sha256`.
-- **Duplicate names.** When two modules report the same name, the first loaded
-  wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`, then the walk order
-  inside each directory.
+- **Duplicate names.** When two modules in the directory scan report the same
+  name, the first loaded wins: the order in `TSUBAKI_DYNAMIC_PROVIDER_PATHS`,
+  then the walk order inside each directory. A module loaded explicitly with
+  `--provider` overrides an already loaded provider of the same name (whether
+  from the scan or an earlier `--provider`).
 - **Keys.** A keyed provider is asked for a key like any built-in keyed
   algorithm (`needs a key`, exit status 64).
 - **Extra command-line arguments.** An algorithm that needs more than a file

@@ -2,36 +2,28 @@
 
 [中文](CONTRACTS.zh-cn.md)
 
-A script, a package or a pipeline needs something it can rely on, and this
-document is the part of that which is not the module ABI: the command-line
-surface, the checksum-file and result-stream formats, the report and comparison
-blocks, the diagnostic output and the exit statuses. What a dynamic algorithm
-module may rely on is in [PROVIDER-ABI.md](PROVIDER-ABI.md);
-[USAGE.md](USAGE.md) explains the same behaviour from the user's side and
-carries the examples. Where USAGE and this document disagree about one of the
-items below, this document is what was meant.
+What a script, a package or a pipeline can rely on has two halves: this document
+covers everything outside the module ABI — the command-line surface, the
+checksum-file and result-stream formats, the report and comparison blocks, the
+diagnostic output and the exit statuses; the module ABI is in
+[PROVIDER-ABI.md](PROVIDER-ABI.md). Together they are the contract.
+[USAGE.md](USAGE.md) explains the same behaviour from the user's side and is not
+part of it; where it disagrees with this document, this document wins.
 
-The word *contract* means this document and
-[PROVIDER-ABI.md](PROVIDER-ABI.md) together: the two halves of one promise.
-USAGE.md is not part of it.
-
-Every item here holds through 3.x: names are not renamed or removed, formats
-are not changed, and a meaning is not given to another thing. Additions are
-allowed. Nothing here binds 4.x, which may revisit any of it.
+Every item here holds through 3.x: names are not renamed or removed, formats are
+not changed, and no meaning is reassigned. Additions are allowed. 4.x is not
+bound.
 
 A version is what the tags say, not what a build reports: for a given commit it
-is the version of the nearest tag that commit carries or inherits, and where that
-differs from the number written into `CMakeLists.txt` the tag wins. A commit
-whose history stops at 2.5.0 is 2.5.0, whatever it prints. The contract has
-force only as it stands on `main` at a 3.x tag: what `dev` carries binds nothing,
-and no contract written before 3.0.0 binds anything, whatever it said. A build
-from an untagged commit that prints `3.0.0` is not `3.0.0`.
+is the nearest tag that commit carries or inherits, and where that differs from
+`CMakeLists.txt` the tag wins. The contract has force only on `main` at a 3.x
+tag: what `dev` carries binds nothing, and no contract written before 3.0.0
+binds anything.
 
-An experimental build, one configured with `TSUBAKI_BETA`, is outside the
-contract altogether: whatever branch or tag it comes from, nothing here binds
-it. Experimental features may be dropped, changed or graduate in a later
-version, and an experimental build's output and accepted inputs are not
-promised.
+A build configured with `TSUBAKI_BETA` is outside the contract, with one
+exception — the first line of `--version` always contains the word `beta`.
+Experimental features may be dropped, changed or graduate; an experimental
+build's other output and accepted inputs are not promised.
 
 ## Contents
 
@@ -51,11 +43,10 @@ promised.
 The four subcommand names are the contract: `sum`, `verify`, `cmp` and `algo`
 keep their spelling, and a later subcommand may be added beside them.
 
-The options of 3.0.0 are contract too: none is removed and none changes how it
+The options of 3.2.0 are contract too: none is removed and none changes how it
 is parsed; a later release only adds beside them. The set is exactly the words
-that start with `-` in `tsubaki --restrict --completions` as 3.0.0 prints it on
-the platform at hand. The flag that `verify` hands to the `sum` command it
-rebuilds is not one of them and may be renamed at will.
+that start with `-` in `tsubaki --restrict --completions` as 3.2.0 prints it on
+the platform at hand.
 
 `--help` (`-h`), `--version` (`-V`), `--algorithm` (`-a`) and `--completions`
 (`-C`) do not need a subcommand; any other word in the subcommand position is
@@ -69,10 +60,11 @@ When several are given, `--help` wins over `--version`, both win over
 `--restrict` is accepted by every subcommand and beside the general flags.
 On its own it still needs a subcommand.
 
-With `--restrict` no provider is touched at any point: no directory is walked,
-no module file is opened or loaded, and no provider code runs, not even a call
-to ask a module its name. The run behaves as if
-`TSUBAKI_DYNAMIC_PROVIDER_PATHS` were unset.
+With `--restrict` the process touches no provider pointed to by
+`TSUBAKI_DYNAMIC_PROVIDER_PATHS`: no directory is walked, no such module file is
+opened or loaded, and no provider code runs, not even a call to ask a module its
+name. It does not affect `--provider`: explicit loading takes priority. The run
+behaves as if `TSUBAKI_DYNAMIC_PROVIDER_PATHS` were unset.
 
 ## Algorithm names
 
@@ -375,21 +367,25 @@ Without `-c`, paths are compared exactly as written, so `./a.txt` and
 
 ## Diagnostic output
 
-Logger output — the `[error]`, `[warning]` or `[info]` prefix, its color and
-the message wording — is not part of the contract in 3.x and may change in any
-3.x release. Apart from the `DPF Error:` lines below and the result-stream
-blocks, what a diagnostic on stderr says is not promised: rely on the exit
-status.
+A logger message here is a human-facing diagnostic tsubaki writes to stderr; it
+is produced by the `logger` singleton, whose details the source defines. Every
+logger message contains one of the level words `ERROR`, `WARN` or `INFO` — that
+is contract; the characters around the level word (brackets, padding spaces),
+the color and the message wording are not part of the contract. Apart
+from the `DPF Error:` lines below and the result-stream blocks, what a
+diagnostic on stderr says is not promised: rely on the exit status.
 
 ### `-V`, `--version`
 
 The first line is `<name> <version>`, and that is the part to parse; for example
-`Tsubaki-Next 2.3.0`. What follows is a block of `Key: value` lines for diagnosing a
-build: `Commit`, `Branch`, `C++ Standard`, `Compiler`, `Build config`,
-`OpenSSL`, `Built-in MAC`, `Platform`, `CPU features`, `CPU threads`, `License`
-and `Homepage`. `Built-in MAC` reads `no` on a build that carries no keyed half.
-An experimental build is outside the contract and none of this section promises
-what it prints.
+`Tsubaki-Next 2.3.0`. An experimental build's first line always contains the
+word `beta` — the current implementation appends `-beta` to the version, for
+example `Tsubaki-Next 3.1.0-beta`; beyond that it is outside the contract and
+none of this section promises what it prints. What follows is a block of
+`Key: value` lines for diagnosing a build: `Commit`, `Branch`, `C++ Standard`,
+`Compiler`, `Build config`, `OpenSSL`, `Built-in MAC`, `Platform`, `CPU
+features`, `CPU threads`, `License` and `Homepage`. `Built-in MAC` reads `no` on
+a build that carries no keyed half.
 
 ### `-a`, `--algorithm`
 

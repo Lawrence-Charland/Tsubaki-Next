@@ -105,7 +105,6 @@ namespace
 // Throw or print to logger.
 void check_entry(const ap_entry &entry, ap_instance &cmdline)
 {
-#if defined(TSUBAKI_BETA)
     const std::string where_log =
         "Bad script in entry \'" + entry.name + "\':\n";
     const std::string where_throw = "In entry \'" + entry.name + "\': ";
@@ -117,7 +116,7 @@ void check_entry(const ap_entry &entry, ap_instance &cmdline)
                             where_log +
                                 "defining \'no_consume\' has no effort.");
     if (entry.type == ap_type::option && entry.valcnt_range.second < 0 &&
-        !entry.no_variadic)
+        !entry.no_variadic && entry.barriers.empty())
         logger::ins().write(log_level::warning,
                             where_log + "it consumes all following arguments "
                                         "until the next option.");
@@ -135,7 +134,6 @@ void check_entry(const ap_entry &entry, ap_instance &cmdline)
             internal_opt.end())
             throw std::invalid_argument(
                 where_throw + "conflicting short name: -" + short_name);
-#endif
 }
 } // namespace
 
@@ -159,11 +157,9 @@ checksum_api::check_args(argparser::ap_instance &cmdline, std::ostream &os)
     for (auto &entry : get_argdef)
     {
         entry.name += "@dynamic";
-#if defined(TSUBAKI_BETA)
         check_entry(entry, cmdline);
         entry.group.clear(); // Discarding 'default' makes no sense
         entry.consume = true;
-#endif
         entry.group.insert("#dynamic");
         names.push_back(entry.name);
     }

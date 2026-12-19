@@ -48,7 +48,6 @@ ap_instance def_args()
     // clang-format off
     return ap_instance(
         {
-            #if defined (TSUBAKI_BETA)
             ap_entry(
                 cmdline_entry::provider,
                 ap_type::option,
@@ -59,7 +58,6 @@ ap_instance def_args()
                     {ap_defkey::no_variadic,""},
                 }
             ),
-            #endif
             ap_entry(
                 cmdline_entry::subcmd,
                 ap_type::positional,

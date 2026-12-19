@@ -163,6 +163,21 @@ TEST_F(abi_test, builtin_shadow)
         << "sha256 still resolves to the built-in algorithm | " << result;
 }
 
+TEST_F(abi_test, explicit_provider_overrides)
+{
+    const auto &root = test.root();
+    const auto file = tsubakit::write(root / "override.txt", "hello\n");
+    const auto scanned = staging(root, "override_scan", {fixture("dupe_a")});
+    const auto manual = staging(root, "override_manual", {fixture("dupe_b")});
+    run_options with_env;
+    with_env.env = env_of(scanned);
+    const auto result = test.sum(
+        {"dupe", file, "--provider", manual / module_file("dupe_b")}, with_env);
+    EXPECT_TRUE(result.rc == 0 && tsubakit::contains(result.out, "0000d00b"))
+        << "--provider overrides a same-name provider from the scan | "
+        << result;
+}
+
 TEST_F(abi_test, scan)
 {
     if (windows)

@@ -223,7 +223,7 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 
 ### 全局选项
 
-那四个标志不需要子命令；`--restrict` 可以和它们并列，也可以跟子命令，
+那四个标志不需要子命令；`--restrict` 和 `--provider` 可以和它们并列，也可以跟子命令，
 单独出现时仍需子命令。它们都在参数校验之前检查。
 
 | 选项                  | 含义                                                                             |
@@ -232,12 +232,14 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 | `-V`、`--version`     | 打印版本并退出                                                                   |
 | `-a`、`--algorithm`   | 打印算法及其是否密钥型，[provider](#动态算法) 还附带额外参数和模块路径，然后退出 |
 | `-C`、`--completions` | 打印 [shell 补全](#shell-补全)词表，然后退出                                     |
-| `--restrict`          | 跳过 [provider](#动态算法) 扫描；`--no-dpf` 是旧拼法；到处都可用                 |
+| `--restrict`          | 跳过环境变量目录的 [provider](#动态算法) 扫描；`--no-dpf` 是旧拼法；到处都可用   |
+| `--provider=<path>`   | 额外加载一个 [provider](#动态算法) 模块；可重复                                  |
 
 `-V` 第一行是 `<name> <version>`，例如 `Tsubaki 2.3.0`——要解析的就是这部分。
-实验性构建——用 `TSUBAKI_BETA` 配置出来的那种——会在这个版本号后追加 `-beta`，例如
-`Tsubaki-Next 3.1.0-beta`。实验性构建是探索性的，没有任何契约：这里的任何内容以及
-[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md) 里的任何内容都可能改变或缺失。
+实验性构建——用 `TSUBAKI_BETA` 配置出来的那种——第一行一定含有单词 `beta`，当前是
+在版本号后追加 `-beta`，例如 `Tsubaki-Next 3.1.0-beta`。实验性构建是探索性的，除了
+这一点之外没有任何契约：这里的任何内容以及 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md)
+里的任何内容都可能改变或缺失。
 下面那些 `Key: value` 行描述这次构建，名字列在
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。`Platform` 给出操作系统、
 架构，以及构建所链接的 libc 和标准库；构建不带密钥那一半时（OpenSSL 3.0 之前，
@@ -280,9 +282,9 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 | `-c`、`--canonical`           | 比较前把两边路径变绝对、解析符号链接、归一化分隔符 |
 | `-o<file>`、`--output=<file>` | 把比较结果写进 `<file>` 而不是 stdout              |
 
-`cmp` 只接受 `-o`、`-c` 和全局的 `--restrict`，并以 64 拒绝 `-v`、`-t`、`-k`、
-`-K`、`-T`、`-e`、`-l`、`-s` 和 `-f`。它从不计算任何东西，所以它的两个位置参数
-是结果文件，不是要算的路径。
+`cmp` 只接受 `-o`、`-c` 和全局的 `--restrict`、`--provider`（后者在 `cmp` 下没有
+作用），并以 64 拒绝 `-v`、`-t`、`-k`、`-K`、`-T`、`-e`、`-l`、`-s` 和 `-f`。它从不
+计算任何东西，所以它的两个位置参数是结果文件，不是要算的路径。
 
 ### 参数解析
 
@@ -388,10 +390,10 @@ xargs -d '\n' tsubaki sum sha256 < paths.txt   # GNU xargs; keeps spaces
 `# tsubaki checksum result` 头、报告块及其九个键固定在
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#结果流) 和
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#报告块)；那里没有固定的只是排版——冒号后
-的空格、`Duration` 的打印方式、结果行的顺序。错误、警告和提示写到 stderr，分别以
-`[ERROR]`、`[WARN ]`、`[INFO ]` 开头，标签带颜色；logger 的引入现阶段是为了提升
-用户体验，其输出在 3.x 内不进入契约故可能变动，请以退出状态和 stdout 的错误消息，
-而不是文字为准。`DPF Error:` 行和结果流里的块是例外，见[动态算法](#动态算法)。
+的空格、`Duration` 的打印方式、结果行的顺序。错误、警告和提示写到 stderr，每条都含有级别词
+`ERROR`、`WARN` 或 `INFO`；级别词周围的字符（方括号、对齐空格）、颜色以及消息文字
+不固定，请以退出状态和 stdout 的错误消息、而不是文字为准。`DPF Error:` 行和结果流
+里的块是例外，见[动态算法](#动态算法)。
 
 - 行按完成顺序出现，不是输入顺序，所以多 worker 时顺序每次运行都可能变。路径按
   扫描器产出它的样子打印：`.` 下找到的条目是 `./name`，清单条目按原文。
@@ -431,6 +433,21 @@ tsubaki -a                  # everything loaded, and the path each came from
 tsubaki algo blake3         # width, key, note, and the switches it claims
 ```
 
+`--provider <path>` 可以不依赖 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 直接加载模块，作为
+目录扫描之外的补充；可重复：
+
+```sh
+tsubaki -a --provider ./blake3.so --provider ./crc32.so
+tsubaki sum plain ./file --provider ./plain.so
+```
+
+每个 `--provider` 只取一个值，模块路径要带目录（`./x.so`、`/opt/providers/x.so`），
+裸文件名会原样交给系统加载器，通常解析不到。`--restrict` 只跳过环境变量目录扫描，
+不跳过 `--provider`。`--provider` 指定的模块打不开或不是 provider 时会报一条
+`DPF Error:`；目录扫描遇到这类文件仍然保持沉默。`--provider` 是全局选项；`cmp` 不
+加载 provider，所以在 `cmp` 下没有作用。`-a` 和 `algo` 会像对待扫描到的 provider 一样
+列出它和它的路径，`-C` 也会包含自带参数脚本的 provider 的选项词。
+
 `algo` 打印模块路径，provider 声明了参数时还打印它接受的整段脚本——足以看清这个
 路径是不是你要的那份、它会占用哪些开关。遵循契约的 provider 还会在那段文字里写上
 自己的项目或 URL；上面那行 `Source:` 是 tsubaki 自己的，只会携带路径。它会为了
@@ -441,8 +458,9 @@ tsubaki algo blake3         # width, key, note, and the switches it claims
 - **名字在哪里生效。** 任何接受算法名的地方，包括 `verify` 的 `-u`。内建名字
   永远赢：报告内建名字的模块在加载时就被拒绝，进不了表，所以模块无法遮蔽
   `sha256`。
-- **重名。** 两个模块报同一个名字时，先加载的赢：先看
-  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 的顺序，再看每个目录内部的遍历顺序。
+- **重名。** 目录扫描里两个模块报同一个名字时，先加载的赢：先看
+  `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 的顺序，再看每个目录内部的遍历顺序。`--provider`
+  显式加载的模块覆盖已加载的同名 provider（无论来自扫描还是更早的 `--provider`）。
 - **密钥。** 密钥型 provider 和任何内建密钥型算法一样索要密钥
   （`needs a key`，退 64）。
 - **额外命令行参数。** 需要多于一个文件名的算法可以声明自己的开关，

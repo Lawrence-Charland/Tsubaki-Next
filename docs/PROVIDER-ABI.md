@@ -204,8 +204,8 @@ Origin:     https://example.org/blake3-provider
 The origin can sit on any line under any label; what matters is that it is there.
 Do not label it `Source:` — that line is printed by tsubaki itself, above the
 module's text, and always names the path the module was loaded from ("built-in"
-for a built-in algorithm). A second `Source:` line from the module only reads as
-a contradiction.
+for a built-in algorithm). A `Source:` line written into the module's own text
+only reads as a contradiction.
 
 The string is read-only, lives as long as the module, and is printed verbatim —
 tsubaki parses nothing in it.
@@ -218,7 +218,8 @@ the trio described above.
 - `tsubaki_need_more_args` is the switch, and leaving it out is exactly the
   same as defining it `false`: the provider takes no arguments and tsubaki
   never looks at the other two symbols.
-- `tsubaki_arg_definition` holds the table of accepted arguments, one
+- `tsubaki_arg_definition` is the argument script, spelling out the table of
+  accepted arguments, one
   `{ entry_name = ...; entry_type = ...; ... }` block per entry, in the script
   language of
   [LC-ArgParser](https://github.com/Lawrence-Charland/LC-ArgParser)'s
@@ -227,8 +228,8 @@ the trio described above.
   field. `external/LC-ArgParser` is pinned to one commit, so that commit's copy
   of the document is the authority, not the repository's tip; from 3.0.0 on, a
   bump of that pin does not change what an existing script means (see [The
-  argument script](#the-argument-script)). Define it as a literal; a null value
-  is fatal, with status 70.
+  argument script](#the-argument-script)). Write the string literal directly;
+  a null pointer is fatal, with status 70.
 - `tsubaki_take_args` receives the parsed values. The array is guaranteed to
   hold exactly one entry per argument the script defines, in exactly the order
   the script defines them — index _i_ always describes script entry _i_, and
@@ -306,29 +307,30 @@ tsubaki parses, and a provider entry claims a token before the file list does.
 
 **Strongly discouraged: `short_name`.** Defining a short name does not violate
 this contract, but the long-term risk is high. Short names occupy a
-single-letter namespace shared by tsubaki and every provider that happens to be
-loaded, with no coordination between them. A letter that is free today can be
-claimed by a future tsubaki option or another provider's switch, and the
-collision is silent: whichever side evaluates first takes the token. Prefer
-`long_name` alone.
+single-letter namespace shared by tsubaki and every loaded provider, with no
+coordination between them: a letter that is free today can be claimed by a
+future tsubaki option, and a module using it is then rejected by the defensive
+check when its script is registered. Collisions between providers do not matter
+— only the selected algorithm's script is registered. Prefer `long_name` alone.
 
-- Reserved short letters: `h V a C K T k t o v e l s f u c`.
-- Reserved long names: `help`, `version`, `algorithm`, `completions`,
-  `key-file`, `text`, `key`, `thread`, `output`, `verbose`, `exclude`, `list`,
-  `follow-symlinks`, `force-rescan`, `verify`, `use-algo`, `canonical`, and
-  `crlf` on Windows.
-- A collision fails one of two ways, both silently: a name tsubaki evaluates
-  earlier (`-o`, `-k`, `-t`, …) consumes the token first, so the provider sees
-  nothing — usually surfacing as `Not enough values for the option:
-<name>@dynamic` when the script sets `min_value_count`; a name evaluated later
-  (`--exclude`, `--list` and the file list) is taken by the provider, breaking
-  tsubaki's own behaviour.
+- A name that collides with one of tsubaki's own options (short or long) is
+  rejected by the defensive check when the script is registered (see below),
+  no longer silently.
 - `entry_name` has to be unique within one script — a repeat throws and exits
   70 — and should not contain `@`, because tsubaki appends `@dynamic` to it for
   registration and for error messages.
 - Registering a short name also changes how a word is split: with `L` as an
   option, `-Lv` becomes `-L` with the attached value `v`, where before the whole
   word fell through to the file list.
+
+**Defensive check.** Script entries are checked before they join the command
+line. A script that fully complies with this contract — uses no syntax marked
+"Never use" or "Strongly discouraged", and satisfies the other contract
+requirements — produces no errors or warnings. Conversely, any error or warning
+from the check means the script is non-compliant or not fully compliant. The
+check's diagnostic wording is not part of the contract. Rejecting a name
+collision is not a compatibility change either: colliding with tsubaki's own
+options was never allowed, and the check merely stops being silent about it.
 
 **Worth using.** `no_variadic =` (one value per occurrence), `explanations` (the
 label a 64 error prints instead of the internal `@dynamic` name) and

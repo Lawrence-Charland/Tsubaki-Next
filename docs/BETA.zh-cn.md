@@ -4,8 +4,9 @@ This document is Chinese-only; there is no English version.
 
 实验性构建多出或改动的地方。实验性构建指在 `dev` 分支上用 `TSUBAKI_BETA` 配置出来的
 构建；构建系统在其它分支、以及没有 `.git` 的源码树上会拒绝这个选项。它没有任何契约，
-只有一个例外：[彩蛋](#彩蛋)——若彩蛋存在，一定不会出现在发布构建里；其余内容都不作
-承诺，功能随时可能被丢弃、改动，或转正进正式文档。man 页由[USAGE.md](USAGE.md)
+只有两个例外：`--version` 第一行一定含有单词 `beta`（见
+[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md)），以及[彩蛋](#彩蛋)——若彩蛋存在，一定不会
+出现在发布构建里；其余内容都不作承诺，功能随时可能被丢弃、改动，或转正进正式文档。man 页由[USAGE.md](USAGE.md)
 生成，不包含本文件；本文件本身也不保证跟着代码更新。 `--help` 描述的是标准构建，只在末尾
 提示本构建启用了实验性功能。
 
@@ -13,29 +14,6 @@ This document is Chinese-only; there is no English version.
 
 `--version` 会在版本号后打印 `-beta`，例如 `Tsubaki-Next 3.1.0-beta`，让构建自己
 说明站在哪一边。其余各行不变。
-
-## `--provider`
-
-从命令行指定一个 provider 模块加载，作为 `TSUBAKI_DYNAMIC_PROVIDER_PATHS` 目录扫描
-之外的补充。重复开关可加载多个模块：
-
-```sh
-tsubaki -a --provider ./blake3.so --provider ./crc32.so
-tsubaki sum plain ./file --provider ./plain.so
-```
-
-- 这是全局选项：对 `sum`、`verify`、`algo`、`--help`、`-a` 和 `-C` 生效。`cmp`
-  不计算校验和、也不加载 provider，所以在 `cmp` 下这个开关没有作用。
-- 每个 `--provider` 只取一个值；模块要写成带目录的路径（`./x.so`、
-  `/opt/providers/x.so`）。裸文件名会原样交给系统加载器，通常解析不到。
-- 这样加载的模块会覆盖已加载的同名 provider，无论它来自环境变量扫描还是更早的
-  `--provider`。内建算法名仍然拒绝占用。
-- 打不开或不是 provider 的模块会报一条 `DPF Error:` 行；目录扫描遇到这类文件仍然
-  保持沉默。
-- `--restrict`（`--no-dpf`）跳过环境变量扫描，但不会跳过 `--provider`：显式指定的
-  模块照常加载。
-- `-a` 和 `algo` 会像对待扫描到的 provider 一样列出它和它的路径，`-C` 也会包含
-  自带参数脚本的 provider 的选项词。
 
 ## 省略 `sum`
 
@@ -118,22 +96,6 @@ compdef _tsubaki tsubaki
 
 `__complete` 没有输出时两个脚本都退回普通文件名补全，发布构建里它总是没有输出。
 [USAGE.zh-cn.md](USAGE.zh-cn.md#shell-补全) 描述的 `-C` 扁平词表保持不变。
-
-## 防御性检查脚本
-
-实验性构建里，从动态 provider 的 ArgParser 脚本解析出的每个条目在加入命令行之前
-都会检查一遍：
-
-- 长名或短名与内建选项冲突是致命错误：本次运行会报告检查 provider 所需参数失败，
-  并以致命状态码退出。
-- 选项没有值上限（`max_value_count`）又没有 `no_variadic` 时，会警告它会一直吞到
-  下一个选项为止。
-- 定义 `group`（默认值之外）、定义 `no_consume`、以及定义位置参数，各记一条警告，
-  不会中止运行。
-
-这些检查只作诊断，随时可能变化。脚本怎么写、引来哪些警告都不影响结果：`group` 和
-`consume` 会被强制重置，条目只被放进内部的动态组，`no_consume` 也会被改回照常消费
-值。
 
 ## 彩蛋
 
