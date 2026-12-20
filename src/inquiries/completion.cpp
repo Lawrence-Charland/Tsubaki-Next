@@ -30,14 +30,14 @@ std::unordered_set<std::string> option_words()
 #else
     result.insert(mapper.begin(), mapper.end());
 #endif
-    auto dynamic_mapper = dpf_instance::ins().show_mapper();
+    const auto &dynamic_mapper = dpf_instance::ins().show_mapper();
     for (auto &look : dynamic_mapper)
     {
         result.insert(look.first);
-        if (!look.second.need_args)
+        if (!look.second.sym.need_args)
             continue;
         auto dynamic_options =
-            ap_instance(parse_script(std::string(look.second.arg_def)))
+            ap_instance(parse_script(std::string(look.second.sym.arg_def)))
                 .ls_options();
         result.insert(dynamic_options.begin(), dynamic_options.end());
     }
@@ -51,7 +51,7 @@ struct algo_trait
 {
     bool exist;
     bool keyed;
-    provider pro;
+    const provider &pro;
 
     algo_trait(bool exist_, bool keyed_ = false,
                const provider &pro_ = dpf_instance::not_found)
@@ -110,12 +110,10 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
 #undef GEN_BUILTIN_MAC_BRANCH
         else
         {
-            auto find_if = dpf_instance::ins().show_mapper().find(algo);
-            if (find_if != dpf_instance::ins().show_mapper().end())
-                return algo_trait(true, find_if->second.is_keyed,
-                                  find_if->second);
-            else
-                return algo_trait(false);
+            auto &find_if = dpf_instance::ins().find_provider(algo);
+            return find_if.error == provider_msg::unknown
+                       ? algo_trait(false)
+                       : algo_trait(true, find_if.sym.is_keyed, find_if);
         }
     };
 
@@ -127,7 +125,7 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
         print_options(cmdline.ls_options(cmdline_group::general), os);
         return TSUBAKI_SUCCESS;
     }
-    if (context.at(0) == subcommands::cmp)
+    else if (context.at(0) == subcommands::cmp)
     {
         print_options(cmdline.ls_options(cmdline_group::cmp), os);
     }
@@ -135,6 +133,11 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
     {
         print_options(cmdline.ls_options(cmdline_group::verify), os);
         print_options(algo_list, os);
+    }
+    else if (context.at(0) == subcommands::algo)
+    {
+        print_options(algo_list, os);
+        return TSUBAKI_SUCCESS;
     }
     else if (context.at(0) == subcommands::sum)
     {
@@ -154,7 +157,7 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
                 try
                 {
                     auto ls_opt_pro =
-                        ap_instance(parse_script(target.pro.arg_def))
+                        ap_instance(parse_script(target.pro.sym.arg_def))
                             .ls_options();
                     ls_opt.insert(ls_opt_pro.begin(), ls_opt_pro.end());
                 }
