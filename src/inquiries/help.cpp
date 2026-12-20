@@ -28,7 +28,7 @@ Usage:
   {program} verify [options] <manifest|->
   {program} cmp [options] <left-manifest> <right-manifest>
   {program} algo <algorithm>
-  {program} --help | --version | --algorithm
+  {program} --help | --version | --algorithm | --completions
 
 Subcommands:
   sum       calculate checksums and write a manifest
@@ -48,7 +48,8 @@ General:
   -V, --version               print the version
   -a, --algorithm             list algorithms and exit
   -C, --completions           print words for shell completion and exit
-  --restrict, --no-dpf        skip the dynamic provider scan for this run
+  --restrict, --no-dpf        skip the provider directory scan for this run
+  --provider=<path>           load one extra provider module (repeatable)
 
 Options (sum, verify):
   -v, --verbose               progress on stderr
@@ -59,12 +60,12 @@ Options (sum, verify):
   -o<file>, --output=<file>   output file, "-" for stdout (the default)
 
 Options (sum only):
-  -r<arg>, --record=<arg>     record an argument in the manifest (repeatable)
   -e<path>, --exclude=<path>  exclude a path (repeatable)
   -l<file>, --list=<file>     read a "<checksum> <path>" listing (repeatable)
   -s, --follow-symlinks       follow directory symlinks
-      --allow-symlinks        the same as -s and --follow-symlinks
+      --allow-symlinks        alias for -s / --follow-symlinks
   -f, --force-rescan          recompute listed checksums
+  -r<arg>, --record=<arg>     record an argument in the manifest (repeatable)
 )HELP"
 #if defined(_WIN32)
     "      --crlf                  write the output file with CRLF line "
@@ -72,10 +73,11 @@ Options (sum only):
 #endif
     R"HELP(
 Options (verify only):
+  -u<algo>, --use-algo=<algo> verify with <algo> instead of the header
   --show-cmd                  print the internal sum command on stderr
 
 Options (cmp only):
-  -c, --canonical             compare canonical paths
+  -c, --canonical             absolute, resolve symlinks, normalize separators
   -o<file>, --output=<file>   output file, "-" for stdout (the default)
 
 Option forms:
@@ -91,8 +93,8 @@ Examples:
   {program} algo sha256
 
 Exit status:
-  0 ok  1 error  64 usage  66 input  70 startup  73 output
-  130 interrupted  250 aborted  255 unexpected
+  0 ok  1 error  2 verify found something  64 usage  66 input
+  70 startup  73 output  130 interrupted  250 aborted  255 unexpected
 
 Repository:
   https://github.com/Lawrence-Charland/Tsubaki-Next
