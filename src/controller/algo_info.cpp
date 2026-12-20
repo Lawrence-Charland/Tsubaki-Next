@@ -257,7 +257,7 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
         os << get_info_builtin(if_builtin) << '\n';
         return TSUBAKI_SUCCESS;
     }
-    auto find_pro = dpf_instance::ins().find_provider(algo);
+    const auto &find_pro = dpf_instance::ins().find_provider(algo);
     if (find_pro.error != provider_msg::success)
     {
         logger::ins().write(log_level::error,
@@ -265,10 +265,10 @@ int algo_info(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INVALID_OPERATION;
     }
     os << "Source:     " << from_fs_path(find_pro.display_path) << '\n';
-    os << find_pro.algo_info << '\n';
-    if (!find_pro.need_args)
+    os << find_pro.sym.algo_info << '\n';
+    if (!find_pro.sym.need_args)
         return TSUBAKI_SUCCESS;
-    const char *defined = find_pro.arg_def;
+    const char *defined = find_pro.sym.arg_def;
     if (defined == nullptr)
     {
         logger::ins().write(

@@ -37,11 +37,8 @@ enum class provider_msg
     success,
 };
 
-struct provider
+struct provider_sym
 {
-    provider_msg error = provider_msg::unknown;
-    std::filesystem::path display_path;
-    void *handle = nullptr;
     int abi_version = 0;
     const char *name = nullptr;
     const char *algo_info = "No information provided.";
@@ -52,9 +49,24 @@ struct provider
     bool need_args = false;
     const char *arg_def = nullptr;
     const char *(*take_args)(tsubaki_pass_content *, size_t) = nullptr;
+};
+
+struct provider
+{
+    provider_msg error = provider_msg::unknown;
+    std::filesystem::path display_path;
+
+    void *handle = nullptr;
+    provider_sym sym;
 
     provider(const std::filesystem::path &path);
     provider() = default;
+    provider(const provider &) = delete;
+    provider &operator=(const provider &) = delete;
+    provider(provider &&other) noexcept;
+    provider &operator=(provider &&other) noexcept;
+
+    ~provider();
 };
 
 class dpf_instance // [D]ynamic [P]rovider [F]ramework

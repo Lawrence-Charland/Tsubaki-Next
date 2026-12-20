@@ -32,7 +32,7 @@ class checksum_api
     std::string display_algo_name;
     std::string key;
     checksum_error err = checksum_error::none;
-    provider pro = dpf_instance::ins().not_found;
+    const provider *pro = nullptr;
 
   public:
     checksum_api() = default;

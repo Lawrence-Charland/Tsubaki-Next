@@ -147,7 +147,7 @@ void print_help(std::ostream &os, const std::string &program)
     }
     {
         alg_list.clear();
-        for (auto name : dpf_instance::ins().show_mapper())
+        for (const auto &name : dpf_instance::ins().show_mapper())
             alg_list.push_back(name.first);
         std::sort(alg_list.begin(), alg_list.end());
         placeholders.emplace_back(
@@ -184,28 +184,31 @@ void list_algorithm(std::ostream &os)
     size_t sw = std::string("ALGORITHM").length();
     size_t kw = std::string("KEYED").length() + 2;
     size_t mw = std::string("EXTRA ARGS").length() + 2;
-    std::vector<std::pair<std::string, provider>> pros(providers.begin(),
-                                                       providers.end());
+    using provider_entry = std::pair<const std::string, provider>;
+    std::vector<const provider_entry *> pros;
+    pros.reserve(providers.size());
+    for (const auto &entry : providers)
+        pros.push_back(&entry);
     std::sort(pros.begin(), pros.end(),
-              [](const std::pair<std::string, provider> &l,
-                 const std::pair<std::string, provider> &r) -> bool
+              [](const provider_entry *l,
+                 const provider_entry *r) -> bool
               {
-                  if (l.second.need_args != r.second.need_args)
-                      return l.second.need_args < r.second.need_args;
-                  if (l.second.is_keyed != r.second.is_keyed)
-                      return l.second.is_keyed < r.second.is_keyed;
-                  return l.first < r.first;
+                  if (l->second.sym.need_args != r->second.sym.need_args)
+                      return l->second.sym.need_args < r->second.sym.need_args;
+                  if (l->second.sym.is_keyed != r->second.sym.is_keyed)
+                      return l->second.sym.is_keyed < r->second.sym.is_keyed;
+                  return l->first < r->first;
               });
-    for (auto &it : pros)
-        sw = std::max(sw, it.first.length());
+    for (auto it : pros)
+        sw = std::max(sw, it->first.length());
     sw += 2;
     os << std::setw(sw) << "ALGORITHM" << std::setw(kw) << "KEYED"
        << std::setw(mw) << "EXTRA ARGS" << "SOURCE" << '\n';
-    for (auto &it : pros)
-        os << std::setw(sw) << it.first << std::setw(kw)
-           << (it.second.is_keyed ? "YES" : "NO") << std::setw(mw)
-           << (it.second.need_args ? "YES" : "NO")
-           << from_fs_path(it.second.display_path) << '\n';
+    for (auto it : pros)
+        os << std::setw(sw) << it->first << std::setw(kw)
+           << (it->second.sym.is_keyed ? "YES" : "NO") << std::setw(mw)
+           << (it->second.sym.need_args ? "YES" : "NO")
+           << from_fs_path(it->second.display_path) << '\n';
     os << "(" << pros.size() << " dynamic algorithms loaded, from "
        << dpf_instance::ins().show_paths().size()
        << (dpf_instance::ins().show_paths().size() == 1 ? " directory)"
