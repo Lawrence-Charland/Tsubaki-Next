@@ -490,7 +490,8 @@ tsubaki sum plain ./file --provider ./plain.so
 
 `-C`（`--completions`）把词表打成一行然后退出；和 `-a` 一样不需要子命令。这一行
 包含什么、`--restrict` 从里面去掉什么，见
-[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。
+[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。它偶尔会往 stderr 打一条提示，
+说 `-C` 与 `--completions` 以后可能被弃用；stdout 的词表与退出码不受影响。
 
 ```sh
 tsubaki -C                        # the line, space separated

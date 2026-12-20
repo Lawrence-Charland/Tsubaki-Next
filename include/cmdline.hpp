@@ -61,6 +61,7 @@ namespace tsubaki
     X(canonical)                                                               \
     X(algo_to_info)                                                            \
     X(crlf)                                                                    \
+    X(prev)                                                                    \
     X(context)
 
 namespace cmdline_group

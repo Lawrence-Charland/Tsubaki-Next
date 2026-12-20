@@ -180,6 +180,8 @@ class fd_guard
 
     int get() const noexcept;
 };
+
+int random_number(int a, int b);
 } // namespace tsubaki
 
 #endif

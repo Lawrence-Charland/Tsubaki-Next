@@ -600,7 +600,10 @@ own. The layout and its counts are in
 
 `-C` (or `--completions`) prints the word list on one line and exits; like
 `-a` it needs no subcommand. What the line contains, and what `--restrict`
-removes from it, is in [CONTRACTS.md](CONTRACTS.md#diagnostic-output).
+removes from it, is in [CONTRACTS.md](CONTRACTS.md#diagnostic-output). It
+occasionally writes a notice to stderr that `-C` and `--completions` may be
+deprecated in the future; the word list on stdout and the exit status are
+unaffected.
 
 ```sh
 tsubaki -C                        # the line, space separated

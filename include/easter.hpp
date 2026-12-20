@@ -4,8 +4,9 @@
 #ifndef LCPROJECTS_TSUBAKI_EASTER_HPP
 #define LCPROJECTS_TSUBAKI_EASTER_HPP
 
+#include "utilities.hpp"
+
 #include <array>
-#include <random>
 #include <string_view>
 
 namespace tsubaki
@@ -32,11 +33,7 @@ constexpr const std::array easter_sentences = {
 
 inline static std::string_view easter_pick_sentence()
 {
-    std::random_device rd;
-    std::mt19937_64 gen(rd());
-    std::uniform_int_distribution<> distrib(
-        0, static_cast<int>(easter_sentences.size() - 1));
-    return easter_sentences.at(distrib(gen));
+    return easter_sentences.at(random_number(0, easter_sentences.size() - 1));
 }
 } // namespace tsubaki
 

@@ -10,6 +10,7 @@
 #include <ios>
 #include <istream>
 #include <iterator>
+#include <random>
 #include <string>
 #include <unordered_map>
 #if defined(_WIN32)
@@ -417,6 +418,14 @@ fd_guard::~fd_guard()
 int fd_guard::get() const noexcept
 {
     return fd_;
+}
+
+int random_number(int a, int b)
+{
+    std::random_device rd;
+    std::mt19937_64 gen(rd());
+    std::uniform_int_distribution<> distrib(a, b);
+    return distrib(gen);
 }
 } // namespace tsubaki
 // The logic associated with GNU Coreutils line format was assisted by DeepSeek.

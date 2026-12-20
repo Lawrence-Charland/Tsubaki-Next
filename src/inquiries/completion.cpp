@@ -9,6 +9,8 @@
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
 #include "inquiries.hpp"
+#include "logger.hpp"
+#include "utilities.hpp"
 
 #include <iostream>
 #include <ostream>
@@ -67,6 +69,10 @@ struct algo_trait
 
 void print_completion(std::ostream &os)
 {
+    if (random_number(1, 10) == 1)
+        logger::ins().write(
+            log_level::warning,
+            "-C and --completions might be deprecated in future versions.");
     auto completions = option_words();
     for (auto &comp : completions)
         os << comp << ' ';
@@ -83,12 +89,22 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
     }
 
     const auto &context = cmdline.entry(cmdline_entry::context).content;
+    const auto prev = [&cmdline]() -> std::string
+    {
+        const auto &content = cmdline.entry(cmdline_entry::prev).content;
+        if (content.empty())
+            return "";
+        if (content.at(0).back() == '=')
+            return content.at(0).substr(0, content.at(0).length() - 1);
+        return content.at(0);
+    }();
 
     auto print_options = [](const auto &options, std::ostream &os)
     {
         for (const auto &opt : options)
             os << opt << ' ';
     };
+
     const auto algo_list = []()
     {
         std::vector<std::string> result(mapper.begin(), mapper.end());
@@ -96,9 +112,10 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
             result.push_back(dynamic.first);
         return result;
     }();
+
     auto exist_algo = [&](const std::string &algo)
     {
-        if (1 + 1 != 2) // ^ v ^
+        if (false)
             ;
 #define GEN_BUILTIN_DIGEST_BRANCH(name, x, y, z)                               \
     else if (algo == #name) return algo_trait(true, false);
@@ -117,28 +134,50 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
         }
     };
 
-    if (context.at(0) == "root")
+    if (prev == "--provider") // To keep the list clear
+        os << "__FILE__";
+    else if (prev == "-K" || prev == "--key-file")
+        os << "__FILE__";
+    else if (prev == "-o" || prev == "--output")
+        os << "__FILE__";
+    else if (prev == "-e" || prev == "--exclude")
+        os << "__FILE__";
+    else if (prev == "-l" || prev == "--list")
+        os << "__FILE__";
+    else if (prev == "-u" || prev == "--use-algo")
+        print_options(algo_list, os);
+    else if (prev == "-t" || prev == "--thread")
+        ;
+    else if (prev == "-k" || prev == "--key")
+        ;
+    else if (prev == "-a" || prev == "--algorithm")
+        ;
+    else if (prev == "-V" || prev == "--version")
+        ;
+    else if (prev == "-h" || prev == "--help")
+        ;
+    else if (context.empty())
     {
 #define PRINT_SUBCOMMANDS(name) os << #name << ' ';
         SUBCOMMAND_LIST_CORE(PRINT_SUBCOMMANDS)
 #undef PRINT_SUBCOMMANDS
+#if defined(TSUBAKI_BETA)
+        os << subcommands::__complete << ' ';
+#endif
         print_options(cmdline.ls_options(cmdline_group::general), os);
-        return TSUBAKI_SUCCESS;
     }
     else if (context.at(0) == subcommands::cmp)
     {
         print_options(cmdline.ls_options(cmdline_group::cmp), os);
+        os << "__FILE__";
     }
     else if (context.at(0) == subcommands::verify)
     {
         print_options(cmdline.ls_options(cmdline_group::verify), os);
-        print_options(algo_list, os);
+        os << "__FILE__";
     }
     else if (context.at(0) == subcommands::algo)
-    {
         print_options(algo_list, os);
-        return TSUBAKI_SUCCESS;
-    }
     else if (context.at(0) == subcommands::sum)
     {
         if (context.size() == 1)
@@ -166,12 +205,19 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
             }
             print_options(ls_opt, os);
+            os << "__FILE__";
         }
     }
+#if defined(TSUBAKI_BETA)
+    else if (context.at(0) == subcommands::__complete)
+    {
+        if (prev == subcommands::__complete)
+            os << "--prev --";
+    }
+#endif
     else
-        print_options(option_words(), os);
+        ;
 
-    os << "__FILE__";
     return TSUBAKI_SUCCESS;
 }
 } // namespace tsubaki

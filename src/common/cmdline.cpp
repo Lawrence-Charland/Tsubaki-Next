@@ -335,12 +335,21 @@ ap_instance def_args()
             ),
             #if defined (TSUBAKI_BETA)
             ap_entry(
+                cmdline_entry::prev,
+                ap_type::option,
+                {
+                    {ap_defkey::group, cmdline_group::__complete},
+                    {ap_defkey::explanations,"the previous word from the cursor"},
+                    {ap_defkey::long_name,"prev"},
+                    {ap_defkey::max_value_count,"1"},
+                }
+            ),
+            ap_entry(
                 cmdline_entry::context,
                 ap_type::positional,
                 {
                     {ap_defkey::group, cmdline_group::__complete},
                     {ap_defkey::explanations,"context words"},
-                    {ap_defkey::min_positional_count,"1"},
                 }
             ),
             #endif
