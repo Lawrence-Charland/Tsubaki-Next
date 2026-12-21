@@ -276,7 +276,7 @@ GitHub Actions，构建和测试都会跑一遍；macOS 例外，只在每周定
 
 - 新增 `verify` 与 `algo` 两个子命令：前者按清单里的 `Algorithm:` 头重算，报出
   `Changed`/`Unsure`，有差异就退 2；旧版只能重算一遍再用 `cmp` 比两份清单。后者
-  说明单个算法的摘要长度和密钥规则。另有 `-V` 版本号与 `-C` 补全词表。
+  说明单个算法的摘要长度和密钥规则。另有 `-V` 版本号与 `-C` 选项词表。
 
 - 去重模式不再单列；按大小过滤、`--focus`、`--plain-list`、`--test` 预演、
   `--balance` 排序、`--buffer-size`/`--max-buffer-size` 和 `stdin-plain-list`

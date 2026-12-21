@@ -33,25 +33,6 @@ tsubaki -T blake2b image.bin
 `cmp`、`algo`，以及本次构建多出的其它子命令）保持原本含义，所以名字撞上的算法需要
 自己写出 `sum`：`tsubaki sum verify image.bin`。
 
-## 增强的补全
-
-实验性构建多出一个隐藏子命令 `__complete`，为未写完的命令行返回以空格分隔的候选
-词。光标之前已输入的词通过 `--` 作为位置参数传入，形如选项的上下文词不会被当成
-选项；`--prev=<词>` 传入光标前紧邻的那个词，用来判断光标是否落在某个选项的值上。
-第一个词指明子命令，没有时给出子命令与全局选项，第二个词把 `sum` 收窄到某个算法的
-选项。末尾的 `__FILE__` 标记表示还应提供文件名补全。
-
-补全脚本在仓库里：[tsubaki-completion.bash](../completion/tsubaki-completion.bash)
-和 [tsubaki-completion.zsh](../completion/tsubaki-completion.zsh)。`cmake --install`
-把它们装到 `share/bash-completion/completions/tsubaki` 和
-`share/zsh/site-functions/_tsubaki`；手工安装时 bash 里 `source` 前者，zsh 把后者
-放进 `$fpath` 里的 `_tsubaki` 文件，或在 `compinit` 之后直接 source。
-
-`__complete` 没有输出时两个脚本都退回普通文件名补全。发布构建里没有这个子命令，
-调用会按未知子命令报错退出；脚本丢弃 stderr 并按退出码判断，失败时改用 `-C` 打印的
-扁平词表补全，所以同一份脚本新旧构建都能用。
-[USAGE.zh-cn.md](USAGE.zh-cn.md#shell-补全) 描述的 `-C` 词表内容保持不变。
-
 ## 彩蛋
 
 实验性构建里可能有彩蛋，发布构建一定不会包含它。触发方式不在本文档中透露，可自行探索。

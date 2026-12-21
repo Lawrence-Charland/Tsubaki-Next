@@ -53,8 +53,9 @@ tsubaki --completions
 子命令是必需的，四个名字固定（[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#命令行)）。
 
 `--help`、`--version`、`--algorithm`（`-a`）和 `--completions`（`-C`）是唯一
-不需要子命令的调用。子命令位置上任何别的词都是未知子命令。这四个在参数校验之前
-检查，所以压过所有参数错误：`tsubaki -a junk` 打印算法表并退 0。
+不需要子命令的调用；`__complete` 是补全脚本用的隐藏子命令（见
+[shell 补全](#shell-补全)），其余任何子命令位置上的词都是未知子命令。这四个在
+参数校验之前检查，所以压过所有参数错误：`tsubaki -a junk` 打印算法表并退 0。
 
 ## 描述
 
@@ -231,7 +232,7 @@ hmac_sha3_384  hmac_sha3_512  blake2b512_mac  blake2s256_mac
 | `-h`、`--help`        | 打印帮助并退出                                                                   |
 | `-V`、`--version`     | 打印版本并退出                                                                   |
 | `-a`、`--algorithm`   | 打印算法及其是否密钥型，[provider](#动态算法) 还附带额外参数和模块路径，然后退出 |
-| `-C`、`--completions` | 打印 [shell 补全](#shell-补全)词表，然后退出                                     |
+| `-C`、`--completions` | 打印选项与算法词表，然后退出                                                     |
 | `--restrict`          | 跳过环境变量目录的 [provider](#动态算法) 扫描；`--no-dpf` 是旧拼法；到处都可用   |
 | `--provider=<path>`   | 额外加载一个 [provider](#动态算法) 模块；可重复                                  |
 
@@ -312,7 +313,7 @@ tsubaki sum sha256 . -svo./sum.txt     # -s -v -o ./sum.txt
   一条，运行以 1 退出。
 
 程序不会去猜原本想写哪个开关，所以拼错能通过解析，稍后作为缺失路径失败；立即
-诊断会在结果跑完之前把它报出来。词表补全（[shell 补全](#shell-补全)）会在那之前
+诊断会在结果跑完之前把它报出来。补全（[shell 补全](#shell-补全)）会在那之前
 把正确的拼法摆到你面前。
 
 ### 密钥哈希
@@ -446,7 +447,7 @@ tsubaki sum plain ./file --provider ./plain.so
 不跳过 `--provider`。`--provider` 指定的模块打不开或不是 provider 时会报一条
 `DPF Error:`；目录扫描遇到这类文件仍然保持沉默。`--provider` 是全局选项；`cmp` 不
 加载 provider，所以在 `cmp` 下没有作用。`-a` 和 `algo` 会像对待扫描到的 provider 一样
-列出它和它的路径，`-C` 也会包含自带参数脚本的 provider 的选项词。
+列出它和它的路径；补全与 `-C` 也会包含自带参数脚本的 provider 的选项词。
 
 `algo` 打印模块路径，provider 声明了参数时还打印它接受的整段脚本——足以看清这个
 路径是不是你要的那份、它会占用哪些开关。遵循契约的 provider 还会在那段文字里写上
@@ -488,51 +489,27 @@ tsubaki sum plain ./file --provider ./plain.so
 
 ## shell 补全
 
-`-C`（`--completions`）把词表打成一行然后退出；和 `-a` 一样不需要子命令。这一行
-包含什么、`--restrict` 从里面去掉什么，见
-[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。它偶尔会往 stderr 打一条提示，
-说 `-C` 与 `--completions` 以后可能被弃用；stdout 的词表与退出码不受影响。
+补全脚本在仓库的 `completion/` 下：
+[tsubaki-completion.bash](../completion/tsubaki-completion.bash) 和
+[tsubaki-completion.zsh](../completion/tsubaki-completion.zsh)。`cmake --install`
+把它们装到 `share/bash-completion/completions/tsubaki` 和
+`share/zsh/site-functions/_tsubaki`；用 `tools/install.py` 安装时也一样。
 
-```sh
-tsubaki -C                        # the line, space separated
-tsubaki -C | tr ' ' '\n' | sort   # one word per line
-```
+bash 里 `source` 前者（装好后就是上面那个路径）；zsh 把后者作为 `_tsubaki` 放进
+`$fpath` 里的目录，或在 `compinit` 之后直接 source。脚本同时支持 source 和 fpath
+自动加载。
 
-那一行是给 shell 的词表补全用的。bash 里：
+补全由隐藏子命令 `__complete` 驱动：它针对未写完的命令行返回以空格分隔的候选词。
+`--prev=<词>` 传入光标前紧邻的那个词，光标前的词经 `--` 作为位置参数传入；末尾的
+`__FILE__` 标记表示还应提供文件名补全。这个接口不承诺跨版本兼容——唯一的契约是随
+某个版本分发的补全脚本与该版本的 `__complete` 配合工作，见
+[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#补全)。
 
-```sh
-complete -o default -W "$(tsubaki -C)" tsubaki
-```
-
-引号是命令的一部分。没有引号，shell 会把输出拆成一个词一个参数，`complete -W`
-只保留第一个，于是只有单个算法名能补全。`-o default` 让文件名补全继续有效。
-包进函数里，同一行就很容易刷新：
-
-```sh
-tsubaki_completion() {
-    complete -o default -W "$(tsubaki -C)" tsubaki
-}
-tsubaki_completion
-```
-
-最后一行调用让函数体每个 shell 跑一次，所以列表是一份快照：装上 provider 之后再
-跑一次 `tsubaki_completion`，不用开新 shell 它就在列表里。要在调用之前导出
-`TSUBAKI_DYNAMIC_PROVIDER_PATHS`（见[环境](#环境)），因为扫描只走那个路径。
-
-zsh 没有 `complete`；`compadd` 和 `_files` 干同一件事：
-
-```zsh
-_tsubaki() {
-    local words="$(tsubaki -C)"
-    compadd -- ${(s: :)words}
-    _files
-}
-compdef _tsubaki tsubaki
-```
-
-`--` 是必需的，因为这些词以 `-` 开头。这是一份在每个位置都提供的扁平列表，
-不带位置上下文；几个词共有的前缀，比如 `--text` 和 `--thread`，在按第二次
-`<TAB>` 列出它们之前不会补出任何东西。
+依赖 `-C`（`--completions`）的旧式补全不建议使用；`-C` 仍然保留、不弃用：
+`tsubaki --restrict --completions` 能方便地列出这个构建的全部选项，适合用来定义
+选项支持范围。它把选项名、算法名和已加载的 provider 打成一行；这一行包含什么、
+`--restrict` 从里面去掉什么，见
+[CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md#诊断输出)。
 
 ## 退出状态
 

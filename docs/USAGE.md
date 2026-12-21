@@ -55,10 +55,11 @@ A subcommand is required, and the four names are fixed
 ([CONTRACTS.md](CONTRACTS.md#command-line)).
 
 `--help`, `--version`, `--algorithm` (`-a`) and `--completions` (`-C`) are the
-only invocations that need none. Any other word in the subcommand position is
-an unknown subcommand. Those four are checked before argument validation, so
-they win over every argument error: `tsubaki -a junk` prints the algorithm
-table and exits 0.
+only invocations that need none; `__complete` is a hidden subcommand used by
+the completion scripts (see [Shell completion](#shell-completion)), and any
+other word in the subcommand position is an unknown subcommand. Those four are
+checked before argument validation, so they win over every argument error:
+`tsubaki -a junk` prints the algorithm table and exits 0.
 
 ## Description
 
@@ -275,7 +276,7 @@ argument validation.
 | `-h`, `--help`        | print help and exit                                                                                                       |
 | `-V`, `--version`     | print the version and exit                                                                                                |
 | `-a`, `--algorithm`   | print the algorithms, their keyed state and the [provider](#dynamic-algorithms) table (`EXTRA ARGS`, `SOURCE`), then exit |
-| `-C`, `--completions` | print the [shell-completion](#shell-completion) word list, then exit                                                      |
+| `-C`, `--completions` | print the option and algorithm word list, then exit                                                                     |
 | `--restrict`          | skip the environment-directory [provider](#dynamic-algorithms) scan; `--no-dpf` is the older spelling; valid everywhere    |
 | `--provider=<path>`   | load one extra [provider](#dynamic-algorithms) module; repeatable                                                         |
 
@@ -367,7 +368,7 @@ Two details differ from getopt-style parsers:
 
 The program does not try to guess which switch was meant, so a typo passes
 parsing and fails later as a missing path; the immediate diagnostic flags it
-before the results finish. Word-list completion
+before the results finish. Completion
 ([Shell completion](#shell-completion)) puts the correct spelling in front of
 you before that can happen.
 
@@ -539,8 +540,8 @@ environment-directory scan, not `--provider`. A module named by `--provider`
 that cannot be opened or is not a provider prints one `DPF Error:` line; the
 directory scan still stays silent about such files. `--provider` is a global
 option; `cmp` loads no providers, so it has no effect under `cmp`. `-a` and
-`algo` list it and its path just like a scanned provider, and `-C` includes the
-option words of providers that carry an argument script.
+`algo` list it and its path just like a scanned provider, and both completion
+and `-C` include the option words of providers that carry an argument script.
 
 `algo` prints the module's path and, when the provider declares arguments, the
 whole script it accepts — enough to see whether the path is the copy you meant
@@ -598,58 +599,31 @@ own. The layout and its counts are in
 
 ## Shell completion
 
-`-C` (or `--completions`) prints the word list on one line and exits; like
-`-a` it needs no subcommand. What the line contains, and what `--restrict`
-removes from it, is in [CONTRACTS.md](CONTRACTS.md#diagnostic-output). It
-occasionally writes a notice to stderr that `-C` and `--completions` may be
-deprecated in the future; the word list on stdout and the exit status are
-unaffected.
+The completion scripts live in the repository under `completion/`:
+[tsubaki-completion.bash](../completion/tsubaki-completion.bash) and
+[tsubaki-completion.zsh](../completion/tsubaki-completion.zsh). `cmake --install`
+installs them as `share/bash-completion/completions/tsubaki` and
+`share/zsh/site-functions/_tsubaki`; `tools/install.py` does the same.
 
-```sh
-tsubaki -C                        # the line, space separated
-tsubaki -C | tr ' ' '\n' | sort   # one word per line
-```
+In bash, `source` the first one (the installed path above once installed); in
+zsh, put the second in a directory on `$fpath` under the name `_tsubaki`, or
+`source` it directly after `compinit`. The scripts support both sourcing and
+fpath autoloading.
 
-That line is meant for a shell's word-list completion. In bash:
+Completion is driven by the hidden subcommand `__complete`, which answers an
+unfinished command line with space-separated candidate words. `--prev=<word>`
+passes the word immediately before the cursor, the words before the cursor go
+after `--` as positional arguments, and a trailing `__FILE__` marker asks for
+filename completion. That interface is not promised across versions — the one
+contract is that the script shipped with a version works with that version's
+`__complete`, see [CONTRACTS.md](CONTRACTS.md#completion).
 
-```sh
-complete -o default -W "$(tsubaki -C)" tsubaki
-```
-
-The quotes are part of the command. Without them the shell splits the output
-into one argument per word, `complete -W` keeps only the first of them, and
-nothing but a single algorithm name ends up completing. `-o default` keeps
-filename completion alive. Wrapped in a function, the same line is cheap to
-refresh:
-
-```sh
-tsubaki_completion() {
-    complete -o default -W "$(tsubaki -C)" tsubaki
-}
-tsubaki_completion
-```
-
-The call on the last line runs the body once per shell, so the list is a
-snapshot: run `tsubaki_completion` again after installing a provider and that
-provider is in the list without a new shell. Export
-`TSUBAKI_DYNAMIC_PROVIDER_PATHS` (see [Environment](#environment)) before the
-call, because the scan walks that path and nothing else.
-
-zsh has no `complete`; `compadd` and `_files` do the same job:
-
-```zsh
-_tsubaki() {
-    local words="$(tsubaki -C)"
-    compadd -- ${(s: :)words}
-    _files
-}
-compdef _tsubaki tsubaki
-```
-
-The `--` is required, because the words begin with `-`. This is one flat list
-offered at every position, so it carries no positional context; prefixes shared
-by several words, such as `--text` and `--thread`, insert nothing until a
-second `<TAB>` lists them.
+Old-style completion that relies on `-C` (`--completions`) is not recommended;
+`-C` is kept and not deprecated: `tsubaki --restrict --completions` conveniently
+lists every option of this build, which makes it useful for defining the option
+range. It prints the option names, algorithms and loaded providers on one line;
+what the line contains, and what `--restrict` removes from it, is in
+[CONTRACTS.md](CONTRACTS.md#diagnostic-output).
 
 ## Exit status
 

@@ -168,17 +168,17 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
             dpf_instantiate(es, pro_paths_extra);
             return algo_info(cmdline, is, os, es, ls);
         }
+        else if (subcommand == subcommands::__complete)
+        {
+            dpf_instantiate(es, pro_paths_extra);
+            return f__complete_main(cmdline, is, os, es, ls);
+        }
 #if defined(TSUBAKI_BETA)
         else if (subcommand == subcommands::tsubaki)
         {
             CHECK_RECORD;
             os << easter_pick_sentence() << '\n';
             return TSUBAKI_SUCCESS;
-        }
-        else if (subcommand == subcommands::__complete)
-        {
-            dpf_instantiate(es, pro_paths_extra);
-            return __complete_main(cmdline, is, os, es, ls);
         }
 #endif
 #undef CHECK_RECORD

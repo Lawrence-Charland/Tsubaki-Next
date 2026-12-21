@@ -19,7 +19,7 @@ namespace tsubaki
 #if defined(TSUBAKI_BETA)
 #define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X) X(__complete) X(tsubaki)
 #else
-#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X)
+#define SUBCOMMAND_LIST(X) SUBCOMMAND_LIST_CORE(X) X(__complete)
 #endif
 
 #define CMDGROUP_LIST(X)                                                       \

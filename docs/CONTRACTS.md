@@ -28,6 +28,7 @@ build's other output and accepted inputs are not promised.
 ## Contents
 
 - [Command line](#command-line)
+- [Completion](#completion)
 - [Algorithm names](#algorithm-names)
 - [Checksum file format](#checksum-file-format)
 - [Result stream](#result-stream)
@@ -49,8 +50,9 @@ that start with `-` in `tsubaki --restrict --completions` as 3.2.0 prints it on
 the platform at hand.
 
 `--help` (`-h`), `--version` (`-V`), `--algorithm` (`-a`) and `--completions`
-(`-C`) do not need a subcommand; any other word in the subcommand position is
-rejected as an unknown subcommand.
+(`-C`) do not need a subcommand. `__complete` is a hidden subcommand used by
+[completion](#completion); apart from it, any other word in the subcommand
+position is rejected as an unknown subcommand.
 
 Those four flags are checked before argument validation, so they also win over
 every argument error: `tsubaki -a junk` prints the algorithm table and exits 0.
@@ -65,6 +67,20 @@ With `--restrict` the process touches no provider pointed to by
 opened or loaded, and no provider code runs, not even a call to ask a module its
 name. It does not affect `--provider`: explicit loading takes priority. The run
 behaves as if `TSUBAKI_DYNAMIC_PROVIDER_PATHS` were unset.
+
+## Completion
+
+There is one completion contract: the completion script shipped with a version
+always works with that version's `__complete`. `__complete` is a hidden
+subcommand whose arguments and output format serve only that contract and carry
+no cross-version promise; the script makes no promise to work with any other
+version of `tsubaki`.
+
+`-C` (`--completions`) is kept and not deprecated; relying on it for old-style
+completion is no longer recommended, but `tsubaki --restrict --completions`
+conveniently lists every option of a build, which is how the 3.2.0 option set
+in [Command line](#command-line) is defined. Its output is described under
+[Diagnostic output](#diagnostic-output).
 
 ## Algorithm names
 
@@ -424,11 +440,14 @@ arguments also gets its ArgParser script printed verbatim, under an
 
 ### `-C`, `--completions`
 
-`-C` prints one line and exits: every option name — the built-in ones and the
-ones a provider declares — plus every built-in algorithm and every loaded
-provider, separated by spaces. With `--restrict` the option names are all still
-there; the provider names and their argument switches are not. Subcommand names
-are in the list; internal flags are not.
+Old-style completion that relies on `-C` is not recommended (see
+[Completion](#completion)); `-C` is kept, not deprecated, because
+`tsubaki --restrict --completions` conveniently lists every option for defining
+the option range. It prints one line and exits: every option name — the
+built-in ones and the ones a provider declares — plus every built-in algorithm
+and every loaded provider, separated by spaces. With `--restrict` the option
+names are all still there; the provider names and their argument switches are
+not. Subcommand names are in the list; internal flags are not.
 
 ### `DPF Error:` lines
 

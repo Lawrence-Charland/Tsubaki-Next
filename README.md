@@ -334,7 +334,7 @@ A feature comparison:
   `Algorithm:` header and reports `Changed`/`Unsure`, exiting 2 when there is
   a difference, where the original had to re-hash and compare two manifests
   with `cmp`; `algo` describes a single algorithm's digest length and key
-  rules. `-V` prints the version and `-C` a completion word list.
+  rules. `-V` prints the version and `-C` an option word list.
 
 - There is no separate deduplication mode; size filtering, `--focus`,
   `--plain-list`, `--test` dry runs, `--balance` sorting,

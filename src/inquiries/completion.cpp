@@ -9,8 +9,6 @@
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
 #include "inquiries.hpp"
-#include "logger.hpp"
-#include "utilities.hpp"
 
 #include <iostream>
 #include <ostream>
@@ -18,6 +16,8 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+
+#define SHELL_FILE_PLACEHOLDER "__FILE__"
 
 namespace tsubaki
 {
@@ -69,17 +69,13 @@ struct algo_trait
 
 void print_completion(std::ostream &os)
 {
-    if (random_number(1, 10) == 1)
-        logger::ins().write(
-            log_level::warning,
-            "-C and --completions might be deprecated in future versions.");
     auto completions = option_words();
     for (auto &comp : completions)
         os << comp << ' ';
 }
 
-int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
-                    std::ostream &os, std::ostream &es, std::ostream &ls)
+int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
+                     std::ostream &os, std::ostream &es, std::ostream &ls)
 {
     cmdline.evaluate(cmdline_group::__complete);
     if (!cmdline.fine(false))
@@ -134,16 +130,16 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
         }
     };
 
-    if (prev == "--provider") // To keep the list clear
-        os << "__FILE__";
+    if (prev == "--provider") // To make the list clear
+        os << SHELL_FILE_PLACEHOLDER;
     else if (prev == "-K" || prev == "--key-file")
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     else if (prev == "-o" || prev == "--output")
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     else if (prev == "-e" || prev == "--exclude")
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     else if (prev == "-l" || prev == "--list")
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     else if (prev == "-u" || prev == "--use-algo")
         print_options(algo_list, os);
     else if (prev == "-t" || prev == "--thread")
@@ -161,20 +157,17 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
 #define PRINT_SUBCOMMANDS(name) os << #name << ' ';
         SUBCOMMAND_LIST_CORE(PRINT_SUBCOMMANDS)
 #undef PRINT_SUBCOMMANDS
-#if defined(TSUBAKI_BETA)
-        os << subcommands::__complete << ' ';
-#endif
         print_options(cmdline.ls_options(cmdline_group::general), os);
     }
     else if (context.at(0) == subcommands::cmp)
     {
         print_options(cmdline.ls_options(cmdline_group::cmp), os);
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     }
     else if (context.at(0) == subcommands::verify)
     {
         print_options(cmdline.ls_options(cmdline_group::verify), os);
-        os << "__FILE__";
+        os << SHELL_FILE_PLACEHOLDER;
     }
     else if (context.at(0) == subcommands::algo)
         print_options(algo_list, os);
@@ -205,16 +198,9 @@ int __complete_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
             }
             print_options(ls_opt, os);
-            os << "__FILE__";
+            os << SHELL_FILE_PLACEHOLDER;
         }
     }
-#if defined(TSUBAKI_BETA)
-    else if (context.at(0) == subcommands::__complete)
-    {
-        if (prev == subcommands::__complete)
-            os << "--prev --";
-    }
-#endif
     else
         ;
 
