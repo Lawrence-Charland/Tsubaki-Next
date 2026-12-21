@@ -72,7 +72,6 @@ ap_instance def_args()
                 cmdline_entry::record_arg,
                 ap_type::option,
                 {
-                    {ap_defkey::group, cmdline_group::general},
                     {ap_defkey::explanations,"-r or --record"},
                     {ap_defkey::long_name,"record"},
                     {ap_defkey::short_name,"r"},

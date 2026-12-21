@@ -74,6 +74,7 @@ void print_completion(std::ostream &os)
         os << comp << ' ';
 }
 
+// Enhanced completions
 int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
                      std::ostream &os, std::ostream &es, std::ostream &ls)
 {
@@ -84,7 +85,24 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INVALID_OPERATION;
     }
 
-    const auto &context = cmdline.entry(cmdline_entry::context).content;
+    const auto context = [&]()
+    {
+        auto context_ = cmdline.entry(cmdline_entry::context).content;
+        context_.insert(context_.begin(), "");
+        return context_;
+    }();
+    ap_instance tmp_ins = def_args();
+    tmp_ins.pre_parse(context);
+
+    const auto subcommand = [&]() -> std::string
+    {
+        tmp_ins.evaluate(cmdline_group::general);
+        auto &content = tmp_ins.entry(cmdline_entry::subcmd).content;
+        if (content.empty())
+            return "";
+        else
+            return content.at(0);
+    }();
     const auto prev = [&cmdline]() -> std::string
     {
         const auto &content = cmdline.entry(cmdline_entry::prev).content;
@@ -144,6 +162,8 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
         print_options(algo_list, os);
     else if (prev == "-t" || prev == "--thread")
         ;
+    else if (prev == "-r" || prev == "--record")
+        ;
     else if (prev == "-k" || prev == "--key")
         ;
     else if (prev == "-a" || prev == "--algorithm")
@@ -152,32 +172,46 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
         ;
     else if (prev == "-h" || prev == "--help")
         ;
-    else if (context.empty())
+    else if (prev == "-C" || prev == "--completions")
+        ;
+    else if (subcommand.empty())
     {
 #define PRINT_SUBCOMMANDS(name) os << #name << ' ';
         SUBCOMMAND_LIST_CORE(PRINT_SUBCOMMANDS)
 #undef PRINT_SUBCOMMANDS
         print_options(cmdline.ls_options(cmdline_group::general), os);
     }
-    else if (context.at(0) == subcommands::cmp)
+    else if (subcommand == subcommands::cmp)
     {
         print_options(cmdline.ls_options(cmdline_group::cmp), os);
         os << SHELL_FILE_PLACEHOLDER;
     }
-    else if (context.at(0) == subcommands::verify)
+    else if (subcommand == subcommands::verify)
     {
         print_options(cmdline.ls_options(cmdline_group::verify), os);
         os << SHELL_FILE_PLACEHOLDER;
     }
-    else if (context.at(0) == subcommands::algo)
+    else if (subcommand == subcommands::algo)
         print_options(algo_list, os);
-    else if (context.at(0) == subcommands::sum)
+    else if (subcommand == subcommands::sum)
     {
-        if (context.size() == 1)
+        if (prev == subcommands::sum)
             print_options(algo_list, os);
-        else if (auto target = exist_algo(context.at(1)))
+        else if (auto target = exist_algo(
+                     [&]() -> std::string
+                     {
+                         tmp_ins.evaluate(cmdline_group::sum);
+                         auto &content =
+                             tmp_ins.entry(cmdline_entry::algorithm).content;
+                         if (content.empty())
+                             return "";
+                         else
+                             return content.at(0);
+                     }()))
         {
             auto ls_opt = cmdline.ls_options(cmdline_group::sum);
+            ls_opt.insert("--record");
+            ls_opt.insert("-r");
             if (target.keyed)
             {
                 auto ls_opt_keyed =
@@ -202,7 +236,7 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
         }
     }
     else
-        ;
+        print_options(cmdline.ls_options(cmdline_group::general), os);
 
     return TSUBAKI_SUCCESS;
 }

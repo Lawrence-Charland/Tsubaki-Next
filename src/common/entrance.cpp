@@ -66,6 +66,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
 #endif
     argparser::ap_instance cmdline = def_args();
     cmdline.pre_parse(args);
+    cmdline.evaluate_entry(cmdline.entry_mutable(cmdline_entry::record_arg));
     cmdline.evaluate(cmdline_group::general);
     const std::string program =
         from_fs_path(to_fs_path(std::string(cmdline.argv_zero())).filename());
