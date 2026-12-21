@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Lawrence Charland
 
 #include "worker.hpp"
-#include "basic_taskstream.hpp"
 #include "checksum.hpp"
 #include "checksum_api.hpp"
 #include "exit_codes.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>

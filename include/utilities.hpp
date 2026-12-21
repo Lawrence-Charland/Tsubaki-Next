@@ -4,7 +4,7 @@
 #ifndef LCPROJECTS_TSUBAKI_UTILITIES_HPP
 #define LCPROJECTS_TSUBAKI_UTILITIES_HPP
 
-#include "inquiries.hpp"
+#include "diagnoses.hpp"
 
 #include <cstddef>
 #include <cstdio>

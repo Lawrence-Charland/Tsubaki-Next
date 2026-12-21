@@ -3,7 +3,7 @@
 
 #include "utilities.hpp"
 #include "checksum.hpp"
-#include "inquiries.hpp"
+#include "diagnoses.hpp"
 
 #include <algorithm>
 #include <fstream>

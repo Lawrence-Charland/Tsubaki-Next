@@ -3,7 +3,7 @@
 
 #include "checksum.hpp"
 #include "dpframework.hpp"
-#include "inquiries.hpp"
+#include "diagnoses.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>

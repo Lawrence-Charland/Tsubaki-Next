@@ -2,15 +2,12 @@
 // Copyright (C) 2026 Lawrence Charland
 
 #include "argparser.hpp"
-#include "cached_taskstream.hpp"
 #include "checksum_api.hpp"
 #include "cmdline.hpp"
 #include "core_functions.hpp"
-#include "dirscanner.hpp"
 #include "exit_codes.hpp"
-#include "fanin_taskstream.hpp"
-#include "listscanner.hpp"
 #include "logger.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 #include "worker.hpp"
 

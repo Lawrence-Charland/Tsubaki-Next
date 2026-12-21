@@ -1,55 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "listscanner.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>
 #include <mutex>
 #include <optional>
-#include <string>
+#include <system_error>
 
 namespace tsubaki
 {
-std::optional<task_token> listscanner::pop_raw()
-{
-    if (ended)
-        return {};
-    std::string line;
-    while (std::getline(is, line))
-    {
-        if (!line.empty() && line.back() == '\r')
-            line.pop_back();
-        const size_t first = line.find_first_not_of(" \t");
-        if (first == std::string::npos || line[first] == '#')
-            continue;
-        auto parsed = parse_line(line);
-        if (!parsed)
-        {
-            errors.emplace_back(
-                std::make_error_code(std::errc::invalid_argument),
-                "not a \'<checksum> <path>\' line in " + pretty_name + ": " +
-                    line);
-            continue;
-        }
-        // "<NONE>" names a file to hash either way; a digest only matters on
-        // rescan.
-        if (rescan || parsed->sum.empty())
-            return parsed.value();
-        {
-            tsubaki::osyncstream(os)
-                << "# Kept: " << shown_name(from_fs_path(parsed->p)) << '\n'
-                << line << '\n';
-        }
-    }
-    if (is.fail() && !is.eof())
-        errors.emplace_back(std::make_error_code(std::errc::io_error),
-                            "reading file list " + pretty_name);
-    ended = true;
-    return {};
-} // namespace tsubaki
-
-std::optional<task_token> listscanner::pop()
+std::optional<task_token> basic_taskstream::pop()
 {
     for (;;)
     {
@@ -61,8 +23,6 @@ std::optional<task_token> listscanner::pop()
         if (!candidate)
             return std::nullopt;
 
-        if (trust)
-            return candidate;
         std::error_code ec;
         const std::filesystem::file_status status =
             std::filesystem::status(candidate->p, ec);
@@ -94,5 +54,18 @@ std::optional<task_token> listscanner::pop()
         }
         return candidate;
     }
+}
+
+void basic_taskstream::report_error(const error_entry &error)
+{
+    std::lock_guard<std::mutex> lock(mutex_);
+    errors.push_back(error);
+}
+
+std::vector<error_entry> basic_taskstream::take_errors()
+{
+    std::vector<error_entry> snapshot;
+    snapshot.swap(errors);
+    return snapshot;
 }
 } // namespace tsubaki

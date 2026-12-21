@@ -8,7 +8,7 @@
 #include "core_functions.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
-#include "inquiries.hpp"
+#include "diagnoses.hpp"
 
 #include <iostream>
 #include <ostream>

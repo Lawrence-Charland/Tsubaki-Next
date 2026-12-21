@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "fanin_taskstream.hpp"
-#include "basic_taskstream.hpp"
+#include "taskstreams.hpp"
 
 #include <mutex>
 #include <utility>

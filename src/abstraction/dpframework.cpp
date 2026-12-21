@@ -3,7 +3,7 @@
 
 #include "dpframework.hpp"
 #include "checksum.hpp"
-#include "dirscanner.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <exception>

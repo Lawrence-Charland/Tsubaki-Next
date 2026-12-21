@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "cached_taskstream.hpp"
+#include "taskstreams.hpp"
 
 #include <filesystem>
 

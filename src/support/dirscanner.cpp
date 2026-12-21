@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "dirscanner.hpp"
 #include "logger.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>

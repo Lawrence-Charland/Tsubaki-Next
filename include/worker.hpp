@@ -4,8 +4,8 @@
 #ifndef LCPROJECTS_TSUBAKI_WORKER_HPP
 #define LCPROJECTS_TSUBAKI_WORKER_HPP
 
-#include "basic_taskstream.hpp"
 #include "checksum_api.hpp"
+#include "taskstreams.hpp"
 
 #include <atomic>
 #include <mutex>

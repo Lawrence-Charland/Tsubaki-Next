@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#ifndef LCPROJECTS_TSUBAKI_HELP_HPP
-#define LCPROJECTS_TSUBAKI_HELP_HPP
+#ifndef LCPROJECTS_TSUBAKI_DIAGNOSES_HPP
+#define LCPROJECTS_TSUBAKI_DIAGNOSES_HPP
 
 #include <ostream>
 #include <string>

@@ -191,31 +191,31 @@ endif()
 # The program without its entry point; main.cpp calls tsubaki_entrance() from it.
 
 add_library(tsubaki_core OBJECT
-    src/common/cmdline.cpp
-    src/common/entrance.cpp
-    src/common/logger.cpp
-    src/common/utilities.cpp
+    src/base/cmdline.cpp
+    src/interface/entrance.cpp
+    src/support/logger.cpp
+    src/support/utilities.cpp
 
-    src/stream/basic_taskstream.cpp
-    src/stream/cached_taskstream.cpp
-    src/stream/dirscanner.cpp
-    src/stream/fanin_taskstream.cpp
-    src/stream/listscanner.cpp
+    src/abstraction/basic_taskstream.cpp
+    src/support/cached_taskstream.cpp
+    src/support/dirscanner.cpp
+    src/abstraction/fanin_taskstream.cpp
+    src/support/listscanner.cpp
 
-    src/checksum/checksum.cpp
-    src/checksum/checksum_api.cpp
-    src/checksum/worker.cpp
+    src/base/checksum.cpp
+    src/abstraction/checksum_api.cpp
+    src/base/worker.cpp
 
-    src/provider/dpframework.cpp
+    src/abstraction/dpframework.cpp
 
-    src/inquiries/completion.cpp
-    src/inquiries/help.cpp
-    src/inquiries/version.cpp
+    src/interface/completion.cpp
+    src/diagnosis/help.cpp
+    src/diagnosis/version.cpp
 
-    src/controller/algo_info.cpp
-    src/controller/cmp.cpp
-    src/controller/sum.cpp
-    src/controller/verify.cpp
+    src/diagnosis/algo_info.cpp
+    src/interface/cmp.cpp
+    src/interface/sum.cpp
+    src/interface/verify.cpp
 
     ${LC_ARGPARSER_DIR}/src/argparser.cpp
     ${LC_ARGPARSER_DIR}/src/ap_script.cpp)
@@ -264,7 +264,7 @@ endif()
 
 # ---- tsubaki ----------------------------------------------------------------
 
-add_executable(tsubaki src/common/main.cpp)
+add_executable(tsubaki src/interface/main.cpp)
 
 target_link_libraries(tsubaki PRIVATE tsubaki_core)
 

@@ -4,8 +4,8 @@
 #include "cmdline.hpp"
 #include "core_functions.hpp"
 #include "exit_codes.hpp"
-#include "listscanner.hpp"
 #include "logger.hpp"
+#include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
