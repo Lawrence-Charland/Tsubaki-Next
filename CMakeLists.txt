@@ -240,7 +240,7 @@ endif()
 
 # Only version.cpp reads these, so they stay off the target: a new commit then
 # recompiles that file and relinks, not every translation unit.
-set_source_files_properties(src/inquiries/version.cpp PROPERTIES
+set_source_files_properties(src/diagnosis/version.cpp PROPERTIES
     COMPILE_DEFINITIONS
     "TSUBAKI_GIT_COMMIT=\"${TSUBAKI_GIT_COMMIT}\";TSUBAKI_GIT_BRANCH=\"${TSUBAKI_GIT_BRANCH}\"")
 

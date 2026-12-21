@@ -11,6 +11,7 @@
 #include "utilities.hpp"
 #include "worker.hpp"
 
+#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -215,6 +216,19 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 else
                     threads = thds;
             }
+#if defined(TSUBAKI_BETA)
+            const auto thd_limit = std::min<unsigned>(
+                2048, std::max<unsigned>(
+                          64, 8 * std::thread::hardware_concurrency()));
+            if (threads > thd_limit)
+            {
+                logger::ins().write(
+                    log_level::error,
+                    "The number of worker thread must not exceed " +
+                        std::to_string(thd_limit));
+                return TSUBAKI_INVALID_OPERATION;
+            }
+#endif
         }
         // Decide where to output
         {
