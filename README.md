@@ -12,7 +12,7 @@ writes.
 
 Built-in algorithms cover the common digests and keyed hashes (HMAC, keyed
 BLAKE2), and `tsubaki -a` lists them all; anything missing comes from a
-provider, see [More algorithms](#more-algorithms).
+provider, see [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms).
 
 Four subcommands: `sum` generates a manifest, `verify` re-hashes the paths a
 manifest names and reports what changed and what it could not decide, `cmp`
@@ -44,28 +44,132 @@ Results go to stdout unless `-o` names a file; `-v` shows live progress on
 stderr. Put options after the inputs — [Argument
 parsing](docs/USAGE.md#argument-parsing) explains what a separated value does.
 
-## More algorithms
+## Building
 
-The program itself ships 28 built-in algorithms — 14 digests and 14 keyed
-hashes, and those names are fixed for 3.x: none will be removed or renamed. The
-list is under [Algorithms](docs/USAGE.md#algorithms). A build against OpenSSL
-older than 3.0 has the digests only, since the keyed half needs `EVP_MAC`; see
-[Supported platforms](#supported-platforms). Anything else comes from a
-dynamic provider without a code change: the companion project
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-builds a set of them, and [Dynamic algorithms](docs/USAGE.md#dynamic-algorithms)
-explains how to build, install and use providers. That repository's README
-lists what it contains.
+Every platform without a prebuilt tarball builds from source. On Linux and
+macOS, `tools/install.py` builds and installs in one step; to control each step
+yourself, see [Manual build and install](#manual-build-and-install).
 
-`tsubaki algo <name>` shows the digest width, the key format and the switches a
-module accepts; to write one yourself, see the
-[provider contract](docs/PROVIDER-ABI.md).
+### Dependencies
 
-`--restrict` turns the provider scan off for one run (the earlier spelling,
-`--no-dpf`, still works); the details are under
-[Dynamic algorithms](docs/USAGE.md#dynamic-algorithms). A crash right at startup
-usually means a provider library was built against a newer glibc; this switch
-sidesteps it for now.
+Configure cannot proceed without:
+
+- CMake 3.21+ for the presets; configuring by hand has a floor of 3.13.
+- A C++17 compiler — GCC 11+, Clang 18+, or Xcode 15 on macOS — with C++20 the
+  default. The Linux presets resolve `g++`/`gcc` or `clang++`/`clang` through
+  `PATH`.
+- Ninja, because the presets name it as the generator; configuring by hand
+  accepts any generator. `tools/install.py` configures a new build directory
+  with Unix Makefiles and does not need Ninja.
+- OpenSSL 1.1.1 or newer, 3.0+ for the full algorithm set (1.1.1 builds the
+  digests only, without the keyed algorithms). LibreSSL is rejected.
+  `-DTSUBAKI_NOSSL=ON` drops OpenSSL entirely and leaves the binary with no
+  built-in algorithm; see [Supported platforms](#supported-platforms).
+- The `external/LC-ArgParser` submodule, whose sources are compiled into
+  `tsubaki`; `tools/install.py` fetches it first when it is empty.
+
+Configure tolerates anything missing from this list:
+
+- Git, only for the commit and branch that `tsubaki -V` reports; without git
+  or a `.git` directory `-V` prints `unknown`.
+- Python 3, only for the man page via `tools/gen-manpage.py`; without it
+  configure warns and there is no `manpage` target, so `cmake --install`
+  installs no man page. `tools/install.py` is a Python script and does need
+  Python 3.
+- The test submodules `external/googletest` and `external/reproc`: the test
+  binary is on by default (`BUILD_TESTING=ON`) and configure fails when they
+  are empty, so pass `-DBUILD_TESTING=OFF` to build without them. They serve
+  the tests only, and the install script builds no tests, so it needs none of
+  them.
+
+### Installing
+
+On Linux and macOS, `tools/install.py` builds and installs in one step: it
+picks the release preset for the host, fetches `external/LC-ArgParser` when it
+is empty, reuses `build/<preset>` incrementally, builds and only then asks
+whether to install. It configures with `-DBUILD_TESTING=OFF` and does not fetch
+the test dependencies, so installing the program does not pull in the test
+framework:
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+./tools/install.py            # into /usr/local
+./tools/install.py /opt/tsubaki
+```
+
+The only positional argument is the install prefix, `/usr/local` when omitted;
+the optional flags are `--beta` to enable experimental features (disabled on
+`main`), `--fresh` to refresh the build files, and
+`--preset <preset-name>` to pick the preset instead of choosing one
+automatically. It needs Python 3 and the same CMake 3.21+ as above, but not
+Ninja: a new build directory is configured with Unix Makefiles. It does not run
+on Windows, where there is no native preset; see
+[For Windows users](#for-windows-users).
+
+### Manual build and install
+
+To control each step yourself:
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+git submodule update --init external/LC-ArgParser
+cmake --preset linux-gcc-release -DBUILD_TESTING=OFF
+cmake --build --preset linux-gcc-release
+sudo cmake --install ./build/linux-gcc-release
+```
+
+The example uses `linux-gcc-release`; on other platforms pick the matching
+preset from [Presets](#presets) — `macos-release` on macOS — and on Windows
+configure by hand (see [For Windows users](#for-windows-users)).
+
+See [Installed files](#installed-files) for what `cmake --install` installs.
+
+#### Presets
+
+##### Platform presets
+
+Day-to-day builds; the install script picks the release one for the host.
+
+| Preset                                 | What it changes                                |
+| -------------------------------------- | ---------------------------------------------- |
+| `linux-gcc-debug`, `linux-gcc-release` | Default GCC build on Linux                     |
+| `macos-debug`, `macos-release`         | Apple toolchain                                |
+| `windows-x86_64-debug`                 | Cross-compile from a POSIX host with MinGW-w64 |
+
+##### Special presets
+
+Linux-only variations meant for development — local checks and CI. Each
+exercises one code path and is not a daily build choice.
+
+| Preset                                             | What it changes                                                                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `linux-clang-debug`, `linux-clang-release`         | Clang instead of GCC                                                                                                                                                           |
+| `linux-clang-libcxx-debug`                         | Clang against libc++, for local runs                                                                                                                                           |
+| `linux-clang-libcxx-cxx17-debug`                   | Clang against libc++ under C++17                                                                                                                                               |
+| `linux-gcc-san`                                    | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only                                                                                              |
+| `linux-gcc-nomac-debug`, `linux-gcc-nomac-release` | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                                                                                                      |
+| `linux-gcc-nossl-debug`, `linux-gcc-nossl-release` | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                                                                                                         |
+| `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` | `CMAKE_CXX_STANDARD=17`                                                                                                                                                        |
+| `linux-gcc-beta-debug`, `linux-gcc-beta-release`   | `TSUBAKI_BETA=ON`: experimental features, no test binary, disabled on `main`; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
+
+#### Build options
+
+- `TSUBAKI_NOSSL=ON`: a compatibility option, not the normal way to run the
+  program; it skips OpenSSL entirely and carries no built-in algorithm, so
+  dynamic providers are all it can hash with. `tsubaki-tests` is left out,
+  since the suites need the built-in algorithms; apart from those tables it
+  compiles the same code as the other presets.
+- `TSUBAKI_NOMAC=ON`: defines `TSUBAKI_NOMAC` even on OpenSSL 3.0+, so the code
+  path taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL.
+- `CMAKE_CXX_STANDARD=17`: pins C++17, where the standard library has no
+  `std::osyncstream`, so the hand-written fallback is built instead (libc++
+  takes that fallback at C++20 too, since it does not ship `std::osyncstream`).
+- `TSUBAKI_BETA=ON`: experimental features; the test binary is left out
+  too, and the `main` branch rejects it. See [Development branches and
+  experimental builds](#development-branches-and-experimental-builds).
+- `BUILD_TESTING=OFF`: leave out the test binary; see [Testing](#testing).
 
 ## Supported platforms
 
@@ -119,130 +223,6 @@ The install script `tools/install.py` does not work on a Windows host, since
 the presets it drives do not exist there; build by hand instead, or better, use
 the prebuilt binary.
 
-## Building
-
-Every platform without a prebuilt tarball builds from source.
-
-### Dependencies
-
-Configure cannot proceed without:
-
-- CMake 3.21+ for the presets; configuring by hand has a floor of 3.13.
-- A C++17 compiler — GCC 11+, Clang 18+, or Xcode 15 on macOS — with C++20 the
-  default. The Linux presets resolve `g++`/`gcc` or `clang++`/`clang` through
-  `PATH`.
-- Ninja, because the presets name it as the generator; configuring by hand
-  accepts any generator.
-- OpenSSL 1.1.1 or newer, 3.0+ for the full algorithm set (1.1.1 builds the
-  digests only, without the keyed algorithms). LibreSSL is rejected.
-  `-DTSUBAKI_NOSSL=ON` drops OpenSSL entirely and leaves the binary with no
-  built-in algorithm; see [Supported platforms](#supported-platforms).
-- The `external/LC-ArgParser` submodule, whose sources are compiled into
-  `tsubaki`.
-
-Configure tolerates anything missing from this list:
-
-- Git, only for the commit and branch that `tsubaki -V` reports; without git
-  or a `.git` directory `-V` prints `unknown`.
-- Python 3, only for the man page via `tools/gen-manpage.py`; without it
-  configure warns and there is no `manpage` target, so `cmake --install`
-  installs no man page. `tools/install.py` is a Python script and does need
-  Python 3.
-- The test submodules `external/googletest` and `external/reproc`: the test
-  binary is on by default (`BUILD_TESTING=ON`) and configure fails when they
-  are empty, so pass `-DBUILD_TESTING=OFF` to build without them. They serve
-  the tests only, and the install script builds no tests, so it needs none of
-  them.
-
-### From source
-
-```sh
-git clone https://github.com/Lawrence-Charland/Tsubaki-Next --recursive
-cd ./Tsubaki-Next
-cmake --preset linux-gcc-release
-cmake --build --preset linux-gcc-release
-```
-
-`--recursive` populates all three submodules; in an existing checkout run
-`git submodule update --init`. Configure itself needs no network access. The
-example uses `linux-gcc-release`; on other platforms pick the matching preset
-from [Presets](#presets) — `macos-release` on macOS — and on Windows configure
-by hand (see [For Windows users](#for-windows-users)).
-
-The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
-it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default), the man page to
-`CMAKE_INSTALL_PREFIX/share/man/man1`, and the shell completions to
-`CMAKE_INSTALL_PREFIX/share/bash-completion/completions/tsubaki` and
-`CMAKE_INSTALL_PREFIX/share/zsh/site-functions/_tsubaki`.
-
-### Installing
-
-On Linux and macOS, installing into the system has a script:
-`tools/install.py` picks the release preset for the host, fetches
-`external/LC-ArgParser` when it is empty, reuses `build/<preset>` incrementally,
-builds and only then asks
-whether to install. It configures with `-DBUILD_TESTING=OFF` and does not fetch
-the test dependencies, so installing the program does not pull in the test
-framework:
-
-```sh
-./tools/install.py            # into /usr/local
-./tools/install.py /opt/tsubaki
-```
-
-The only positional argument is the install prefix, `/usr/local` when omitted;
-the optional flags are `--beta` to enable experimental features (only on the
-`dev` branch), `--fresh` to refresh the build files, and
-`--preset <preset-name>` to pick the preset instead of choosing one
-automatically. It needs Python 3 and the same CMake 3.21+ as above, but not
-Ninja: a new build directory is configured with Unix Makefiles. It does not run
-on Windows, where there is no native preset.
-
-### Presets
-
-#### Platform presets
-
-Day-to-day builds; the install script picks the release one for the host.
-
-| Preset                                 | What it changes                                |
-| -------------------------------------- | ---------------------------------------------- |
-| `linux-gcc-debug`, `linux-gcc-release` | Default GCC build on Linux                     |
-| `macos-debug`, `macos-release`         | Apple toolchain                                |
-| `windows-x86_64-debug`                 | Cross-compile from a POSIX host with MinGW-w64 |
-
-#### Special presets
-
-Linux-only variations meant for development — local checks and CI. Each
-exercises one code path and is not a daily build choice.
-
-| Preset                                             | What it changes                                                                                                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `linux-clang-debug`, `linux-clang-release`         | Clang instead of GCC                                                                                                                                                           |
-| `linux-clang-libcxx-debug`                         | Clang against libc++, for local runs                                                                                                                                           |
-| `linux-clang-libcxx-cxx17-debug`                   | Clang against libc++ under C++17                                                                                                                                               |
-| `linux-gcc-san`                                    | Debug plus AddressSanitizer and UndefinedBehaviorSanitizer, for local checks only                                                                                              |
-| `linux-gcc-nomac-debug`, `linux-gcc-nomac-release` | `TSUBAKI_NOMAC=ON`: takes the OpenSSL 1.1.1 code path on a modern OpenSSL                                                                                                      |
-| `linux-gcc-nossl-debug`, `linux-gcc-nossl-release` | `TSUBAKI_NOSSL=ON`: no OpenSSL, no built-in algorithms, no test binary                                                                                                         |
-| `linux-gcc-cxx17-debug`, `linux-gcc-cxx17-release` | `CMAKE_CXX_STANDARD=17`                                                                                                                                                        |
-| `linux-gcc-beta-debug`, `linux-gcc-beta-release`   | `TSUBAKI_BETA=ON`: experimental features, no test binary, `dev` branch only; see [Development branches and experimental builds](#development-branches-and-experimental-builds) |
-
-### Build options
-
-- `TSUBAKI_NOSSL=ON`: a compatibility option, not the normal way to run the
-  program; it skips OpenSSL entirely and carries no built-in algorithm, so
-  dynamic providers are all it can hash with. `tsubaki-tests` is left out,
-  since the suites need the built-in algorithms; apart from those tables it
-  compiles the same code as the other presets.
-- `TSUBAKI_NOMAC=ON`: defines `TSUBAKI_NOMAC` even on OpenSSL 3.0+, so the code
-  path taken with OpenSSL 1.1.1 is built and tested on a modern OpenSSL.
-- `CMAKE_CXX_STANDARD=17`: pins C++17, where the standard library has no
-  `std::osyncstream`, so the hand-written fallback is built instead (libc++
-  takes that fallback at C++20 too, since it does not ship `std::osyncstream`).
-- `TSUBAKI_BETA=ON`: experimental features; the test binary is left out
-  too, and only the `dev` branch accepts it. See [Development branches and
-  experimental builds](#development-branches-and-experimental-builds).
-- `BUILD_TESTING=OFF`: leave out the test binary; see [Testing](#testing).
-
 ## Documentation
 
 - [Usage](docs/USAGE.md): subcommands, options, worked examples
@@ -264,6 +244,42 @@ Each rule usually has one home across these documents — user-visible behaviour
 Usage, the fixed shapes in Contracts, the module contract in Provider contract —
 and the other documents link to it.
 
+## Installed files
+
+`cmake --install` (and `tools/install.py`, which calls it) installs these files
+under `CMAKE_INSTALL_PREFIX`, `/usr/local` by default:
+
+| Installed path                              | What it is                                                                                      |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `bin/tsubaki`                               | the executable                                                                                  |
+| `share/man/man1/tsubaki.1`                  | the man page, generated from `docs/USAGE.md`; left out when Python 3 was missing at configure   |
+| `share/bash-completion/completions/tsubaki` | bash completion                                                                                 |
+| `share/zsh/site-functions/_tsubaki`         | zsh completion                                                                                  |
+
+## Testing
+
+A single-author project. The tests cover basic behavior, the provider ABI
+contract, and differential checks of the built-in algorithms, and they are
+written against GoogleTest. GoogleTest and reproc are build-time test
+dependencies taken from the `external/` submodules; they are required whenever
+the test binary is configured and are not part of the installed program. The
+provider ABI fixtures under `tests/fixtures/abi` are compiled as shared modules
+by CMake alongside the test binary.
+
+The test binary is built by default (`BUILD_TESTING=ON`); pass
+`-DBUILD_TESTING=OFF` to leave it out. A `TSUBAKI_NOSSL` or `TSUBAKI_BETA` tree
+builds no test binary. Use `ctest`, or run `tsubaki-tests` from the build
+directory.
+
+CI runs the preset matrix on every push to `main`: `linux-gcc-cxx17-debug`
+keeps the C++17 floor built and tested, and a real OpenSSL 1.1.1w build checks
+the path `linux-gcc-nomac-debug` forces on. The `TSUBAKI_NOSSL` build leaves the
+tests out; apart from the algorithm tables it compiles the same code, so the
+other jobs cover it.
+
+The test program's and the install script's own usage and output are not
+guaranteed to stay stable.
+
 ## Development branches and experimental builds
 
 `dev` is where the work happens: commits land as they are, sometimes untested,
@@ -280,9 +296,9 @@ unlike the non-experimental part there, they may be dropped or may graduate in
 some later version. `TSUBAKI_BETA` (`-DTSUBAKI_BETA=ON`, set by the
 `linux-gcc-beta-debug` and `linux-gcc-beta-release` configure presets) enables
 them and marks the build: `-V` prints `-beta` after the version; the test binary
-is left out. `TSUBAKI_BETA` is accepted only on `dev`: any other branch,
-including `main`, a detached HEAD and a source tree without `.git`, fails at
-configure time. An experimental build carries no contract at all — nothing in
+is left out. `TSUBAKI_BETA` cannot be enabled on `main`, where configure fails;
+every other branch, a detached HEAD and a source tree without `.git` are
+accepted. An experimental build carries no contract at all — nothing in
 [Contracts](docs/CONTRACTS.md) or [Provider contract](docs/PROVIDER-ABI.md)
 binds it — so do not rely on it in scripts, packages or releases. What an
 experimental build adds or changes is in [Experimental features](docs/BETA.zh-cn.md),
@@ -342,30 +358,6 @@ A feature comparison:
 
 The name predates the rewrite: it comes from Tsubaki Sawabe in _Your Lie in
 April_ — purely personal preference — which has nothing to do with checksumming.
-
-## Testing
-
-A single-author project. The tests cover basic behavior, the provider ABI
-contract, and differential checks of the built-in algorithms, and they are
-written against GoogleTest. GoogleTest and reproc are build-time test
-dependencies taken from the `external/` submodules; they are required whenever
-the test binary is configured and are not part of the installed program. The
-provider ABI fixtures under `tests/fixtures/abi` are compiled as shared modules
-by CMake alongside the test binary.
-
-The test binary is built by default (`BUILD_TESTING=ON`); pass
-`-DBUILD_TESTING=OFF` to leave it out. A `TSUBAKI_NOSSL` or `TSUBAKI_BETA` tree
-builds no test binary. Use `ctest`, or run `tsubaki-tests` from the build
-directory.
-
-CI runs the preset matrix on every push to `main`: `linux-gcc-cxx17-debug`
-keeps the C++17 floor built and tested, and a real OpenSSL 1.1.1w build checks
-the path `linux-gcc-nomac-debug` forces on. The `TSUBAKI_NOSSL` build leaves the
-tests out; apart from the algorithm tables it compiles the same code, so the
-other jobs cover it.
-
-The test program's and the install script's own usage and output are not
-guaranteed to stay stable.
 
 ## License
 

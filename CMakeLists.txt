@@ -182,8 +182,8 @@ endif()
 message(STATUS "Provenance: commit ${TSUBAKI_GIT_COMMIT}, "
                "branch ${TSUBAKI_GIT_BRANCH}")
 
-if(NOT TSUBAKI_GIT_BRANCH STREQUAL "dev" AND TSUBAKI_BETA)
-message(FATAL_ERROR "Build option TSUBAKI_BETA: Experimental features are not allowed to be enabled in non-dev branches.")
+if(TSUBAKI_GIT_BRANCH STREQUAL "main" AND TSUBAKI_BETA)
+message(FATAL_ERROR "Build option TSUBAKI_BETA: Experimental features are not allowed to be enabled in main branch.")
 endif()
 
 # ---- tsubaki_core -----------------------------------------------------------

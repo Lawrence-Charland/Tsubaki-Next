@@ -2,8 +2,8 @@
 
 This document is Chinese-only; there is no English version.
 
-实验性构建多出或改动的地方。实验性构建指在 `dev` 分支上用 `TSUBAKI_BETA` 配置出来的
-构建；构建系统在其它分支、以及没有 `.git` 的源码树上会拒绝这个选项。它没有任何契约，
+实验性构建多出或改动的地方。实验性构建指用 `TSUBAKI_BETA` 配置出来的构建；构建系统
+在 `main` 分支上会拒绝这个选项。它没有任何契约，
 只有两个例外：`--version` 第一行一定含有单词 `beta`（见
 [CONTRACTS.zh-cn.md](CONTRACTS.zh-cn.md)），以及[彩蛋](#彩蛋)——若彩蛋存在，一定不会
 出现在发布构建里；其余内容都不作承诺，功能随时可能被丢弃、改动，或转正进正式文档。man 页由[USAGE.md](USAGE.md)

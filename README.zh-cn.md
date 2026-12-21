@@ -9,7 +9,7 @@
 清单，它也能读 `sha256sum` 写出的清单。
 
 内建算法覆盖常见摘要与密钥哈希（HMAC、带密钥 BLAKE2），完整名单见
-`tsubaki -a`；不够的由 provider 补，见[更多的算法支持](#更多的算法支持)。
+`tsubaki -a`；不够的由 provider 补，见[动态算法](docs/USAGE.zh-cn.md#动态算法)。
 
 四个子命令：`sum` 生成清单，`verify` 按清单重算并报出变了和无法判断的条目，
 `cmp` 比较两份清单，`algo` 说明单个算法。`verify` 回答
@@ -18,7 +18,7 @@
 
 ## 快速开始
 
-部分平台提供预编译二进制，从
+**Linux 和 Windows 平台提供预编译二进制**，从
 [发布页](https://github.com/Lawrence-Charland/Tsubaki-Next/releases)获取即可：
 静态链接、OpenSSL 已经编进去，解压就能用。每个包里还带 `providers/`（见
 [动态算法](docs/USAGE.zh-cn.md#动态算法)）和顶层目录下的 man 页 `tsubaki.1`。
@@ -36,23 +36,115 @@ tsubaki cmp old.txt new.txt          # 比较两份清单，差异打到 stdout
 结果都打到 stdout；`-v` 在 stderr 上显示实时进度。选项写在输入之后，分离写出的值
 怎么取见[参数解析](docs/USAGE.zh-cn.md#参数解析)。
 
-## 更多的算法支持
+## 构建
 
-程序本体提供 28 种内建算法——14 种摘要加 14 种密钥哈希；这些名字在 3.x 内固定，
-不会删除或改名。名单见[算法](docs/USAGE.zh-cn.md#算法)。用 OpenSSL 3.0 之前的版本
-构建时没有密钥哈希，它需要 `EVP_MAC`，见[支持的平台](#支持的平台)。不够用时不必
-改代码，交给动态 provider：附属工程
-[Tsubaki-Sample-Providers](https://github.com/Lawrence-Charland/Tsubaki-Sample-Providers)
-提供一整套现成的，构建、安装和使用方法见
-[动态算法](docs/USAGE.zh-cn.md#动态算法)，
-具体支持哪些以那个仓库的 README 为准。
+没有预编译包的平台都要从源码构建。Linux 和 macOS 上推荐用 `tools/install.py`
+一步构建并安装；想自己控制每一步，见[手动构建与安装](#手动构建与安装)。
 
-`tsubaki algo <名字>` 能看到宽度、密钥格式和它接受的开关；想自己写一个，看
-[provider 契约](docs/PROVIDER-ABI.zh-cn.md)。
+### 依赖
 
-`--restrict` 在单次运行里关掉 provider 扫描（旧拼写 `--no-dpf` 仍然可用），
-细节见[动态算法](docs/USAGE.zh-cn.md#动态算法)。如果启动后立刻崩溃，多半是动态库的
-glibc 版本不匹配，可以用该选项暂时避开。
+以下几项是 configure 必需的，缺一个就停：
+
+- 用预设要 CMake 3.21+；手工配置的下限是 3.13。
+- C++17 编译器——GCC 11+、Clang 18+，macOS 上是 Xcode 15；默认标准是 C++20。
+  Linux 预设通过 `PATH` 找 `g++`/`gcc` 或 `clang++`/`clang`。
+- Ninja：预设把它指定为生成器；手工配置可以用任何生成器。`tools/install.py`
+  新建构建目录时用 Unix Makefiles，不需要 Ninja。
+- OpenSSL 1.1.1 或更新，3.0+ 才是完整算法集（1.1.1 只有摘要，没有密钥哈希）。
+  不接受 LibreSSL。`-DTSUBAKI_NOSSL=ON` 完全不要 OpenSSL，代价是二进制不带任何
+  内建算法，见[支持的平台](#支持的平台)。
+- `external/LC-ArgParser` 子仓库，它的源码直接编进 `tsubaki`；`tools/install.py`
+  发现它是空的会先替用户拉取。
+
+不在上面列表里的都可以缺：
+
+- Git：只用来给 `tsubaki -V` 填 commit 和分支；没有 git 或没有 `.git` 目录时
+  `-V` 打印 `unknown`。
+- Python 3：只用来经 `tools/gen-manpage.py` 生成 man 页；没有它 configure 只给
+  一句警告，没有 `manpage` 目标，`cmake --install` 也就不装 man 页。`tools/install.py`
+  本身是 Python 脚本，需要 Python 3。
+- 测试子仓库 `external/googletest` 和 `external/reproc`：测试二进制默认会构建
+  （`BUILD_TESTING=ON`），子仓库为空时 configure 会失败，不需要测试就传
+  `-DBUILD_TESTING=OFF`。它们只服务测试，而安装脚本不会构建测试，自然也不依赖它们。
+
+### 安装
+
+在 Linux 和 macOS 上，用 `tools/install.py` 一步构建并安装：它按宿主挑
+release 预设，`external/LC-ArgParser` 是空的就先拉取，然后在 `build/<预设>` 里
+增量构建，最后才问要不要安装。它用 `-DBUILD_TESTING=OFF` 配置，不引入测试框架：
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+./tools/install.py            # 装到 /usr/local
+./tools/install.py /opt/tsubaki
+```
+
+唯一的位置参数是安装前缀，省略就用 `/usr/local`，另外的可选项有：`--beta` 启用实验性功能
+（`main` 分支禁用），`--fresh` 强制刷新构建文件， `--preset <preset-name>` 指定预设而不是
+自动判断。它需要 Python 3 和上面同样的 CMake 3.21+，但不需要 Ninja：新建的构建目录用
+Unix Makefiles 配置。Windows 上不跑它——那里没有可安装的原生预设，见
+[Windows 用户注意](#windows-用户注意)。
+
+安装时产生的文件见[安装出的文件](#安装出的文件)。
+
+### 手动构建与安装
+
+想自己控制每一步时，大致按下面的步骤手动构建并安装：
+
+```sh
+git clone https://github.com/Lawrence-Charland/Tsubaki-Next
+cd ./Tsubaki-Next
+git submodule update --init external/LC-ArgParser
+cmake --preset linux-gcc-release -DBUILD_TESTING=OFF
+cmake --build --preset linux-gcc-release
+sudo cmake --install ./build/linux-gcc-release
+```
+
+示例用的是 `linux-gcc-release`；其它平台从[预设](#预设)里挑对应的那份（macOS 是
+`macos-release`），Windows 宿主则手工配置（见 [Windows 用户注意](#windows-用户注意)）。
+
+#### 预设
+
+##### 平台预设
+
+日常构建用这些；安装脚本按宿主挑其中的 release 版本。
+
+| 预设                                   | 作用                               |
+| -------------------------------------- | ---------------------------------- |
+| `linux-gcc-debug`、`linux-gcc-release` | Linux 上的默认 GCC 构建            |
+| `macos-debug`、`macos-release`         | Apple 工具链                       |
+| `windows-x86_64-debug`                 | 从 POSIX 宿主用 MinGW-w64 交叉编译 |
+
+##### 特殊预设
+
+只在 Linux 上，给开发用的变体——本机检查和 CI。每个只针对一条特殊代码路径，不是
+日常构建的选择。
+
+| 预设                                               | 作用                                                                                                        |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `linux-clang-debug`、`linux-clang-release`         | 改用 Clang                                                                                                  |
+| `linux-clang-libcxx-debug`                         | Clang 配 libc++，只在本机跑                                                                                 |
+| `linux-clang-libcxx-cxx17-debug`                   | Clang 配 libc++，C++17                                                                                      |
+| `linux-gcc-san`                                    | Debug 加 AddressSanitizer 和 UndefinedBehaviorSanitizer，只用于本机检查                                     |
+| `linux-gcc-nomac-debug`、`linux-gcc-nomac-release` | `TSUBAKI_NOMAC=ON`：在新 OpenSSL 上走 1.1.1 的代码路径                                                      |
+| `linux-gcc-nossl-debug`、`linux-gcc-nossl-release` | `TSUBAKI_NOSSL=ON`：不要 OpenSSL，没有内建算法，也不构建测试                                                |
+| `linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release` | `CMAKE_CXX_STANDARD=17`                                                                                     |
+| `linux-gcc-beta-debug`、`linux-gcc-beta-release`   | `TSUBAKI_BETA=ON`：实验性功能，不构建测试，`main` 分支禁用，见[开发分支与实验性构建](#开发分支与实验性构建) |
+
+#### 构建选项
+
+- `TSUBAKI_NOSSL=ON`：兼容性选项，不是正常的运行方式；它整个不要 OpenSSL，二进制
+  不带任何内建算法，能算什么全看动态 provider。这条路径不构建 `tsubaki-tests`，
+  因为测试套件要用内建算法；除了算法表之外，它编的是和其它预设同一份代码。
+- `TSUBAKI_NOMAC=ON`：即使在 OpenSSL 3.0+ 也定义 `TSUBAKI_NOMAC`，让 1.1.1 的
+  代码路径能在新 OpenSSL 上被编译和测试。
+- `CMAKE_CXX_STANDARD=17`：把标准钉在 C++17；标准库没有 `std::osyncstream`，于是改
+  编译手写的回退实现（libc++ 在 C++20 下本来也走回退实现，因为它不提供
+  `std::osyncstream`）。
+- `TSUBAKI_BETA=ON`：实验性功能，测试二进制也不构建，`main` 分支上不能打开，见
+  [开发分支与实验性构建](#开发分支与实验性构建)。
+- `BUILD_TESTING=OFF`：不构建测试二进制，见[测试](#测试)。
 
 ## 支持的平台
 
@@ -99,113 +191,6 @@ exe 是控制台程序：考虑到 Windows 用户的操作习惯，不带参数
 安装脚本 `tools/install.py` 在 Windows 宿主上用不了，它依赖的预设在那里不存在，
 应该手动构建，更建议直接使用预编译二进制。
 
-## 构建
-
-没有预编译包的平台都从源码构建。
-
-### 依赖
-
-以下几项是 configure 必需的，缺一个就停：
-
-- 用预设要 CMake 3.21+；手工配置的下限是 3.13。
-- C++17 编译器——GCC 11+、Clang 18+，macOS 上是 Xcode 15；默认标准是 C++20。
-  Linux 预设通过 `PATH` 找 `g++`/`gcc` 或 `clang++`/`clang`。
-- Ninja：预设把它指定为生成器；手工配置可以用任何生成器。
-- OpenSSL 1.1.1 或更新，3.0+ 才是完整算法集（1.1.1 只有摘要，没有密钥哈希）。
-  不接受 LibreSSL。`-DTSUBAKI_NOSSL=ON` 完全不要 OpenSSL，代价是二进制不带任何
-  内建算法，见[支持的平台](#支持的平台)。
-- `external/LC-ArgParser` 子仓库，它的源码直接编进 `tsubaki`。
-
-不在上面列表里的都可以缺：
-
-- Git：只用来给 `tsubaki -V` 填 commit 和分支；没有 git 或没有 `.git` 目录时
-  `-V` 打印 `unknown`。
-- Python 3：只用来经 `tools/gen-manpage.py` 生成 man 页；没有它 configure 只给
-  一句警告，没有 `manpage` 目标，`cmake --install` 也就不装 man 页。`tools/install.py`
-  本身是 Python 脚本，需要 Python 3。
-- 测试子仓库 `external/googletest` 和 `external/reproc`：测试二进制默认会构建
-  （`BUILD_TESTING=ON`），子仓库为空时 configure 会失败，不需要测试就传
-  `-DBUILD_TESTING=OFF`。它们只服务测试，而安装脚本不会构建测试，自然也不依赖它们。
-
-### 从源码构建
-
-```sh
-git clone https://github.com/Lawrence-Charland/Tsubaki-Next --recursive
-cd ./Tsubaki-Next
-cmake --preset linux-gcc-release
-cmake --build --preset linux-gcc-release
-```
-
-`--recursive` 会拉取三个子仓库；已有检出里跑一次 `git submodule update --init`。
-configure 本身不需要网络。示例用的是 `linux-gcc-release`；其它平台从[预设](#预设)
-里挑对应的那份（macOS 是 `macos-release`），Windows 宿主则手工配置
-（见 [Windows 用户注意](#windows-用户注意)）。
-
-二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
-`CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`），man 页装到
-`CMAKE_INSTALL_PREFIX/share/man/man1`，补全脚本装到
-`CMAKE_INSTALL_PREFIX/share/bash-completion/completions/tsubaki` 和
-`CMAKE_INSTALL_PREFIX/share/zsh/site-functions/_tsubaki`。
-
-### 安装
-
-在 Linux 和 macOS 上，装进系统有现成脚本：`tools/install.py` 按宿主挑
-release 预设，`external/LC-ArgParser` 是空的就先拉取，然后在 `build/<预设>` 里
-增量构建，最后才问要不要安装。它用
-`-DBUILD_TESTING=OFF` 配置，也不拉取测试依赖，安装程序时不会引入测试框架：
-
-```sh
-./tools/install.py            # 装到 /usr/local
-./tools/install.py /opt/tsubaki
-```
-
-唯一的位置参数是安装前缀，省略就用 `/usr/local`，另外的可选项有：`--beta` 启用实验性功能
-（仅限 `dev` 分支），`--fresh` 强制刷新构建文件， `--preset <preset-name>` 指定预设而不是
-自动判断。它需要 Python 3 和上面同样的 CMake 3.21+，但不需要 Ninja：新建的构建目录用
-Unix Makefiles 配置。Windows 上不跑它——那里没有可安装的原生预设。
-
-### 预设
-
-#### 平台预设
-
-日常构建用这些；安装脚本按宿主挑其中的 release 版本。
-
-| 预设                                   | 作用                                  |
-| -------------------------------------- | ------------------------------------- |
-| `linux-gcc-debug`、`linux-gcc-release` | Linux 上的默认 GCC 构建               |
-| `macos-debug`、`macos-release`         | Apple 工具链                          |
-| `windows-x86_64-debug`                 | 从 POSIX 宿主用 MinGW-w64 交叉编译    |
-
-#### 特殊预设
-
-只在 Linux 上，给开发用的变体——本机检查和 CI。每个只针对一条特殊代码路径，不是
-日常构建的选择。
-
-| 预设                                                       | 作用                                                                                   |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `linux-clang-debug`、`linux-clang-release`                 | 改用 Clang                                                                             |
-| `linux-clang-libcxx-debug`                                 | Clang 配 libc++，只在本机跑                                                           |
-| `linux-clang-libcxx-cxx17-debug`                           | Clang 配 libc++，C++17                                                                 |
-| `linux-gcc-san`                                            | Debug 加 AddressSanitizer 和 UndefinedBehaviorSanitizer，只用于本机检查                |
-| `linux-gcc-nomac-debug`、`linux-gcc-nomac-release`         | `TSUBAKI_NOMAC=ON`：在新 OpenSSL 上走 1.1.1 的代码路径                                 |
-| `linux-gcc-nossl-debug`、`linux-gcc-nossl-release`         | `TSUBAKI_NOSSL=ON`：不要 OpenSSL，没有内建算法，也不构建测试                           |
-| `linux-gcc-cxx17-debug`、`linux-gcc-cxx17-release`         | `CMAKE_CXX_STANDARD=17`                                                                |
-| `linux-gcc-beta-debug`、`linux-gcc-beta-release`           | `TSUBAKI_BETA=ON`：实验性功能，不构建测试，仅限 `dev` 分支，见[开发分支与实验性构建](#开发分支与实验性构建) |
-
-### 构建选项
-
-- `TSUBAKI_NOSSL=ON`：兼容性选项，不是正常的运行方式；它整个不要 OpenSSL，二进制
-  不带任何内建算法，能算什么全看动态 provider。这条路径不构建 `tsubaki-tests`，
-  因为测试套件要用内建算法；除了算法表之外，它编的是和其它预设同一份代码。
-- `TSUBAKI_NOMAC=ON`：即使在 OpenSSL 3.0+ 也定义 `TSUBAKI_NOMAC`，让 1.1.1 的
-  代码路径能在新 OpenSSL 上被编译和测试。
-- `CMAKE_CXX_STANDARD=17`：把标准钉在 C++17；标准库没有 `std::osyncstream`，于是改
-  编译手写的回退实现（libc++ 在 C++20 下本来也走回退实现，因为它不提供
-  `std::osyncstream`）。
-- `TSUBAKI_BETA=ON`：实验性功能，测试二进制也不构建，且只能在 `dev` 分支上打开，见
-  [开发分支与实验性构建](#开发分支与实验性构建)。
-- `BUILD_TESTING=OFF`：不构建测试二进制，见[测试](#测试)。
-
 ## 文档
 
 - [用法](docs/USAGE.zh-cn.md)：子命令、选项、示例
@@ -221,6 +206,18 @@ man 页由英文版[用法](docs/USAGE.md)生成，两者不会各写一份：�
 
 每条规则在这些文档里通常只有一个归属——面向用户的行为在用法，固定的形状在契约，
 模块契约在 provider 契约——其它文档只做链接。
+
+## 安装出的文件
+
+`cmake --install`（以及调用它的 `tools/install.py`）会在 `CMAKE_INSTALL_PREFIX`
+下装上这些文件，默认前缀是 `/usr/local`：
+
+| 安装路径                                    | 内容                                                        |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| `bin/tsubaki`                               | 可执行文件                                                  |
+| `share/man/man1/tsubaki.1`                  | man 页，由 `docs/USAGE.md` 生成；配置时没有 Python 3 就不装 |
+| `share/bash-completion/completions/tsubaki` | bash 补全                                                   |
+| `share/zsh/site-functions/_tsubaki`         | zsh 补全                                                    |
 
 ## 测试
 
@@ -251,9 +248,9 @@ GitHub Actions，构建和测试都会跑一遍；macOS 例外，只在每周定
 实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
 可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，
 由 `linux-gcc-beta-debug` 和 `linux-gcc-beta-release` 两个配置预设打开）启用它们并
-标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。`TSUBAKI_BETA` 只允许在
-`dev` 分支上打开：其它分支（含 `main`、detached HEAD 以及没有 `.git` 的源码树）会在
-configure 阶段直接报错。实验性构建没有任何契约——
+标记构建：`-V` 在版本号后打印 `-beta`；也不构建测试二进制。`TSUBAKI_BETA` 不能在
+`main` 分支上打开，configure 阶段会直接报错；其它分支、detached HEAD 以及没有 `.git`
+的源码树都可以。实验性构建没有任何契约——
 [契约](docs/CONTRACTS.zh-cn.md)和[provider 契约](docs/PROVIDER-ABI.zh-cn.md)都不
 约束它——不要拿它写脚本、打包或发布。实验性构建多出或改动的地方见
 [实验性功能](docs/BETA.zh-cn.md)，它不一定跟着代码更新；`--help` 文本描述的是标准
