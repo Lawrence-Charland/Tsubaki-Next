@@ -225,7 +225,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 logger::ins().write(
                     log_level::error,
                     "The number of worker thread must not exceed " +
-                        std::to_string(thd_limit));
+                        std::to_string(thd_limit) + ".");
                 return TSUBAKI_INVALID_OPERATION;
             }
 #endif

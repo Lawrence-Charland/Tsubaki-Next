@@ -4,11 +4,12 @@
 #include "argparser.hpp"
 #include "cmdline.hpp"
 #include "core_functions.hpp"
+#include "diagnoses.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
-#include "diagnoses.hpp"
 #include "logger.hpp"
 #include "utilities.hpp"
+#include <algorithm>
 #if defined(TSUBAKI_BETA)
 #include "easter.hpp"
 #endif
@@ -120,7 +121,7 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
             oss << "# " << std::left << std::setw(TSUBAKI_COMMENT_KEY_WIDTH)
                 << "Argument:" << arg << '\n';
         }
-        auto record_quote_off = [&]()
+        const auto record_quote_off = [&]()
         {
             std::vector<std::string> result;
             for (auto &arg : record)
@@ -130,8 +131,16 @@ int tsubaki_entrance(const std::vector<std::string> &args, std::istream &is,
                 result.push_back(tmp);
             }
             return result;
-        };
-        cmdline.add_token(record_quote_off());
+        }();
+        if (std::find_if(record_quote_off.begin(), record_quote_off.end(),
+                         [&](const std::string &arg)
+                         {
+                             return arg.find("-k") == 0 || arg == "--key" ||
+                                    arg.find("--key=") == 0;
+                         }) != record_quote_off.end())
+            logger::ins().write(log_level::warning,
+                                "Recording key is not recommended.");
+        cmdline.add_token(record_quote_off);
         cmdline.reparse();
         return sum_main(cmdline, is, os, es, ls, false, oss.str());
     }

@@ -33,6 +33,18 @@ tsubaki -T blake2b image.bin
 `cmp`、`algo`，以及本次构建多出的其它子命令）保持原本含义，所以名字撞上的算法需要
 自己写出 `sum`：`tsubaki sum verify image.bin`。
 
+## 线程数上限
+
+实验性构建给 worker 线程数加了上限，避免 `-t` 或高核数机器开出过多线程：
+
+```
+limit = min(2048, max(64, 8 * N))
+```
+
+`N` 是 `std::thread::hardware_concurrency()`；它返回 0 时按 `max(64, 0)` 算，上限
+就是 64。请求的线程数超过上限时 `sum` 直接报错退出，不会自动截断。默认值（`N`）和
+`-t` / `--thread` 指定值都受此限制，`verify` 把 `-t` 原样交给 `sum`，因此也受限。
+
 ## 彩蛋
 
 实验性构建里可能有彩蛋，发布构建一定不会包含它。触发方式不在本文档中透露，可自行探索。
