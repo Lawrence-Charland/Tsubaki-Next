@@ -170,8 +170,10 @@ from [Presets](#presets) — `macos-release` on macOS — and on Windows configu
 by hand (see [For Windows users](#for-windows-users)).
 
 The binary lands in `build/linux-gcc-release/tsubaki`; `cmake --install` copies
-it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default) and the man page to
-`CMAKE_INSTALL_PREFIX/share/man/man1`.
+it to `CMAKE_INSTALL_PREFIX/bin` (`/usr/local` by default), the man page to
+`CMAKE_INSTALL_PREFIX/share/man/man1`, and the shell completions to
+`CMAKE_INSTALL_PREFIX/share/bash-completion/completions/tsubaki` and
+`CMAKE_INSTALL_PREFIX/share/zsh/site-functions/_tsubaki`.
 
 ### Installing
 

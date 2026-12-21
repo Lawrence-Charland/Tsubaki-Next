@@ -413,4 +413,11 @@ endif()
 
 install(TARGETS tsubaki RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/completion/tsubaki-completion.bash"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/bash-completion/completions"
+        RENAME tsubaki)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/completion/tsubaki-completion.zsh"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/zsh/site-functions"
+        RENAME _tsubaki)
+
 # This CMake script is partially assisted by DeepSeek.

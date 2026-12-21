@@ -41,63 +41,16 @@ tsubaki -T blake2b image.bin
 第一个词指明子命令，没有时给出子命令与全局选项，第二个词把 `sum` 收窄到某个算法的
 选项。末尾的 `__FILE__` 标记表示还应提供文件名补全。
 
-bash 中：
-
-```bash
-# tsubaki completion
-_tsubaki() {
-    local cur="${COMP_WORDS[COMP_CWORD]}"
-    local -a ctx=() args=()
-    local i out
-    for ((i = 1; i < COMP_CWORD; i++)); do
-        ctx+=("${COMP_WORDS[i]}")
-    done
-    (( COMP_CWORD > 1 )) && args=(--prev="${COMP_WORDS[COMP_CWORD - 1]}")
-    out=$(tsubaki __complete "${args[@]}" -- "${ctx[@]}" 2>/dev/null)
-    COMPREPLY=()
-    if [[ -n $out ]]; then
-        mapfile -t COMPREPLY < <(compgen -W "${out%__FILE__}" -- "$cur")
-        [[ $out == *__FILE__ ]] &&
-            mapfile -t -O "${#COMPREPLY[@]}" COMPREPLY < <(compgen -f -- "$cur")
-    else
-        mapfile -t COMPREPLY < <(compgen -f -- "$cur")
-    fi
-}
-complete -o filenames -F _tsubaki tsubaki
-```
-
-zsh 中（把函数放进 `$fpath` 里的 `_tsubaki` 文件，或在 `compinit` 之后直接
-source）：
-
-```zsh
-#compdef tsubaki
-_tsubaki() {
-    local out i
-    local -a candidates ctx args
-    local has_file=0
-    for ((i = 2; i < CURRENT; i++)); do
-        ctx+=("${words[i]}")
-    done
-    (( CURRENT > 2 )) && args=(--prev="${words[CURRENT - 1]}")
-    out=$(tsubaki __complete "${args[@]}" -- "${ctx[@]}" 2>/dev/null)
-    if [[ -n $out ]]; then
-        if [[ $out == *__FILE__ ]]; then
-            has_file=1
-            out="${out%__FILE__}"
-        fi
-        candidates=(${=out})
-        (( ${#candidates[@]} )) && compadd -- "${candidates[@]}"
-        (( has_file )) && _files
-    else
-        _files
-    fi
-}
-compdef _tsubaki tsubaki
-```
+补全脚本在仓库里：[tsubaki-completion.bash](../completion/tsubaki-completion.bash)
+和 [tsubaki-completion.zsh](../completion/tsubaki-completion.zsh)。`cmake --install`
+把它们装到 `share/bash-completion/completions/tsubaki` 和
+`share/zsh/site-functions/_tsubaki`；手工安装时 bash 里 `source` 前者，zsh 把后者
+放进 `$fpath` 里的 `_tsubaki` 文件，或在 `compinit` 之后直接 source。
 
 `__complete` 没有输出时两个脚本都退回普通文件名补全。发布构建里没有这个子命令，
-调用会按未知子命令报错退出；脚本丢弃 stderr，所以仍退回文件名补全。
-[USAGE.zh-cn.md](USAGE.zh-cn.md#shell-补全) 描述的 `-C` 扁平词表保持不变。
+调用会按未知子命令报错退出；脚本丢弃 stderr 并按退出码判断，失败时改用 `-C` 打印的
+扁平词表补全，所以同一份脚本新旧构建都能用。
+[USAGE.zh-cn.md](USAGE.zh-cn.md#shell-补全) 描述的 `-C` 词表内容保持不变。
 
 ## 彩蛋
 

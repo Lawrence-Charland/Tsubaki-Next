@@ -143,7 +143,9 @@ configure 本身不需要网络。示例用的是 `linux-gcc-release`；其它�
 
 二进制落在 `build/linux-gcc-release/tsubaki`；`cmake --install` 装到
 `CMAKE_INSTALL_PREFIX/bin`（默认 `/usr/local`），man 页装到
-`CMAKE_INSTALL_PREFIX/share/man/man1`。
+`CMAKE_INSTALL_PREFIX/share/man/man1`，补全脚本装到
+`CMAKE_INSTALL_PREFIX/share/bash-completion/completions/tsubaki` 和
+`CMAKE_INSTALL_PREFIX/share/zsh/site-functions/_tsubaki`。
 
 ### 安装
 
