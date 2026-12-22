@@ -11,7 +11,6 @@
 #include "utilities.hpp"
 #include "worker.hpp"
 
-#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -358,6 +357,37 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             }
         }
     }
+
+    // Prescan and test
+#if defined(TSUBAKI_BETA)
+    if (auto prescan_entry = cmdline.entry(cmdline_entry::prescan);
+        prescan_entry.repetition)
+    {
+        logger::ins().write(log_level::info, "Pre-scanning...");
+        std::queue<task_token> cache;
+        while (auto target = tasks.pop())
+            cache.push(std::move(target.value()));
+        logger::ins().write(log_level::info,
+                            std::to_string(cache.size()) + " files in total.");
+        if (!prescan_entry.content.empty() &&
+            prescan_entry.content.at(0) == "test")
+        {
+            logger::ins().write(
+                log_level::info,
+                "Calculation will not be started for argument: --test.");
+            // Will lost all the error entries, which doesn't make sense.
+            if (!tasks.take_errors().empty())
+            {
+                logger::ins().write(log_level::warning,
+                                    "Several errors detected.");
+                return TSUBAKI_HASH_ERROR;
+            }
+            return TSUBAKI_SUCCESS;
+        }
+        tasks.add_task(std::make_unique<token_pool>(std::move(cache)));
+    }
+    logger::ins().write(log_level::info, "Calculating...");
+#endif
 
     // Run work
     work_result result =

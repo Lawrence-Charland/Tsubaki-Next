@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
-#include "logger.hpp"
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
@@ -40,18 +39,15 @@ dirscanner::dirscanner(const std::filesystem::path &dir,
     {
         if (!exists(it, ec))
         {
-            errors.emplace_back(
+            report_error(error_entry(
                 std::make_error_code(std::errc::no_such_file_or_directory),
-                "checking whether " + from_fs_path(it) + " exists");
-            logger::ins().write(log_level::error,
-                                "\'" + from_fs_path(it) + "\' does not exist.");
+                "checking whether \'" + from_fs_path(it) + "\' exists."));
             continue;
         }
         if (ec)
         {
-            errors.emplace_back(ec, "accessing " + from_fs_path(it));
-            logger::ins().write(log_level::error,
-                                "Cannot access \'" + from_fs_path(it) + "\'.");
+            report_error(
+                error_entry(ec, "accessing \'" + from_fs_path(it) + "\' ."));
             continue;
         }
         excludes.push_back(it);
@@ -69,9 +65,9 @@ bool dirscanner::find_excludes()
         if (equivalent(ex, current, ec))
             return true;
         if (ec)
-            errors.emplace_back(ec, "checking whether " +
-                                        from_fs_path(current) +
-                                        " matches exclude " + from_fs_path(ex));
+            report_error_nolock(
+                error_entry(ec, "checking whether " + from_fs_path(current) +
+                                    " matches exclude " + from_fs_path(ex)));
     }
     return false;
 }
@@ -84,9 +80,9 @@ void dirscanner::skip_if_possible()
         if ((*it).is_directory(ec))
             it.disable_recursion_pending();
         if (ec)
-            errors.emplace_back(ec, "checking whether " +
-                                        from_fs_path(it->path()) +
-                                        " is a directory");
+            report_error_nolock(error_entry(ec, "checking whether " +
+                                                    from_fs_path(it->path()) +
+                                                    " is a directory"));
         it++;
     }
 }

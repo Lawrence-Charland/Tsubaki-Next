@@ -7,7 +7,6 @@
 
 namespace tsubaki
 {
-
 void cached_taskstream::push(const std::filesystem::path &new_file)
 {
     cache.push(new_file);

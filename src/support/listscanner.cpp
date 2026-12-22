@@ -26,10 +26,10 @@ std::optional<task_token> listscanner::pop_raw()
         auto parsed = parse_line(line);
         if (!parsed)
         {
-            errors.emplace_back(
+            report_error_nolock(error_entry(
                 std::make_error_code(std::errc::invalid_argument),
                 "not a \'<checksum> <path>\' line in " + pretty_name + ": " +
-                    line);
+                    line));
             continue;
         }
         // "<NONE>" names a file to hash either way; a digest only matters on
@@ -43,8 +43,9 @@ std::optional<task_token> listscanner::pop_raw()
         }
     }
     if (is.fail() && !is.eof())
-        errors.emplace_back(std::make_error_code(std::errc::io_error),
-                            "reading file list " + pretty_name);
+        report_error_nolock(error_entry(
+            std::make_error_code(std::errc::io_error),
+            "reading file list " + pretty_name));
     ended = true;
     return {};
 } // namespace tsubaki

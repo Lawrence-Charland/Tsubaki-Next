@@ -28,7 +28,13 @@ class basic_taskstream
     std::vector<error_entry> errors;
 
   public:
+#if defined(TSUBAKI_BETA)
+    inline static bool print_error = true;
+#else
+    inline static bool print_error = false;
+#endif
     void report_error(const error_entry &error);
+    void report_error_nolock(const error_entry &error);
     virtual std::optional<task_token> pop();
     virtual std::vector<error_entry> take_errors();
     virtual ~basic_taskstream() = default;
@@ -103,6 +109,22 @@ class listscanner : public basic_taskstream
     listscanner(const std::string &name_, std::istream &is_, std::ostream &os_,
                 bool rescan_, bool trust_)
         : is(is_), os(os_), pretty_name(name_), rescan(rescan_), trust(trust_)
+    {
+    }
+
+    std::optional<task_token> pop() override;
+};
+
+class token_pool : public basic_taskstream
+{
+  private:
+    std::queue<task_token> tokens;
+
+  protected:
+    std::optional<task_token> pop_raw() override;
+
+  public:
+    token_pool(const std::queue<task_token> &tokens_) : tokens(tokens_)
     {
     }
 

@@ -207,6 +207,19 @@ ap_instance def_args()
                 }
             ),
             #endif
+            #if defined (TSUBAKI_BETA)
+            ap_entry(
+                cmdline_entry::prescan,
+                ap_type::flag,
+                {
+                    {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::verify},
+                    {ap_defkey::explanations,"--prescan or --test"},
+                    {ap_defkey::long_name,"prescan,test"},
+                    {ap_defkey::max_repetition,"1"},
+                }
+            ),
+            #endif
             ap_entry(
                 cmdline_entry::excludes,
                 ap_type::option,

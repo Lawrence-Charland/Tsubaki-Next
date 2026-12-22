@@ -217,6 +217,8 @@ add_library(tsubaki_core OBJECT
     src/interface/sum.cpp
     src/interface/verify.cpp
 
+    src/support/token_pool.cpp
+
     ${LC_ARGPARSER_DIR}/src/argparser.cpp
     ${LC_ARGPARSER_DIR}/src/ap_script.cpp)
 

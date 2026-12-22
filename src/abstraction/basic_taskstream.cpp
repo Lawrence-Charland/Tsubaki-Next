@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
+#include "logger.hpp"
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
 #include <filesystem>
 #include <mutex>
 #include <optional>
+#include <sstream>
 #include <system_error>
 
 namespace tsubaki
@@ -59,7 +61,15 @@ std::optional<task_token> basic_taskstream::pop()
 void basic_taskstream::report_error(const error_entry &error)
 {
     std::lock_guard<std::mutex> lock(mutex_);
+    report_error_nolock(error);
+}
+
+void basic_taskstream::report_error_nolock(const error_entry &error)
+{
     errors.push_back(error);
+    if (print_error)
+        logger::ins().write(log_level::error,
+                            (std::ostringstream() << error).str());
 }
 
 std::vector<error_entry> basic_taskstream::take_errors()

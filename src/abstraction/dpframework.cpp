@@ -3,6 +3,7 @@
 
 #include "dpframework.hpp"
 #include "checksum.hpp"
+#include "logger.hpp"
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
@@ -10,6 +11,7 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -285,11 +287,21 @@ void dpf_instantiate(std::ostream &es, const std::vector<std::string> &extras)
                                              true);
         auto dpf_errors = dpf_instance::ins().show_errors();
         for (auto error : dpf_errors)
+#if defined(TSUBAKI_BETA)
+            logger::ins().write(log_level::error,
+                                "DPF: " +
+                                    ((std::ostringstream() << error).str()));
+#else
             es << "DPF Error:  " << error << '\n';
+#endif
     }
     catch (const std::exception &e)
     {
+#if defined(TSUBAKI_BETA)
+        logger::ins().write(log_level::error, std::string("DPF: ") + e.what());
+#else
         es << "DPF Error:  what(): " << e.what() << '\n';
+#endif
         dpf_instance::allow = false;
     }
 }

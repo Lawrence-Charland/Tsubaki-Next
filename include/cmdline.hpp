@@ -49,6 +49,7 @@ namespace tsubaki
     X(verbose)                                                                 \
     X(follow_symlinks)                                                         \
     X(force_rescan)                                                            \
+    X(prescan)                                                                 \
     X(algorithm)                                                               \
     X(excludes)                                                                \
     X(lists)                                                                   \
