@@ -211,7 +211,7 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
                              return content.at(0);
                      }()))
         {
-            auto ls_opt = cmdline.ls_options(cmdline_group::sum_all);
+            auto ls_opt = cmdline.ls_options(cmdline_group::sum_overview);
             ls_opt.insert("--record");
             ls_opt.insert("-r");
             if (!target.keyed)

@@ -7,6 +7,7 @@
 #include "argparser.hpp"
 
 #include <ostream>
+#include <vector>
 
 namespace tsubaki
 {
@@ -27,7 +28,7 @@ namespace tsubaki
     X(sum)                                                                     \
     X(sum_keyed)                                                               \
     X(sum_greedy)                                                              \
-    X(sum_all)                                                                 \
+    X(sum_overview)                                                            \
     X(verify)                                                                  \
     X(cmp)                                                                     \
     X(algo_info)                                                               \
@@ -51,6 +52,7 @@ namespace tsubaki
     X(follow_symlinks)                                                         \
     X(force_rescan)                                                            \
     X(prescan)                                                                 \
+    X(test)                                                                    \
     X(algorithm)                                                               \
     X(excludes)                                                                \
     X(lists)                                                                   \
@@ -91,6 +93,8 @@ using namespace argparser;
 
 void error_prompt(std::ostream &es, ap_instance &cmdline, bool ignore_redundant,
                   bool hint = true);
+
+extern const std::vector<ap_entry> global_entries;
 
 ap_instance def_args();
 } // namespace tsubaki

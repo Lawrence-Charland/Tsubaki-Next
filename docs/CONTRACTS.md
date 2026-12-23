@@ -87,9 +87,9 @@ version of `tsubaki`.
 
 `-C` (`--completions`) is kept and not deprecated; relying on it for old-style
 completion is no longer recommended, but `tsubaki --restrict --completions`
-conveniently lists every option of a build, which is how the 3.2.0 option set
-in [Command line](#command-line) is defined. Its output is described under
-[Diagnostic output](#diagnostic-output).
+conveniently lists every option of a build, which is how the option set of
+baseline option in [Command line](#command-line) is defined. Its output is
+described under [Diagnostic output](#diagnostic-output).
 
 ## Algorithm names
 

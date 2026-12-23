@@ -87,6 +87,9 @@ A subcommand is required, and the four names are fixed
 
 ## Options
 
+`tsubaki --help` lists these options grouped by subcommand, each with a one-line
+description; the tables below carry the full meanings.
+
 ### Global options
 
 The four flags need no subcommand; `--restrict` and `--provider` may join them

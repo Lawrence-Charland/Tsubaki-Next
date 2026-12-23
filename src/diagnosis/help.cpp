@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // Copyright (C) 2026 Lawrence Charland
 
+#include "argparser.hpp"
 #include "checksum.hpp"
-#include "dpframework.hpp"
+#include "cmdline.hpp"
 #include "diagnoses.hpp"
+#include "dpframework.hpp"
 #include "utilities.hpp"
 
 #include <algorithm>
 #include <cstddef>
 #include <iomanip>
+#include <ios>
 #include <iostream>
 #include <ostream>
+#include <sstream>
+#include <stddef.h>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,45 +48,14 @@ Algorithms:
 {mac-list}
   Dynamic:
 {dynamic-list}
-General:
-  -h, --help                  print this help
-  -V, --version               print the version
-  -a, --algorithm             list algorithms and exit
-  -C, --completions           print words for shell completion and exit
-  --restrict, --no-dpf        skip the provider directory scan for this run
-  --provider=<path>           load one extra provider module (repeatable)
-
-Options (sum, verify):
-  -v, --verbose               progress on stderr
-  -t<n>, --thread=<n>         worker threads
-  -k<key>, --key=<key>        key for keyed algorithms
-  -K<file>, --key-file=<file> key file, "-" for stdin
-  -T, --text                  read a key file as text: CRLF to LF, trim endings
-  -o<file>, --output=<file>   output file, "-" for stdout (the default)
-  --prescan                   scan all inputs before hashing
-  --test                      run the scan, then stop without hashing
-
-Options (sum only):
-  -e<path>, --exclude=<path>  exclude a path (repeatable)
-  -l<file>, --list=<file>     read a "<checksum> <path>" listing (repeatable)
-  -s, --follow-symlinks       follow directory symlinks
-      --allow-symlinks        alias for -s / --follow-symlinks
-  -f, --force-rescan          recompute listed checksums
-  -r<arg>, --record=<arg>     record an argument in the manifest (repeatable)
-)HELP"
-#if defined(_WIN32)
-    "      --crlf                  write the output file with CRLF line "
-    "endings\n"
-#endif
-    R"HELP(
-Options (verify only):
-  -u<algo>, --use-algo=<algo> verify with <algo> instead of the header
-  --show-cmd                  print the internal sum command on stderr
-
-Options (cmp only):
-  -c, --canonical             absolute, resolve symlinks, normalize separators
-  -o<file>, --output=<file>   output file, "-" for stdout (the default)
-
+Global options:
+{global-options}
+Options for sum:
+{sum-options}
+Options for verify:
+{verify-options}
+Options for cmp:
+{cmp-options}
 Option forms:
   -ksecret   -k secret        --key=secret   --key secret
   -llist1    -l list1 list2   --list=list1   --list list1 list2
@@ -128,6 +102,55 @@ void print_help(std::ostream &os, const std::string &program)
         {"{program}", program},
         {"{version}", version},
     };
+
+    auto option_help = [](const std::string &group)
+    {
+        std::vector<std::pair<std::string, std::string>> help_entries;
+        std::ostringstream result;
+        for (auto &entry : global_entries)
+            if (std::pair<std::string, std::string> help_entry;
+                entry.type != ap_type::positional &&
+                entry.group.find(group) != entry.group.end())
+            {
+                help_entry.first = [&]()
+                {
+                    std::vector<std::string> alternatives;
+                    std::string result;
+                    for (auto &long_name : entry.long_names)
+                        alternatives.push_back("--" + long_name);
+                    for (auto &short_name : entry.short_names)
+                        alternatives.push_back(std::string("-") + short_name);
+                    if (entry.type == ap_type::option)
+                        for (auto &alt : alternatives)
+                            alt.append("=<...>");
+                    for (size_t i = 0; i < alternatives.size(); ++i)
+                    {
+                        result += alternatives.at(i);
+                        if (i < alternatives.size() - 1)
+                            result += ", ";
+                    }
+                    return result;
+                }();
+                if (entry.explanations.size() >= 2)
+                    help_entry.second = entry.explanations.at(1);
+                else
+                    help_entry.second = "(no explanation provided)";
+                help_entries.push_back(help_entry);
+            }
+        std::sort(help_entries.begin(), help_entries.end(),
+                  [](const auto &l, const auto &r)
+                  { return l.first < r.first; });
+
+        size_t opt_width = 0;
+        for (auto &help_entry : help_entries)
+            opt_width = std::max(opt_width, help_entry.first.length());
+        opt_width += 2;
+        for (auto &help_entry : help_entries)
+            result << "    " << std::left << std::setw(opt_width)
+                   << help_entry.first << help_entry.second << '\n';
+        return result.str();
+    };
+
     std::vector<std::string> alg_list;
     {
         alg_list.clear();
@@ -156,6 +179,14 @@ void print_help(std::ostream &os, const std::string &program)
             "{dynamic-list}",
             auto_endl(alg_list, TSUBAKI_ALG_LIST_WIDTH, "", "  ", "    "));
     }
+    placeholders.emplace_back("{global-options}",
+                              option_help(cmdline_group::general));
+    placeholders.emplace_back("{sum-options}",
+                              option_help(cmdline_group::sum_overview));
+    placeholders.emplace_back("{verify-options}",
+                              option_help(cmdline_group::verify));
+    placeholders.emplace_back("{cmp-options}", option_help(cmdline_group::cmp));
+
     std::string help(help_body);
     for (auto &ph : placeholders)
         help = replace_placeholder(help, ph.first, ph.second);
@@ -192,8 +223,7 @@ void list_algorithm(std::ostream &os)
     for (const auto &entry : providers)
         pros.push_back(&entry);
     std::sort(pros.begin(), pros.end(),
-              [](const provider_entry *l,
-                 const provider_entry *r) -> bool
+              [](const provider_entry *l, const provider_entry *r) -> bool
               {
                   if (l->second.sym.need_args != r->second.sym.need_args)
                       return l->second.sym.need_args < r->second.sym.need_args;

@@ -60,9 +60,20 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
              cmdline.entry(cmdline_entry::force_rescan).repetition),
          verbose = static_cast<bool>(
              cmdline.entry(cmdline_entry::verbose).repetition),
+         prescan = static_cast<bool>(
+             cmdline.entry(cmdline_entry::prescan).repetition),
+         test =
+             static_cast<bool>(cmdline.entry(cmdline_entry::test).repetition),
          key_from_stdin = false;
     std::ostream *out;
     std::ofstream fout;
+
+    if (prescan && test)
+    {
+        logger::ins().write(log_level::error,
+                            "Cannot specify --prescan and --test both.");
+        return TSUBAKI_INVALID_OPERATION;
+    }
 
     // Check and store arguments
     {
@@ -355,22 +366,24 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
     os << "# tsubaki checksum result" << '\n';
 
     // Prescan and test
-    if (auto prescan_entry = cmdline.entry(cmdline_entry::prescan);
-        prescan_entry.repetition)
+    if (prescan || test)
     {
         logger::ins().write(log_level::info, "Pre-scanning...");
         std::queue<task_token> cache;
 
         bool prev_trust = basic_taskstream::trust;
-        if (prescan_entry.content.at(0) == "test")
+        if (test)
             basic_taskstream::trust = false;
         while (auto target = tasks.pop())
             cache.push(std::move(target.value()));
         basic_taskstream::trust = prev_trust;
 
         logger::ins().write(log_level::info,
-                            std::to_string(cache.size()) + " files in total.");
-        if (prescan_entry.content.at(0) == "test")
+                            (cache.size() == 1
+                                 ? "1 file"
+                                 : std::to_string(cache.size()) + " files") +
+                                " to hash.");
+        if (test)
         {
             logger::ins().write(
                 log_level::info,
