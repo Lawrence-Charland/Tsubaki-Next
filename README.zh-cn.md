@@ -243,7 +243,8 @@ CI 在每次推送到 `main` 时跑这组预设：`linux-gcc-cxx17-debug` 让 C+
 非实验部分是开发前沿，做完的功能立即转正。`main` 不同，每次推送和 PR 都过
 GitHub Actions，构建和测试都会跑一遍；macOS 例外，只在每周定时任务和手动触发
 时跑。`main` 常在打版本号时从 `dev` 快进过来，所以一个发布通常对应从 `main`
-构建出来的东西。看进展用 `dev`，要发布用 `main`。
+构建出来的东西。看进展用 `dev`，要发布用 `main`。`dev` 的历史可能被改写——
+rebase、amend 或强推——`main` 则不会。
 
 实验性功能是 `dev` 里单独的自由探索空间：与 `dev` 的非实验部分不同，里面的功能
 可能被丢弃，也可能在以后的某个版本转正。`TSUBAKI_BETA`（`-DTSUBAKI_BETA=ON`，

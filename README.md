@@ -289,7 +289,8 @@ different: every push and pull request goes through GitHub Actions, building
 and testing the tree, except macOS, which only runs on the weekly schedule and
 manual dispatch. `main` usually fast-forwards from `dev` when a version is
 tagged, so a release usually corresponds to a build from `main`. Follow the
-work on `dev`; build a release from `main`.
+work on `dev`; build a release from `main`. The history of `dev` may be
+rewritten — rebased, amended or force-pushed — while `main` is never rewritten.
 
 Experimental features are a separate, free exploration space within `dev`:
 unlike the non-experimental part there, they may be dropped or may graduate in
