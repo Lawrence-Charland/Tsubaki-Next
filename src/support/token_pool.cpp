@@ -4,23 +4,16 @@
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
-#include <mutex>
 #include <optional>
 
 namespace tsubaki
 {
-std::optional<task_token> token_pool::pop_raw()
+std::optional<task_token> token_pool::pop_lockfree()
 {
     if (tokens.empty())
         return {};
     task_token result = tokens.front();
     tokens.pop();
     return result;
-}
-
-std::optional<task_token> token_pool::pop()
-{
-    std::lock_guard<std::mutex> lg(mutex_);
-    return pop_raw();
 }
 } // namespace tsubaki

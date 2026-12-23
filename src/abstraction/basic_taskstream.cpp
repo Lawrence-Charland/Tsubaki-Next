@@ -13,34 +13,39 @@
 
 namespace tsubaki
 {
+std::optional<task_token> basic_taskstream::pop_lockbased()
+{
+    std::lock_guard<std::mutex> lg(mutex_);
+    return pop_lockfree();
+}
+
 std::optional<task_token> basic_taskstream::pop()
 {
     for (;;)
     {
-        std::optional<task_token> candidate;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            candidate = pop_raw();
-        }
+        std::optional<task_token> candidate = pop_lockbased();
         if (!candidate)
             return std::nullopt;
+
+        if (trust)
+            return candidate;
 
         std::error_code ec;
         const std::filesystem::file_status status =
             std::filesystem::status(candidate->p, ec);
         if (ec)
         {
-            // report_error locks the mutex ( safe to call here )
-            report_error(error_entry(ec, "determining the file type of \'" +
-                                             from_fs_path(candidate->p) +
-                                             "\'"));
+            // report_error_lockbased locks the mutex ( safe to call here )
+            report_error_lockbased(
+                error_entry(ec, "determining the file type of \'" +
+                                    from_fs_path(candidate->p) + "\'"));
             continue;
         }
         if (std::filesystem::is_regular_file(status))
             return candidate;
         if (std::filesystem::is_directory(status))
         {
-            report_error(error_entry(
+            report_error_lockbased(error_entry(
                 std::make_error_code(std::errc::operation_not_permitted),
                 "calculating the checksum of \'" + from_fs_path(candidate->p) +
                     "\', which is a directory"));
@@ -48,7 +53,7 @@ std::optional<task_token> basic_taskstream::pop()
         }
         if (std::filesystem::is_socket(status))
         {
-            report_error(error_entry(
+            report_error_lockbased(error_entry(
                 std::make_error_code(std::errc::operation_not_permitted),
                 "calculating the checksum of \'" + from_fs_path(candidate->p) +
                     "\', which is a socket"));
@@ -58,13 +63,13 @@ std::optional<task_token> basic_taskstream::pop()
     }
 }
 
-void basic_taskstream::report_error(const error_entry &error)
+void basic_taskstream::report_error_lockbased(const error_entry &error)
 {
     std::lock_guard<std::mutex> lock(mutex_);
-    report_error_nolock(error);
+    report_error_lockfree(error);
 }
 
-void basic_taskstream::report_error_nolock(const error_entry &error)
+void basic_taskstream::report_error_lockfree(const error_entry &error)
 {
     errors.push_back(error);
     if (print_error)

@@ -129,10 +129,9 @@ void on_interrupt(int)
 
 void work_manager::worker(bool verify, bool rend)
 {
-    std::optional<task_token> target;
     std::vector<task_token> changed_;
     std::vector<task_token> unsure_;
-    while ((target = tasks.pop(), target))
+    while (auto target = tasks.pop())
     {
         if (interrupted.load(std::memory_order_relaxed))
         {
@@ -165,9 +164,9 @@ void work_manager::worker(bool verify, bool rend)
         }
         else if (!checksum)
         {
-            tasks.report_error(error_entry(checksum.error(),
-                                           "calculating the checksum of \'" +
-                                               from_fs_path(target->p) + "\'"));
+            tasks.report_error_lockbased(error_entry(
+                checksum.error(), "calculating the checksum of \'" +
+                                      from_fs_path(target->p) + "\'"));
             {
                 tsubaki::osyncstream out(os);
                 write_line(none_sum, target->p, out);
@@ -253,13 +252,10 @@ void work_manager::printer()
     };
     while (!stop_printer.load(std::memory_order_relaxed))
     {
-        if (auto tw = terminal_width(stderr); &ls == &std::clog)
-            width = (tw < 2 ? 0 : tw - 2);
-        else
-            width = 0;
+        width = terminal_width(stderr);
         {
             tsubaki::osyncstream out(ls);
-            out << "\r\x1b[2K" << render();
+            out << "\r\x1b[2K" << render() << "\n\033[1A\r";
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }

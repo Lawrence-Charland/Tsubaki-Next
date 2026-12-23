@@ -39,14 +39,14 @@ dirscanner::dirscanner(const std::filesystem::path &dir,
     {
         if (!exists(it, ec))
         {
-            report_error(error_entry(
+            report_error_lockbased(error_entry(
                 std::make_error_code(std::errc::no_such_file_or_directory),
                 "checking whether \'" + from_fs_path(it) + "\' exists."));
             continue;
         }
         if (ec)
         {
-            report_error(
+            report_error_lockbased(
                 error_entry(ec, "accessing \'" + from_fs_path(it) + "\' ."));
             continue;
         }
@@ -65,7 +65,7 @@ bool dirscanner::find_excludes()
         if (equivalent(ex, current, ec))
             return true;
         if (ec)
-            report_error_nolock(
+            report_error_lockfree(
                 error_entry(ec, "checking whether " + from_fs_path(current) +
                                     " matches exclude " + from_fs_path(ex)));
     }
@@ -80,9 +80,9 @@ void dirscanner::skip_if_possible()
         if ((*it).is_directory(ec))
             it.disable_recursion_pending();
         if (ec)
-            report_error_nolock(error_entry(ec, "checking whether " +
-                                                    from_fs_path(it->path()) +
-                                                    " is a directory"));
+            report_error_lockfree(error_entry(ec, "checking whether " +
+                                                      from_fs_path(it->path()) +
+                                                      " is a directory"));
         it++;
     }
 }
@@ -92,7 +92,7 @@ bool dirscanner::finished() const
     return it == recursive_directory_iterator();
 }
 
-std::optional<task_token> dirscanner::pop_raw()
+std::optional<task_token> dirscanner::pop_lockfree()
 {
     skip_if_possible();
     if (finished())
@@ -102,14 +102,14 @@ std::optional<task_token> dirscanner::pop_raw()
     return task_token(current);
 }
 
-std::optional<task_token> dirscanner::pop()
+std::optional<task_token> dirscanner::pop_lockbased()
 {
     for (;;)
     {
         std::optional<task_token> candidate;
         {
             std::lock_guard<std::mutex> lock(mutex_);
-            candidate = pop_raw();
+            candidate = pop_lockfree();
         }
         if (!candidate)
             return std::nullopt;
@@ -118,13 +118,18 @@ std::optional<task_token> dirscanner::pop()
             std::filesystem::status(candidate->p, ec);
         if (ec)
         {
-            report_error(error_entry(ec, "determining the file type of \'" +
-                                             from_fs_path(candidate->p) +
-                                             "\'"));
+            report_error_lockbased(
+                error_entry(ec, "determining the file type of \'" +
+                                    from_fs_path(candidate->p) + "\'"));
             continue;
         }
         if (std::filesystem::is_regular_file(status))
             return candidate;
     }
+}
+
+std::optional<task_token> dirscanner::pop()
+{
+    return pop_lockbased();
 }
 } // namespace tsubaki

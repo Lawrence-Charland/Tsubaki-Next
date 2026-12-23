@@ -3,7 +3,6 @@
 
 #include "dpframework.hpp"
 #include "checksum.hpp"
-#include "logger.hpp"
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
@@ -11,7 +10,6 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -24,6 +22,11 @@
 #include <windows.h>
 #else
 #include <dlfcn.h>
+#endif
+
+#if defined(TSUBAKI_BETA)
+#include "logger.hpp"
+#include <sstream>
 #endif
 
 namespace tsubaki
@@ -198,11 +201,12 @@ dpf_instance::dpf_instance()
         get_env_arr(TSUBAKI_PROVIDERS_ENV_NAME, search_path_separator);
     for (auto &path : search_paths)
     {
+        bool prev_trust = basic_taskstream::trust;
+        basic_taskstream::trust = true;
         try
         {
             dirscanner so_scanner(to_fs_path(path), {}, false);
-            std::optional<task_token> target;
-            while ((target = so_scanner.pop(), target))
+            while (auto target = so_scanner.pop())
             {
                 // Only provider modules can be loaded; the directory may
                 // hold anything else.
@@ -218,6 +222,7 @@ dpf_instance::dpf_instance()
                 std::make_error_code(std::errc::invalid_argument),
                 "scanning provider directories: " + std::string(e.what()));
         }
+        basic_taskstream::trust = prev_trust;
     }
 }
 

@@ -45,6 +45,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         return TSUBAKI_INVALID_OPERATION;
     }
 
+    basic_taskstream::trust = verify_mode;
+
     // Basic values
     fanin_taskstream tasks;
     checksum_api api;
@@ -283,8 +285,8 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
-                tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", is, *out, force_rescan, verify_mode));
+                tasks.add_task(std::make_unique<listscanner>("stdin", is, *out,
+                                                             force_rescan));
             }
             else
             {
@@ -295,7 +297,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                         target, excludes, follow_symlinks));
                 else if (ec)
                 {
-                    tasks.report_error(
+                    tasks.report_error_lockbased(
                         error_entry(std::make_error_code(
                                         std::errc::no_such_file_or_directory),
                                     "accessing \'" + it + "\'"));
@@ -320,12 +322,12 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     return TSUBAKI_INVALID_OPERATION;
                 }
                 // Add a listscanner reads stdin ( safe to multiply add )
-                tasks.add_task(std::make_unique<listscanner>(
-                    "stdin", is, *out, force_rescan, verify_mode));
+                tasks.add_task(std::make_unique<listscanner>("stdin", is, *out,
+                                                             force_rescan));
             }
             else if (std::error_code ec; is_directory(to_fs_path(it), ec))
             {
-                tasks.report_error(
+                tasks.report_error_lockbased(
                     error_entry(std::make_error_code(std::errc::is_a_directory),
                                 "opening \'" + it + "\' as a file list"));
                 logger::ins().write(log_level::error,
@@ -333,7 +335,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
             }
             else if (ec)
             {
-                tasks.report_error(error_entry(
+                tasks.report_error_lockbased(error_entry(
                     std::make_error_code(std::errc::no_such_file_or_directory),
                     "opening \'" + it + "\' as a file list"));
                 logger::ins().write(log_level::error,
@@ -344,7 +346,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 lists.emplace_back(std::make_unique<std::ifstream>(it));
                 if (!lists.back()->good())
                 {
-                    tasks.report_error(error_entry(
+                    tasks.report_error_lockbased(error_entry(
                         std::make_error_code(std::errc::permission_denied),
                         "opening file list \'" + it + "\'"));
                     logger::ins().write(log_level::error,
@@ -353,7 +355,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 }
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(
-                        it, *lists.back(), *out, force_rescan, verify_mode));
+                        it, *lists.back(), *out, force_rescan));
             }
         }
     }
@@ -365,8 +367,14 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
     {
         logger::ins().write(log_level::info, "Pre-scanning...");
         std::queue<task_token> cache;
+
+        bool prev_trust = basic_taskstream::trust;
+        if (prescan_entry.content.at(0) == "test")
+            basic_taskstream::trust = false;
         while (auto target = tasks.pop())
             cache.push(std::move(target.value()));
+        basic_taskstream::trust = prev_trust;
+
         logger::ins().write(log_level::info,
                             std::to_string(cache.size()) + " files in total.");
         if (!prescan_entry.content.empty() &&

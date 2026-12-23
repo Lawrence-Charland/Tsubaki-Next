@@ -54,7 +54,7 @@ struct cmp_entry
             input = &ifs_input;                                                \
         }                                                                      \
         listscanner file_list((SRC) == "-" ? "stdin" : (SRC), *input, es,      \
-                              true, true);                                     \
+                              true);                                           \
         while (auto token = file_list.pop())                                   \
         {                                                                      \
             if (token->sum.empty())                                            \
@@ -99,6 +99,8 @@ int cmp_main(argparser::ap_instance &cmdline, std::istream &is,
         error_prompt(es, cmdline, false);
         return TSUBAKI_INVALID_OPERATION;
     }
+
+    basic_taskstream::trust = true;
 
     std::vector<cmp_entry> entries;
     std::vector<error_entry> errors;

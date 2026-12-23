@@ -4,14 +4,12 @@
 #include "taskstreams.hpp"
 #include "utilities.hpp"
 
-#include <filesystem>
-#include <mutex>
 #include <optional>
 #include <string>
 
 namespace tsubaki
 {
-std::optional<task_token> listscanner::pop_raw()
+std::optional<task_token> listscanner::pop_lockfree()
 {
     if (ended)
         return {};
@@ -26,7 +24,7 @@ std::optional<task_token> listscanner::pop_raw()
         auto parsed = parse_line(line);
         if (!parsed)
         {
-            report_error_nolock(error_entry(
+            report_error_lockfree(error_entry(
                 std::make_error_code(std::errc::invalid_argument),
                 "not a \'<checksum> <path>\' line in " + pretty_name + ": " +
                     line));
@@ -43,57 +41,10 @@ std::optional<task_token> listscanner::pop_raw()
         }
     }
     if (is.fail() && !is.eof())
-        report_error_nolock(error_entry(
+        report_error_lockfree(error_entry(
             std::make_error_code(std::errc::io_error),
             "reading file list " + pretty_name));
     ended = true;
     return {};
-} // namespace tsubaki
-
-std::optional<task_token> listscanner::pop()
-{
-    for (;;)
-    {
-        std::optional<task_token> candidate;
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            candidate = pop_raw();
-        }
-        if (!candidate)
-            return std::nullopt;
-
-        if (trust)
-            return candidate;
-        std::error_code ec;
-        const std::filesystem::file_status status =
-            std::filesystem::status(candidate->p, ec);
-        if (ec)
-        {
-            // report_error locks the mutex ( safe to call here )
-            report_error(error_entry(ec, "determining the file type of \'" +
-                                             from_fs_path(candidate->p) +
-                                             "\'"));
-            continue;
-        }
-        if (std::filesystem::is_regular_file(status))
-            return candidate;
-        if (std::filesystem::is_directory(status))
-        {
-            report_error(error_entry(
-                std::make_error_code(std::errc::operation_not_permitted),
-                "calculating the checksum of \'" + from_fs_path(candidate->p) +
-                    "\', which is a directory"));
-            continue;
-        }
-        if (std::filesystem::is_socket(status))
-        {
-            report_error(error_entry(
-                std::make_error_code(std::errc::operation_not_permitted),
-                "calculating the checksum of \'" + from_fs_path(candidate->p) +
-                    "\', which is a socket"));
-            continue;
-        }
-        return candidate;
-    }
 }
 } // namespace tsubaki
