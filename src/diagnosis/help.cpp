@@ -117,9 +117,13 @@ void print_help(std::ostream &os, const std::string &program)
                     std::vector<std::string> alternatives;
                     std::string result;
                     for (auto &long_name : entry.long_names)
-                        alternatives.push_back("--" + long_name);
+                        alternatives.push_back(
+                            "--" + long_name +
+                            (entry.type == ap_type::option ? "=<...>" : ""));
                     for (auto &short_name : entry.short_names)
-                        alternatives.push_back(std::string("-") + short_name);
+                        alternatives.push_back(
+                            std::string("-") + short_name +
+                            (entry.type == ap_type::option ? "<...>" : ""));
 
                     // Excludes, to keep the width
                     for (auto ptr = alternatives.begin();
@@ -127,9 +131,6 @@ void print_help(std::ostream &os, const std::string &program)
                         if (*ptr == "--allow-symlinks")
                             ptr = alternatives.erase(ptr);
 
-                    if (entry.type == ap_type::option)
-                        for (auto &alt : alternatives)
-                            alt.append("=<...>");
                     for (size_t i = 0; i < alternatives.size(); ++i)
                     {
                         result += alternatives.at(i);
