@@ -4,6 +4,7 @@ This document is Chinese-only; there is no English version.
 
 按版本倒序，只列主要变化；逐条细节见提交历史。
 
+- **3.2.2**：修复 3.2.1 引入的 C++17 构建回归：`--help` 的选项列表不再使用 C++20 的 `std::erase_if`。
 - **3.2.1**：新增 `--prescan` 与 `--test`；`--help` 按子命令分组列出选项并附一行说明；任务流错误在发现时立即写入 stderr，同时仍保留报告块。
 - **3.2.0**: 新增 `--provider` 子命令；添加针对动态算法的 ArgParser 脚本的防御性检查。
 - **3.1.0**：新增日志器（级别、颜色、`osyncstream`）；测试迁到 GoogleTest，子进程改用 reproc。

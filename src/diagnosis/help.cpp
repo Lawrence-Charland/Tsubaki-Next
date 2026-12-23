@@ -122,8 +122,10 @@ void print_help(std::ostream &os, const std::string &program)
                         alternatives.push_back(std::string("-") + short_name);
 
                     // Excludes, to keep the width
-                    std::erase_if(alternatives, [](const std::string &s)
-                                  { return s == "--allow-symlinks"; });
+                    for (auto ptr = alternatives.begin();
+                         ptr != alternatives.end(); ptr++)
+                        if (*ptr == "--allow-symlinks")
+                            ptr = alternatives.erase(ptr);
 
                     if (entry.type == ap_type::option)
                         for (auto &alt : alternatives)
