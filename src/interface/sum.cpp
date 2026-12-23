@@ -301,8 +301,6 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                         error_entry(std::make_error_code(
                                         std::errc::no_such_file_or_directory),
                                     "accessing \'" + it + "\'"));
-                    logger::ins().write(log_level::error,
-                                        "Cannot access \'" + it + "\'.");
                 }
                 else
                     files.push(target); // Add single files
@@ -330,16 +328,12 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                 tasks.report_error_lockbased(
                     error_entry(std::make_error_code(std::errc::is_a_directory),
                                 "opening \'" + it + "\' as a file list"));
-                logger::ins().write(log_level::error,
-                                    "\'" + it + "\' is a directory.");
             }
             else if (ec)
             {
                 tasks.report_error_lockbased(error_entry(
                     std::make_error_code(std::errc::no_such_file_or_directory),
                     "opening \'" + it + "\' as a file list"));
-                logger::ins().write(log_level::error,
-                                    "\'" + it + "\' does not exist.");
             }
             else
             {
@@ -349,9 +343,6 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
                     tasks.report_error_lockbased(error_entry(
                         std::make_error_code(std::errc::permission_denied),
                         "opening file list \'" + it + "\'"));
-                    logger::ins().write(log_level::error,
-                                        "failed to read \'" + it +
-                                            "\' as a file list.");
                 }
                 else // Add a listscanner reads ifstream
                     tasks.add_task(std::make_unique<listscanner>(
@@ -360,8 +351,10 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         }
     }
 
+    // Headline
+    os << "# tsubaki checksum result" << '\n';
+
     // Prescan and test
-#if defined(TSUBAKI_BETA)
     if (auto prescan_entry = cmdline.entry(cmdline_entry::prescan);
         prescan_entry.repetition)
     {
@@ -377,8 +370,7 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
 
         logger::ins().write(log_level::info,
                             std::to_string(cache.size()) + " files in total.");
-        if (!prescan_entry.content.empty() &&
-            prescan_entry.content.at(0) == "test")
+        if (prescan_entry.content.at(0) == "test")
         {
             logger::ins().write(
                 log_level::info,
@@ -395,7 +387,6 @@ int sum_main(argparser::ap_instance &cmdline, std::istream &is,
         tasks.add_task(std::make_unique<token_pool>(std::move(cache)));
     }
     logger::ins().write(log_level::info, "Calculating...");
-#endif
 
     // Run work
     work_result result =

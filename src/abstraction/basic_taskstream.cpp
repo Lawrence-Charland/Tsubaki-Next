@@ -72,9 +72,8 @@ void basic_taskstream::report_error_lockbased(const error_entry &error)
 void basic_taskstream::report_error_lockfree(const error_entry &error)
 {
     errors.push_back(error);
-    if (print_error)
-        logger::ins().write(log_level::error,
-                            (std::ostringstream() << error).str());
+    logger::ins().write(log_level::error,
+                        (std::ostringstream() << error).str());
 }
 
 std::vector<error_entry> basic_taskstream::take_errors()

@@ -207,7 +207,6 @@ ap_instance def_args()
                 }
             ),
             #endif
-            #if defined (TSUBAKI_BETA)
             ap_entry(
                 cmdline_entry::prescan,
                 ap_type::flag,
@@ -219,7 +218,6 @@ ap_instance def_args()
                     {ap_defkey::max_repetition,"1"},
                 }
             ),
-            #endif
             ap_entry(
                 cmdline_entry::excludes,
                 ap_type::option,

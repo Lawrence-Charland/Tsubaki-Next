@@ -161,6 +161,11 @@ TEST_F(general_test, error_paths)
     EXPECT_TRUE(tsubakit::report_matches(
                     r_missing, 1, {{"Errors", "1"}, {"Failed", "0"}}))
         << "a missing path: Errors 1, Failed 0, exit 1 | " << r_missing;
+
+    const auto r_test = test.sum(
+        {"sha256", tsubakit::pstr(root) + "/does-not-exist", "--test"});
+    EXPECT_TRUE(r_test.rc == 1)
+        << "--test reports a scan error with exit 1 | " << r_test;
 }
 
 TEST_F(general_test, algorithms_and_streams)

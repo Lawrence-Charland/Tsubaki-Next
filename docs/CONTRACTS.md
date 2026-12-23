@@ -8,7 +8,8 @@ checksum-file and result-stream formats, the report and comparison blocks, the
 diagnostic output and the exit statuses; the module ABI is in
 [PROVIDER-ABI.md](PROVIDER-ABI.md). Together they are the contract.
 [USAGE.md](USAGE.md) explains the same behaviour from the user's side and is not
-part of it; where it disagrees with this document, this document wins.
+part of it; where it disagrees with this document, this document wins, except
+for option usage, which follows USAGE.
 
 Every item here holds through 3.x: names are not renamed or removed, formats are
 not changed, and no meaning is reassigned. Additions are allowed. 4.x is not
@@ -19,6 +20,12 @@ is the nearest tag that commit carries or inherits, and where that differs from
 `CMakeLists.txt` the tag wins. The contract has force only on `main` at a 3.x
 tag: what `dev` carries binds nothing, and no contract written before 3.0.0
 binds anything.
+
+The baseline version of a version is defined thus: the baseline of 3.x.y
+(y > 0) is 3.x.0, and the baseline of 3.x.0 is 3.0.0. A version promises all
+commands of `tsubaki` at its baseline version; so the whole 3.x series promises
+3.0.0, and 3.x.1 and later also promise 3.x.0. 3.x.0 itself promises only
+3.0.0, though it serves as the baseline for 3.x.1 and later.
 
 A build configured with `TSUBAKI_BETA` is outside the contract, with one
 exception — the first line of `--version` always contains the word `beta`.
@@ -44,10 +51,12 @@ build's other output and accepted inputs are not promised.
 The four subcommand names are the contract: `sum`, `verify`, `cmp` and `algo`
 keep their spelling, and a later subcommand may be added beside them.
 
-The options of 3.2.0 are contract too: none is removed and none changes how it
-is parsed; a later release only adds beside them. The set is exactly the words
-that start with `-` in `tsubaki --restrict --completions` as 3.2.0 prints it on
-the platform at hand.
+The options of the baseline version are contract too: none is removed and
+none changes how it is parsed; a later release only adds beside them. The set
+is exactly the words that start with `-` in `tsubaki --restrict --completions`
+as that version prints it on the platform at hand. That baseline fixes option
+names and parsing only; how each option is used is described in
+[USAGE.md](USAGE.md) and follows that document.
 
 `--help` (`-h`), `--version` (`-V`), `--algorithm` (`-a`) and `--completions`
 (`-C`) do not need a subcommand. `__complete` is a hidden subcommand used by

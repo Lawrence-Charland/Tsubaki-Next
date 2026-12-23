@@ -16,6 +16,7 @@ in the [README](../README.md).
   - [Global options](#global-options)
   - [sum options](#sum-options)
   - [verify options](#verify-options)
+  - [Pre-scan and test](#pre-scan-and-test)
   - [cmp options](#cmp-options)
   - [Argument parsing](#argument-parsing)
   - [Keyed hashes](#keyed-hashes)
@@ -42,10 +43,11 @@ tsubaki - calculate, verify and compare checksums of files and directory trees.
 
 ```
 tsubaki sum [-v] [-t<n>] [-k<key> | -K<file> [-T]] [-o<file>] [--crlf]
-            [-e<path>]... [-l<file>]... [-s] [-f] [-r<arg>]...
-            [--restrict] [--provider=<path>]... <algorithm> <file|dir>...
+            [--prescan | --test] [-e<path>]... [-l<file>]... [-s] [-f]
+            [-r<arg>]... [--restrict] [--provider=<path>]...
+            <algorithm> <file|dir>...
 tsubaki verify [-v] [-t<n>] [-k<key> | -K<file> [-T]] [-o<file>]
-               [-u<algo>] [--show-cmd] [--restrict]
+               [-u<algo>] [--show-cmd] [--prescan | --test] [--restrict]
                [--provider=<path>]... <checksum-file|->
 tsubaki cmp [-c] [-o<file>] [--restrict] [--provider=<path>]...
             <left-list> <right-list>
@@ -129,20 +131,62 @@ architecture, and the libc and standard library the build links against;
 | `-s`, `--follow-symlinks`, `--allow-symlinks` | follow symbolic links to directories                                                                                           |
 | `-f`, `--force-rescan`                        | recompute checksums already listed in the input                                                                                |
 | `-r<arg>`, `--record=<arg>`                   | record an argument in the manifest (repeatable); see [sum](#sum)                                                               |
+| `--prescan`                                   | scan every input before hashing                                                                                                |
+| `--test`                                      | stop after the scan without hashing; see [Pre-scan and test](#pre-scan-and-test)                                               |
 
 ### verify options
 
 `verify` accepts `-v`, `-t`, `-k`, `-K`, `-T` (`--text`) and `-o` with the same
 meanings as [sum options](#sum-options), plus:
 
-| Option                          | Meaning                                                              |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `-u<algo>`, `--use-algo=<algo>` | verify with `<algo>` instead of the `Algorithm:` header              |
-| `--show-cmd`                    | print the internal `sum` command line on stderr; troubleshooting aid |
+| Option                          | Meaning                                                                           |
+| ------------------------------- | ----------------------------------------------------------------------------------|
+| `-u<algo>`, `--use-algo=<algo>` | verify with `<algo>` instead of the `Algorithm:` header                           |
+| `--show-cmd`                    | print the internal `sum` command line on stderr; troubleshooting aid              |
+| `--prescan`                     | scan every input before hashing                                                   |
+| `--test`                        | stop after the scan without hashing; see [Pre-scan and test](#pre-scan-and-test)  |
 
 It takes no algorithm or file positional, and rejects `-e`, `-l`, `-s`, `-f`
 and `-r` with exit status 64: the paths, the algorithm when `-u` is absent and
 the unconditional rescan all come from the checksum file.
+
+### Pre-scan and test
+
+`sum` and `verify` accept one flag with two spellings, `--prescan` and `--test`.
+`verify` forwards the spelling it was given to the internal `sum` run.
+
+`--prescan` reads every input — direct files, directory walks and `-l` listings
+— into memory before the first checksum is calculated. For a run that finishes,
+the result is the same as without it: the same checksum lines and kept lines,
+the same error entries in the report block, and the same exit status. Only the
+order of lines may differ, and that order is not fixed anyway. Knowing the
+total up front (`N files in total.`) and draining a queue once hashing starts
+comes at the cost of a slower start and memory proportional to the number of
+entries.
+
+```sh
+tsubaki sum sha256 . --prescan
+```
+
+`--test` performs the same pre-scan and every other step a normal run performs
+before hashing — argument, key and thread checks, opening `-o`, reading lists
+and walking directories — and then stops without hashing. Errors those steps
+report still fail the run with their usual exit status: an unopenable `-o`
+still exits `73`, and a recorded scan error exits `1` instead of `0`. It is a
+dry run of everything except calculation; it never exits `2`, since nothing is
+hashed. The output file is still opened, the result-stream header is written,
+and `# Kept:` lines from a list are still written while the list is read, but
+no checksum lines and no report block follow.
+
+```sh
+tsubaki sum sha256 . --test
+tsubaki verify sums.txt --test
+```
+
+The progress messages on stderr (`Pre-scanning...`, `N files in total.`,
+`Calculating...`) are diagnostics and their wording is not fixed. With
+`--prescan` or `--test`, a `Ctrl-C` during the scan phase exits `250` at once;
+the graceful interrupted-run behavior applies once hashing starts.
 
 ### cmp options
 
@@ -488,6 +532,12 @@ so rely on the exit status and the error messages on stdout rather than the text
 `DPF Error:` lines and the result-stream blocks are the exceptions, see
 [Dynamic algorithms](#dynamic-algorithms).
 
+Errors recorded by the task streams — a missing path, an unopenable list, a
+failed scan or checksum — are also written to stderr as logger messages when
+they occur, as well as appearing in the report block at the end. The
+`--output` summary still leaves out the per-entry error block on stderr, but
+those immediate messages were already printed as they happened.
+
 Lines appear in completion order, not input order, so with more than one worker
 the order changes between runs. A path is printed as its scanner produced it:
 `./name` for entries found under `.`, as written for a list entry. Files that
@@ -652,7 +702,7 @@ The codes are fixed in [CONTRACTS.md](CONTRACTS.md#exit-status):
 - `70` — start-up failure.
 - `73` — write failure.
 - `130` — interrupted.
-- `250` — aborted.
+- `250` — aborted, after five `Ctrl-C` presses or during the pre-scan phase.
 - `255` — unexpected exception.
 
 `--help` and `--version` exit 0. An interrupted run exits 130 even when nothing
@@ -684,6 +734,10 @@ The first `Ctrl-C` stops the run.
 Pressing `Ctrl-C` five times gives up altogether: the handler writes a fixed
 message to stderr and calls `_Exit(250)` on the spot. Nothing is flushed after
 that, so the output can end without its report block and the counters are lost.
+
+With `--prescan` or `--test`, a `Ctrl-C` during the pre-scan phase aborts
+immediately with `250`, before the graceful handling above takes over; that
+handling applies once hashing has started.
 
 This makes an interrupted run resumable. Feed the output file back as a `-l`
 input: lines that already carry a checksum are kept unchanged, and the `<NONE>`

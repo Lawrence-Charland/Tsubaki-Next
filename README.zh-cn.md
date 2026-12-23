@@ -278,9 +278,10 @@ GitHub Actions，构建和测试都会跑一遍；macOS 例外，只在每周定
   `Changed`/`Unsure`，有差异就退 2；旧版只能重算一遍再用 `cmp` 比两份清单。后者
   说明单个算法的摘要长度和密钥规则。另有 `-V` 版本号与 `-C` 选项词表。
 
-- 去重模式不再单列；按大小过滤、`--focus`、`--plain-list`、`--test` 预演、
-  `--balance` 排序、`--buffer-size`/`--max-buffer-size` 和 `stdin-plain-list`
-  都没有保留；纯路径列表要写成 `<NONE> <路径>`，给 `-` 或放进 `-l` 的文件。
+- 去重模式不再单列；按大小过滤、`--focus`、`--plain-list`、`--balance` 排序、
+  `--buffer-size`/`--max-buffer-size` 和 `stdin-plain-list` 都没有保留；纯路径
+  列表要写成 `<NONE> <路径>`，给 `-` 或放进 `-l` 的文件。旧版的预扫描与
+  `--test` 预演回来了，现在是 `--prescan` 和 `--test`（见[用法](docs/USAGE.zh-cn.md#预扫描与预演)）。
   多线程改为默认用硬件并发数，旧版只在总大小超过 1 GiB 时才开，默认还是单线程。
 
 - 旧版 `sum` 的命令行多半不用改：`sum <算法> <路径>` 的顺序没变，`--exclude`、

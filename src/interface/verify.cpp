@@ -164,11 +164,9 @@ int verify_main(argparser::ap_instance &cmdline, std::istream &is,
         sum_cmd.push_back("-v");
     if (cmdline.entry(cmdline_entry::text).repetition)
         sum_cmd.push_back("--text");
-#if defined(TSUBAKI_BETA)
     if (auto prescan_entry = cmdline.entry(cmdline_entry::prescan);
         prescan_entry.repetition)
         sum_cmd.push_back("--" + prescan_entry.content.at(0));
-#endif
     sum_cmd.push_back("--force-rescan");
 
     const auto &manifest_args = manifest.at(arg_key);

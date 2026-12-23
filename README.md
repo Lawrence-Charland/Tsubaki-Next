@@ -337,11 +337,13 @@ A feature comparison:
   rules. `-V` prints the version and `-C` an option word list.
 
 - There is no separate deduplication mode; size filtering, `--focus`,
-  `--plain-list`, `--test` dry runs, `--balance` sorting,
-  `--buffer-size`/`--max-buffer-size` and `stdin-plain-list` are gone; a plain
-  path list must be written as `<NONE> <path>`, given to `-` or placed in a
-  file passed to `-l`. Threads now default to the hardware concurrency; the
-  original only started them above 1 GiB total and defaulted to one.
+  `--plain-list`, `--balance` sorting, `--buffer-size`/`--max-buffer-size` and
+  `stdin-plain-list` are gone; a plain path list must be written as
+  `<NONE> <path>`, given to `-` or placed in a file passed to `-l`. The old
+  pre-scan and `--test` dry run return as `--prescan` and `--test` (see
+  [USAGE](docs/USAGE.md#pre-scan-and-test)). Threads now default to the
+  hardware concurrency; the original only started them above 1 GiB total and
+  defaulted to one.
 
 - Most old `sum` command lines still work: the order of
   `sum <algorithm> <paths>` is unchanged, and `--exclude`, `-v`,

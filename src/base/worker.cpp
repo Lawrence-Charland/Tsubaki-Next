@@ -288,7 +288,6 @@ work_result work_manager::run(unsigned thread_count)
     }
     workers.reserve(thread_count);
     auto steady_start = std::chrono::steady_clock::now();
-    os << "# tsubaki checksum result" << '\n';
     for (unsigned i = 0; i < thread_count; ++i)
         workers.emplace_back(&work_manager::worker, this, result.verify,
                              // A lucky dog to rend the progress

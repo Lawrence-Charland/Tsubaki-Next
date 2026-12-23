@@ -58,6 +58,8 @@ Options (sum, verify):
   -K<file>, --key-file=<file> key file, "-" for stdin
   -T, --text                  read a key file as text: CRLF to LF, trim endings
   -o<file>, --output=<file>   output file, "-" for stdout (the default)
+  --prescan                   scan all inputs before hashing
+  --test                      run the scan, then stop without hashing
 
 Options (sum only):
   -e<path>, --exclude=<path>  exclude a path (repeatable)

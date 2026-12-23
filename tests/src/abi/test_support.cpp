@@ -3,7 +3,6 @@
 // Assisted by DeepSeek.
 
 #include "test_abi.hpp"
-#include "test_harness.hpp"
 #include "test_utilities.hpp"
 
 #include <cstdlib>
@@ -26,14 +25,13 @@ bool dpf_error_matches(const std::string &err, std::errc code,
                        const std::string &why)
 {
     const std::error_code ec = std::make_error_code(code);
-    const std::string prefix = "DPF Error:  Value: " +
-                               std::to_string(ec.value()) +
-                               ", Message: " + ec.message() +
-                               ", Operation: loading ";
-    return tsubakit::split_lines(err).size() == 1 &&
+    const std::string prefix =
+        "DPF Error:  Value: " + std::to_string(ec.value()) +
+        ", Message: " + ec.message() + ", Operation: loading ";
+    return tsubakit::split_lines(err).size() >= 1 &&
            tsubakit::starts_with(err, prefix) &&
            tsubakit::contains(err, tsubakit::pstr(module)) &&
-           tsubakit::contains(err, why) && tsubakit::ends_with(err, "\n");
+           tsubakit::contains(err, why);
 }
 
 std::filesystem::path staging(const std::filesystem::path &root,

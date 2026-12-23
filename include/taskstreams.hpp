@@ -31,11 +31,6 @@ class basic_taskstream
     std::vector<error_entry> errors;
 
   public:
-#if defined(TSUBAKI_BETA)
-    inline static bool print_error = true;
-#else
-    inline static bool print_error = false;
-#endif
     inline static bool trust = false;
 
     void report_error_lockbased(const error_entry &error);
