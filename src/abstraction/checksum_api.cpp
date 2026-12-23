@@ -210,8 +210,8 @@ checksum_result checksum_api::calc(const std::filesystem::path &target,
     }
     if (pro->sym.implement == nullptr)
         return std::make_error_code(std::errc::operation_not_supported);
-    auto result =
-        pro->sym.implement(from_fs_path(target).c_str(), key.c_str(), key.size());
+    auto result = pro->sym.implement(from_fs_path(target).c_str(), key.c_str(),
+                                     key.size());
     auto ec = std::make_error_code(static_cast<std::errc>(result.errcode));
     if (ec)
         return ec;

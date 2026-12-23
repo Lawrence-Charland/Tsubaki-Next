@@ -19,10 +19,10 @@ const char *tsubaki_take_args(tsubaki_pass_content *, size_t) noexcept
     return "bad combination";
 }
 
-tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                              const char *, size_t) noexcept
+tsubaki_checksum_result tsubaki_checksum_file(const char *path, const char *,
+                                              size_t) noexcept
 {
     return tsubaki_test::fixed_digest(path, "0000abc6");
 }
 }
-}
+} // namespace tsubaki

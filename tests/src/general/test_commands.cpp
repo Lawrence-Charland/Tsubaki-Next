@@ -55,10 +55,9 @@ TEST_F(general_test, key_lengths)
         test.sum({"blake2b512_mac", "-k", repeat("a", 64), binary});
     const auto r65b =
         test.sum({"blake2b512_mac", "-k", repeat("a", 65), binary});
-    EXPECT_TRUE(
-        r32s.rc == 0 && tsubakit::count_results(r32s.out) == 1 &&
-        r33s.rc == 64 && tsubakit::count_results(r33s.out) == 0 &&
-        r64b.rc == 0 && r65b.rc == 64)
+    EXPECT_TRUE(r32s.rc == 0 && tsubakit::count_results(r32s.out) == 1 &&
+                r33s.rc == 64 && tsubakit::count_results(r33s.out) == 0 &&
+                r64b.rc == 0 && r65b.rc == 64)
         << "BLAKE2 key limits: 32/64 bytes pass, 33/65 bytes exit 64";
 #endif
 }
@@ -95,8 +94,7 @@ TEST_F(general_test, key_files)
         test.sum({"hmac_sha256", file_a, "-K", "-"}, stdin_key);
     const auto want = tsubakit::result_lines(r_want.out);
     const auto want_crlf = tsubakit::result_lines(r_want_crlf.out);
-    EXPECT_TRUE(!want.empty() && !want_crlf.empty() &&
-                want != want_crlf &&
+    EXPECT_TRUE(!want.empty() && !want_crlf.empty() && want != want_crlf &&
                 tsubakit::result_lines(r_file.out) == want &&
                 tsubakit::result_lines(r_crlf.out) == want_crlf &&
                 tsubakit::result_lines(r_sticky.out) == want &&
@@ -120,13 +118,12 @@ TEST_F(general_test, key_files)
         << "key file error paths: missing/empty/directory 66, -k with -K 64, "
            "too long 64, a plain digest ignores it | "
         << "missing=" << r_missing.rc << " empty=" << r_empty.rc
-        << " dir=" << r_dir.rc << " both=" << r_both.rc
-        << " long=" << r_long.rc << " plain=" << r_plain.rc;
+        << " dir=" << r_dir.rc << " both=" << r_both.rc << " long=" << r_long.rc
+        << " plain=" << r_plain.rc;
 
     const auto result =
         test.sum({"hmac_sha256", file_a, "-K", "-", "-"}, stdin_key);
-    EXPECT_TRUE(result.rc == 64 &&
-                tsubakit::result_lines(result.out).empty())
+    EXPECT_TRUE(result.rc == 64 && tsubakit::result_lines(result.out).empty())
         << "stdin may be named once only: -K - with a - input exits 64, no "
            "result lines | "
         << result;

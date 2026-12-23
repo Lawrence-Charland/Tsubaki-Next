@@ -47,29 +47,27 @@ namespace tsubakit::general
 TEST_F(manifest_test, line_format)
 {
     auto result = test.verify({marked, "-o", "-"});
-    EXPECT_TRUE(tsubakit::report_matches(
-                    result, 0, {{"Changed", "0"}, {"Failed", "0"}}) &&
-                tsubakit::contains(result.out, text_digest + "  " +
-                                                     tsubakit::pstr(target) +
-                                                     "\n"))
+    EXPECT_TRUE(
+        tsubakit::report_matches(result, 0,
+                                 {{"Changed", "0"}, {"Failed", "0"}}) &&
+        tsubakit::contains(result.out,
+                           text_digest + "  " + tsubakit::pstr(target) + "\n"))
         << "the binary marker of sha256sum --binary is not part of the path | "
         << result;
 
     result = test.cmp({marked, plain, "-o", "-"});
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::contains(result.out,
-                                   "[=] " + tsubakit::pstr(target) + "\n"))
-        << "a marked line and a two-space line name the same file | "
-        << result;
+    EXPECT_TRUE(
+        result.rc == 0 &&
+        tsubakit::contains(result.out, "[=] " + tsubakit::pstr(target) + "\n"))
+        << "a marked line and a two-space line name the same file | " << result;
 
     const auto manifest = fx / "sep.txt";
     test.sum({"sha256", target, "-o", manifest});
     const std::string line = text_digest + "  " + tsubakit::pstr(target);
     const auto r_refeed = test.sum({"sha256", "-l", manifest, "-f", "-o", "-"});
-    EXPECT_TRUE(tsubakit::contains(read_text(manifest), line) &&
-                r_refeed.rc == 0 &&
-                tsubakit::result_lines(r_refeed.out) ==
-                    std::vector<std::string>{line})
+    EXPECT_TRUE(
+        tsubakit::contains(read_text(manifest), line) && r_refeed.rc == 0 &&
+        tsubakit::result_lines(r_refeed.out) == std::vector<std::string>{line})
         << "sum writes two spaces after the checksum, and the line reads back "
            "unchanged | "
         << r_refeed;
@@ -87,10 +85,10 @@ TEST_F(manifest_test, line_format)
         const auto spaced = fx / ("space-" + label + ".txt");
         tsubakit::write(spaced, "# Algorithm: sha256\n" + text + "\n");
         const auto r = test.verify({spaced, "-o", "-"});
-        if (!tsubakit::report_matches(
-                r, 0, {{"Failed", "0"}, {"Changed", "0"}}))
-            broken += (broken.empty() ? "" : "; ") + label + ": rc=" +
-                      std::to_string(r.rc) + " err=" + r.err;
+        if (!tsubakit::report_matches(r, 0,
+                                      {{"Failed", "0"}, {"Changed", "0"}}))
+            broken += (broken.empty() ? "" : "; ") + label +
+                      ": rc=" + std::to_string(r.rc) + " err=" + r.err;
     }
     EXPECT_TRUE(broken.empty())
         << "one space, two spaces and a tab separate the fields; one space "
@@ -203,23 +201,20 @@ TEST_F(manifest_test, whitespace_names)
     const auto r_spaced = test.sum({"sha256", " lead.txt", "trail.txt ",
                                     "car\rret", "-o", spaced_manifest},
                                    in_spaced);
-    const auto want_spaced =
-        sorted({tsubakit::digest_bytes("l\n") + "   lead.txt",
-                tsubakit::digest_bytes("t\n") + "  trail.txt ",
-                std::string("\\") + tsubakit::digest_bytes("c\n") +
-                    "  car\\rret"});
+    const auto want_spaced = sorted(
+        {tsubakit::digest_bytes("l\n") + "   lead.txt",
+         tsubakit::digest_bytes("t\n") + "  trail.txt ",
+         std::string("\\") + tsubakit::digest_bytes("c\n") + "  car\\rret"});
     const auto got_spaced = sorted(body_lines(read_text(spaced_manifest)));
-    const auto r_spaced_refeed = test.sum(
-        {"sha256", "-l", spaced_manifest, "-f", "-o", "-"}, in_spaced);
+    const auto r_spaced_refeed =
+        test.sum({"sha256", "-l", spaced_manifest, "-f", "-o", "-"}, in_spaced);
     const auto got_spaced_refeed = sorted(body_lines(r_spaced_refeed.out));
     const auto r_spaced_verify =
         test.verify({spaced_manifest, "-o", "-"}, in_spaced);
     EXPECT_TRUE(r_spaced.rc == 0 && got_spaced == want_spaced &&
-                r_spaced_refeed.rc == 0 &&
-                got_spaced_refeed == want_spaced &&
-                tsubakit::report_matches(
-                    r_spaced_verify, 0,
-                    {{"Failed", "0"}, {"Changed", "0"}}))
+                r_spaced_refeed.rc == 0 && got_spaced_refeed == want_spaced &&
+                tsubakit::report_matches(r_spaced_verify, 0,
+                                         {{"Failed", "0"}, {"Changed", "0"}}))
         << "leading and trailing spaces in a name are part of the path, and a "
            "carriage return is escaped | "
         << r_spaced_verify;
@@ -236,10 +231,10 @@ TEST_F(manifest_test, whitespace_names)
     run_options in_fx2;
     in_fx2.cwd = fx;
     const auto r_star_only = test.verify({star_only, "-o", "-"}, in_fx2);
-    EXPECT_TRUE(tsubakit::report_matches(
-                    r_lead, 0, {{"Hashed", "1"}, {"Failed", "0"}}) &&
-                tsubakit::report_matches(
-                    r_star_only, 0, {{"Hashed", "1"}, {"Failed", "0"}}))
+    EXPECT_TRUE(tsubakit::report_matches(r_lead, 0,
+                                         {{"Hashed", "1"}, {"Failed", "0"}}) &&
+                tsubakit::report_matches(r_star_only, 0,
+                                         {{"Hashed", "1"}, {"Failed", "0"}}))
         << "an extra space stays in the name, and a lone * after one space is "
            "a name | "
         << r_lead << " | " << r_star_only;

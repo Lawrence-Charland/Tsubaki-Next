@@ -23,8 +23,7 @@ std::string field(const std::string &text, const std::string &name)
     return {};
 }
 
-std::vector<std::string> result_lines(const std::string &text,
-                                      size_t width)
+std::vector<std::string> result_lines(const std::string &text, size_t width)
 {
     std::vector<std::string> found;
     for (const auto &line : split_lines(text))

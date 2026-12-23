@@ -81,8 +81,7 @@ TEST_F(general_test, compare)
     EXPECT_TRUE(result.rc == 1 && count_of(result.out, "[E] Value:") == 2 &&
                 errors_at != std::string::npos &&
                 tsubakit::contains(result.out, "[=] Matched:") &&
-                !tsubakit::contains(result.out.substr(0, errors_at),
-                                    "/u/none"))
+                !tsubakit::contains(result.out.substr(0, errors_at), "/u/none"))
         << "an entry without a checksum is an error and is left out | "
         << result;
 
@@ -91,8 +90,7 @@ TEST_F(general_test, compare)
     tsubakit::write(dup_left, same + " /u/same\n" + same + " /u/same\n");
     tsubakit::write(dup_right, same + " /u/same\n");
     result = test.cmp({dup_left, dup_right, "-o", "-"});
-    EXPECT_TRUE(result.rc == 0 &&
-                count_of(result.out, "[=] /u/same") == 1 &&
+    EXPECT_TRUE(result.rc == 0 && count_of(result.out, "[=] /u/same") == 1 &&
                 !tsubakit::contains(result.out, "[U][L]/u/same"))
         << "a repeated line is compared once and is not reported twice | "
         << result;

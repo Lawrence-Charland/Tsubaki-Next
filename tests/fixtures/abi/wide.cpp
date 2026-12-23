@@ -20,4 +20,4 @@ tsubaki_checksum_result tsubaki_checksum_file(const char *, const char *,
     return result;
 }
 }
-}
+} // namespace tsubaki

@@ -341,13 +341,11 @@ TEST_P(differential_test, matches_reference)
     {
         std::string want_why;
         const auto want = reference(*test, algo, samples[i], want_why);
-        ASSERT_FALSE(want.empty())
-            << "size " << sizes[i] << ": " << want_why;
+        ASSERT_FALSE(want.empty()) << "size " << sizes[i] << ": " << want_why;
         std::string got_why;
         const auto got = tsubaki_digest(*test, algo, tsubakit::pstr(samples[i]),
                                         key_file, std::nullopt, got_why);
-        ASSERT_FALSE(got.empty())
-            << "size " << sizes[i] << ": " << got_why;
+        ASSERT_FALSE(got.empty()) << "size " << sizes[i] << ": " << got_why;
         EXPECT_EQ(got, want) << "size " << sizes[i];
         if (got == want)
             ++matched;
@@ -371,8 +369,7 @@ TEST_P(differential_test, matches_reference)
 #endif
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    algorithms, differential_test, ::testing::ValuesIn(algorithms),
-    [](const ::testing::TestParamInfo<algorithm> &info) {
-        return std::string(info.param.name);
-    });
+INSTANTIATE_TEST_SUITE_P(algorithms, differential_test,
+                         ::testing::ValuesIn(algorithms),
+                         [](const ::testing::TestParamInfo<algorithm> &info)
+                         { return std::string(info.param.name); });

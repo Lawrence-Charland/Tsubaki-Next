@@ -35,8 +35,7 @@ TEST_F(general_test, basic_checksums)
         got.push_back(checksum + "\n" + path);
     }
     std::vector<std::string> want;
-    for (const auto &entry :
-         std::filesystem::recursive_directory_iterator(fx))
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(fx))
     {
         if (!entry.is_regular_file())
             continue;
@@ -65,9 +64,9 @@ TEST_F(general_test, exclude_semantics)
     tsubakit::write(fx / "b" / "in_b.txt", "1\n");
     tsubakit::write(fx / "bc" / "in_bc.txt", "2\n");
     const auto result = test.sum({"sha256", fx, "-e", fx / "b"});
-    EXPECT_TRUE(result.rc == 0 && tsubakit::count_results(result.out) == 1 &&
-                tsubakit::contains(result.out,
-                                   tsubakit::pstr(fx / "bc" / "in_bc.txt")))
+    EXPECT_TRUE(
+        result.rc == 0 && tsubakit::count_results(result.out) == 1 &&
+        tsubakit::contains(result.out, tsubakit::pstr(fx / "bc" / "in_bc.txt")))
         << "-e /a/b does not also exclude /a/bc | " << result
         << " lines=" << tsubakit::count_results(result.out);
 }
@@ -81,9 +80,9 @@ TEST_F(general_test, list_round_trips)
     tsubakit::write(keep, tsubakit::digest(file_a) + " " +
                               tsubakit::pstr(file_a) + "\n");
     auto result = test.sum({"sha256", "-l", keep});
-    EXPECT_TRUE(tsubakit::report_matches(result, 0, {{"Processed", "0"}}) &&
-                tsubakit::contains(result.out,
-                                   "# Kept: " + tsubakit::pstr(file_a)))
+    EXPECT_TRUE(
+        tsubakit::report_matches(result, 0, {{"Processed", "0"}}) &&
+        tsubakit::contains(result.out, "# Kept: " + tsubakit::pstr(file_a)))
         << "<checksum> <path> line only prints # Kept: and stays out of the "
            "counts | "
         << result;
@@ -101,9 +100,9 @@ TEST_F(general_test, list_round_trips)
     {
         if (i == 50)
             text += kept_line + "\n";
-        const auto f = tsubakit::write(
-            bulk / ("f" + std::to_string(i) + ".txt"),
-            "r" + std::to_string(i) + "\n");
+        const auto f =
+            tsubakit::write(bulk / ("f" + std::to_string(i) + ".txt"),
+                            "r" + std::to_string(i) + "\n");
         text += "<NONE> " + tsubakit::pstr(f) + "\n";
     }
     const auto adjacent_list = root / "adjacent.list";
@@ -158,8 +157,8 @@ TEST_F(general_test, error_paths)
 
     const auto r_missing =
         test.sum({"sha256", tsubakit::pstr(root) + "/does-not-exist"});
-    EXPECT_TRUE(tsubakit::report_matches(
-                    r_missing, 1, {{"Errors", "1"}, {"Failed", "0"}}))
+    EXPECT_TRUE(tsubakit::report_matches(r_missing, 1,
+                                         {{"Errors", "1"}, {"Failed", "0"}}))
         << "a missing path: Errors 1, Failed 0, exit 1 | " << r_missing;
 
     const auto r_test = test.sum(
@@ -214,16 +213,16 @@ TEST_F(general_test, paths_and_report)
             tsubakit::starts_with(line, "<NONE> "))
             continue;
         const auto [head, tail] = head_tail(line);
-        const bool hex = head.size() == 64 &&
-                         head.find_first_not_of("0123456789abcdef") ==
-                             std::string::npos;
+        const bool hex =
+            head.size() == 64 &&
+            head.find_first_not_of("0123456789abcdef") == std::string::npos;
         if (hex && !tail.empty() && line.size() > 64 && line[64] == ' ')
             continue;
         stray.push_back(line);
     }
-    EXPECT_TRUE(tsubakit::report_matches(result, 0,
-                                         {{"Algorithm", "sha256"}}) &&
-                stray.empty())
+    EXPECT_TRUE(
+        tsubakit::report_matches(result, 0, {{"Algorithm", "sha256"}}) &&
+        stray.empty())
         << "the report block starts with # and carries the right Algorithm | "
         << "unexpected lines: " << (stray.empty() ? "" : stray.front());
 }

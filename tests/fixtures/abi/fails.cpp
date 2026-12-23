@@ -10,8 +10,8 @@ extern "C"
 const int tsubaki_abi_version = TSUBAKI_ABI_VERSION;
 const char *const tsubaki_provider_name = "fails";
 
-tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                              const char *, size_t) noexcept
+tsubaki_checksum_result tsubaki_checksum_file(const char *path, const char *,
+                                              size_t) noexcept
 {
     auto result = tsubaki_test::open_checksum(path);
     if (result.errcode != 0)
@@ -25,4 +25,4 @@ tsubaki_checksum_result tsubaki_checksum_file(const char *path,
     return result;
 }
 }
-}
+} // namespace tsubaki

@@ -18,7 +18,8 @@
 #include <utility>
 #include <vector>
 
-// Fixture at global scope so the suite name GoogleTest reports is `general_test`.
+// Fixture at global scope so the suite name GoogleTest reports is
+// `general_test`.
 class general_test : public ::testing::Test
 {
   protected:

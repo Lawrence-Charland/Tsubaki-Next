@@ -13,10 +13,10 @@ const char *const tsubaki_algo_info =
     "Digest:     8 hex\nKey:        none\nOrigin:     "
     "https://example.org/x";
 
-tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                              const char *, size_t) noexcept
+tsubaki_checksum_result tsubaki_checksum_file(const char *path, const char *,
+                                              size_t) noexcept
 {
     return tsubaki_test::fixed_digest(path, "0000abce");
 }
 }
-}
+} // namespace tsubaki

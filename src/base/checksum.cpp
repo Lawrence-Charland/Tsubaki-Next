@@ -201,7 +201,6 @@ checksum_result checksum_file(const std::filesystem::path &path, algorithm algo,
     if (EVP_DigestInit_ex(ctx.get(), md, nullptr) != 1)
         return crypto_failure();
 
-    
     const std::error_code pumped =
         stream_file(path,
                     [&ctx, &signal](const unsigned char *data, size_t len)

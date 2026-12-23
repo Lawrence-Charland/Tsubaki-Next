@@ -23,11 +23,11 @@ TEST_F(abi_test, digest_crossing)
     run_options with_env;
     with_env.env = env_for({staged});
     auto result = test.sum({"fails", good, bad}, with_env);
-    EXPECT_TRUE(tsubakit::report_matches(
-                    result, 1, {{"Failed", "1"}, {"Hashed", "1"}}) &&
-                tsubakit::contains(result.out, "<NONE>  " +
-                                                   tsubakit::pstr(bad)) &&
-                tsubakit::contains(result.out, "Permission denied"))
+    EXPECT_TRUE(
+        tsubakit::report_matches(result, 1,
+                                 {{"Failed", "1"}, {"Hashed", "1"}}) &&
+        tsubakit::contains(result.out, "<NONE>  " + tsubakit::pstr(bad)) &&
+        tsubakit::contains(result.out, "Permission denied"))
         << "a non-zero errcode fails that file and only that file | " << result;
 
     const auto file = tsubakit::write(root / "nul.txt", "hello\n");
@@ -77,13 +77,12 @@ TEST_F(abi_test, one_scan)
     run_options with_env;
     with_env.env = env_for({staged});
     const auto result = test.sum({"sha256", file}, with_env);
-    EXPECT_TRUE(
-        result.rc == 0 &&
-        dpf_error_matches(result.err, std::errc::file_exists,
-                          staged / module_file("shadow"),
-                          "claims the built-in name") &&
-        tsubakit::contains(result.err, "sha256") &&
-        tsubakit::contains(result.out, " " + tsubakit::pstr(file)))
+    EXPECT_TRUE(result.rc == 0 &&
+                dpf_error_matches(result.err, std::errc::file_exists,
+                                  staged / module_file("shadow"),
+                                  "claims the built-in name") &&
+                tsubakit::contains(result.err, "sha256") &&
+                tsubakit::contains(result.out, " " + tsubakit::pstr(file)))
         << "a module claiming a built-in name is refused by sum | " << result;
 }
 } // namespace tsubakit::abi

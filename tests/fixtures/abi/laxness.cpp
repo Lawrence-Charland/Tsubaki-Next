@@ -16,10 +16,10 @@ bool tsubaki_check_key(const char *, size_t length) noexcept
     return length == 0;
 }
 
-tsubaki_checksum_result tsubaki_checksum_file(const char *path,
-                                              const char *, size_t length) noexcept
+tsubaki_checksum_result tsubaki_checksum_file(const char *path, const char *,
+                                              size_t length) noexcept
 {
     return tsubaki_test::key_length_digest(path, "0000abc2", length);
 }
 }
-}
+} // namespace tsubaki

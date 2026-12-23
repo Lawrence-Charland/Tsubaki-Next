@@ -77,8 +77,7 @@ TEST_F(abi_test, key_switch)
     result = test.sum({"laxness", file, "-k", "abcd"}, with_env);
     // The checker would reject every key; acceptance proves it was not called,
     // and the 00 shows the key was not handed over either.
-    EXPECT_TRUE(result.rc == 0 &&
-                tsubakit::contains(result.out, "0000abc200"))
+    EXPECT_TRUE(result.rc == 0 && tsubakit::contains(result.out, "0000abc200"))
         << "an unkeyed module's checker is never consulted | " << result;
 }
 
@@ -89,12 +88,12 @@ TEST_F(abi_test, keyed_module)
     run_options with_env;
     with_env.env = env_of(staged);
     auto result = test.run({"-a"}, with_env);
-    EXPECT_TRUE(
-        result.rc == 0 &&
-        dpf_error_matches(result.err, std::errc::executable_format_error,
-                          staged / module_file("keyed_no_check"),
-                          "does not export every required symbol") &&
-        !provider_row(result.out, "keyed_no_check"))
+    EXPECT_TRUE(result.rc == 0 &&
+                dpf_error_matches(result.err,
+                                  std::errc::executable_format_error,
+                                  staged / module_file("keyed_no_check"),
+                                  "does not export every required symbol") &&
+                !provider_row(result.out, "keyed_no_check"))
         << "is_keyed() true without a checker fails the load loudly | "
         << result;
 
@@ -131,13 +130,13 @@ TEST_F(abi_test, abi_version)
     run_options with_env;
     with_env.env = env_of(staged);
     const auto result = test.run({"-a"}, with_env);
-    EXPECT_TRUE(
-        result.rc == 0 &&
-        dpf_error_matches(result.err, std::errc::executable_format_error,
-                          staged / module_file("old_abi"),
-                          "speaks ABI version 2, not " +
-                              std::to_string(TSUBAKI_ABI_VERSION)) &&
-        !provider_row(result.out, "old_abi"))
+    EXPECT_TRUE(result.rc == 0 &&
+                dpf_error_matches(result.err,
+                                  std::errc::executable_format_error,
+                                  staged / module_file("old_abi"),
+                                  "speaks ABI version 2, not " +
+                                      std::to_string(TSUBAKI_ABI_VERSION)) &&
+                !provider_row(result.out, "old_abi"))
         << "a module built for another major version does not load | "
         << result;
 }
@@ -191,8 +190,7 @@ TEST_F(abi_test, scan)
     with_env.env = env_for({first, second});
     auto result = test.sum({"dupe", file}, with_env);
     EXPECT_TRUE(result.rc == 0 && tsubakit::contains(result.out, "0000d00a"))
-        << "the first directory in the variable wins a duplicate | "
-        << result;
+        << "the first directory in the variable wins a duplicate | " << result;
 
     with_env.env = env_for({second, first});
     result = test.sum({"dupe", file}, with_env);
@@ -246,7 +244,6 @@ TEST_F(abi_test, scan)
     result = test.run({"-a"}, with_env);
     const auto minimal_count = loaded_count(result.out);
     EXPECT_TRUE(result.rc == 0 && minimal_count && *minimal_count == 1)
-        << "a path that is not a directory is reported, not fatal | "
-        << result;
+        << "a path that is not a directory is reported, not fatal | " << result;
 }
 } // namespace tsubakit::abi

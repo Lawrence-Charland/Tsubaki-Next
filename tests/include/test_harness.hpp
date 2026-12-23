@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Lawrence Charland
 // Assisted by DeepSeek.
 //
-// Shared plumbing for the black-box suites. Every case runs the built program in
-// a fresh child process: `dpf_instance::ins()` scans the provider directories
-// once per process, and a hung case has to be killable, so one process per
-// case is a requirement, not a convenience.
+// Shared plumbing for the black-box suites. Every case runs the built program
+// in a fresh child process: `dpf_instance::ins()` scans the provider
+// directories once per process, and a hung case has to be killable, so one
+// process per case is a requirement, not a convenience.
 //
 // test_instance owns the scratch directory and spawns those children. The
 // assertion and reporting layer is GoogleTest.
