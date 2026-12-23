@@ -6,10 +6,11 @@
 #include "checksum.hpp"
 #include "cmdline.hpp"
 #include "core_functions.hpp"
+#include "diagnoses.hpp"
 #include "dpframework.hpp"
 #include "exit_codes.hpp"
-#include "diagnoses.hpp"
 
+#include <algorithm>
 #include <iostream>
 #include <ostream>
 #include <stddef.h>
@@ -23,7 +24,7 @@ namespace tsubaki
 {
 namespace
 {
-std::unordered_set<std::string> option_words()
+std::unordered_set<std::string> options_global()
 {
     auto result = def_args().ls_options();
 #if defined(_GLIBCXX_RELEASE) && _GLIBCXX_RELEASE < 16
@@ -65,13 +66,20 @@ struct algo_trait
         return exist;
     }
 };
+
+template <typename T> void print_options(const T &container, std::ostream &os)
+{
+    std::vector tmp(container.begin(), container.end());
+    std::sort(tmp.begin(), tmp.end());
+    for (auto &obj : tmp)
+        os << obj << ' ';
+}
 } // namespace
 
+// Not recommended for completion, just for showing the commands supported.
 void print_completion(std::ostream &os)
 {
-    auto completions = option_words();
-    for (auto &comp : completions)
-        os << comp << ' ';
+    print_options(options_global(), os);
 }
 
 // Enhanced completions
@@ -112,12 +120,6 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
             return content.at(0).substr(0, content.at(0).length() - 1);
         return content.at(0);
     }();
-
-    auto print_options = [](const auto &options, std::ostream &os)
-    {
-        for (const auto &opt : options)
-            os << opt << ' ';
-    };
 
     const auto algo_list = []()
     {
@@ -209,15 +211,12 @@ int f__complete_main(argparser::ap_instance &cmdline, std::istream &is,
                              return content.at(0);
                      }()))
         {
-            auto ls_opt = cmdline.ls_options(cmdline_group::sum);
+            auto ls_opt = cmdline.ls_options(cmdline_group::sum_all);
             ls_opt.insert("--record");
             ls_opt.insert("-r");
-            if (target.keyed)
-            {
-                auto ls_opt_keyed =
-                    cmdline.ls_options(cmdline_group::sum_keyed);
-                ls_opt.insert(ls_opt_keyed.begin(), ls_opt_keyed.end());
-            }
+            if (!target.keyed)
+                for (auto &opt : cmdline.ls_options(cmdline_group::sum_keyed))
+                    ls_opt.erase(opt);
             if (target.pro.error != provider_msg::unknown)
             {
                 try

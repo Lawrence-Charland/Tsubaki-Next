@@ -27,6 +27,7 @@ namespace tsubaki
     X(sum)                                                                     \
     X(sum_keyed)                                                               \
     X(sum_greedy)                                                              \
+    X(sum_all)                                                                 \
     X(verify)                                                                  \
     X(cmp)                                                                     \
     X(algo_info)                                                               \

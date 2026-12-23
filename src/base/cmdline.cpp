@@ -130,6 +130,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum_keyed},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-K or --key-file"},
                     {ap_defkey::long_name,"key-file"},
@@ -142,6 +143,7 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-T or --text"},
                     {ap_defkey::long_name,"text"},
@@ -153,6 +155,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum_keyed},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-k or --key"},
                     {ap_defkey::long_name,"key"},
@@ -165,6 +168,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-t or --thread"},
                     {ap_defkey::long_name,"thread"},
@@ -177,6 +181,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::group, cmdline_group::cmp},
                     {ap_defkey::explanations,"-o or --output"},
@@ -190,6 +195,7 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"-v or --verbose"},
                     {ap_defkey::long_name,"verbose"},
@@ -212,6 +218,7 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::group, cmdline_group::verify},
                     {ap_defkey::explanations,"--prescan or --test"},
                     {ap_defkey::long_name,"prescan,test"},
@@ -223,6 +230,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum_greedy},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"-e or --exclude"},
                     {ap_defkey::long_name,"exclude"},
                     {ap_defkey::short_name,"e"},
@@ -233,6 +241,7 @@ ap_instance def_args()
                 ap_type::option,
                 {
                     {ap_defkey::group, cmdline_group::sum_greedy},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"-l or --list"},
                     {ap_defkey::long_name,"list"},
                     {ap_defkey::short_name,"l"},
@@ -243,6 +252,7 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"-s, --allow-symlinks or --follow-symlinks"},
                     {ap_defkey::long_name,"follow-symlinks,allow-symlinks"},
                     {ap_defkey::short_name,"s"},
@@ -253,6 +263,7 @@ ap_instance def_args()
                 ap_type::flag,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"-f or --force-rescan"},
                     {ap_defkey::long_name,"force-rescan"},
                     {ap_defkey::short_name,"f"},
@@ -263,6 +274,7 @@ ap_instance def_args()
                 ap_type::positional,
                 {
                     {ap_defkey::group, cmdline_group::sum},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"algorithm"},
                     {ap_defkey::min_positional_count,"1"},
                     {ap_defkey::max_positional_count,"1"},
@@ -273,6 +285,7 @@ ap_instance def_args()
                 ap_type::positional,
                 {
                     {ap_defkey::group, cmdline_group::sum_greedy},
+                    {ap_defkey::group, cmdline_group::sum_all},
                     {ap_defkey::explanations,"files or directories"},
                 }
             ),
